@@ -228,6 +228,7 @@ dependencies = [
  "serde_json",
  "shlex",
  "tempfile",
+ "tokio",
  "unicode-width",
  "vt100",
 ]

@@ -1,6 +1,7 @@
 use std::num::NonZeroU16;
 
 use crate::cell_width::cell_width;
+use crate::event::TerminalSize;
 
 pub const SCROLLBACK_ROW_COUNT: usize = 1000;
 
@@ -70,4 +71,15 @@ pub fn expand_tab(line: &str) -> String {
 		}
 	}
 	expanded
+}
+
+#[must_use]
+pub fn history_in(size: TerminalSize, byte_list: &[u8]) -> Option<Vec<String>> {
+	NonZeroU16::new(size.rows)
+		.zip(NonZeroU16::new(size.cols))
+		.map(|(row_count, col_count)| {
+			let mut parser = vt100::Parser::new(row_count, col_count, SCROLLBACK_ROW_COUNT);
+			parser.process(byte_list);
+			history(&mut parser)
+		})
 }

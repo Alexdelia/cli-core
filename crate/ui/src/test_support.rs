@@ -32,6 +32,8 @@ mod failing_writer_test;
 pub(crate) mod fake_prompt_device;
 #[cfg(test)]
 pub(crate) mod fixed_seed;
+#[cfg(test)]
+pub(crate) mod live_run;
 pub mod polling_stdio;
 pub mod preset_mode;
 #[cfg(test)]

@@ -12,6 +12,7 @@ mod final_line;
 mod final_line_list;
 mod finished_task;
 mod fit;
+mod followed_end;
 mod frame;
 mod log_name_book;
 #[cfg(test)]
@@ -19,9 +20,16 @@ mod log_name_book_test;
 mod mode_projection;
 #[cfg(test)]
 mod mode_projection_test;
+mod mode_report;
+#[cfg(test)]
+mod mode_report_test;
 mod projector;
 #[cfg(test)]
 mod projector_test;
+mod ready_seen;
+mod ready_watch;
+#[cfg(test)]
+mod ready_watch_test;
 mod recent_line;
 #[cfg(test)]
 mod recent_line_test;
@@ -34,7 +42,11 @@ mod run_state_test;
 mod sink;
 #[cfg(test)]
 mod sink_test;
+mod split_append;
 mod standing;
+mod task_filter;
+#[cfg(test)]
+mod task_filter_test;
 mod task_group;
 #[cfg(test)]
 mod task_group_test;
@@ -50,12 +62,17 @@ mod tty;
 
 pub use append::Append;
 pub use contract::Projection;
+pub(crate) use followed_end::FollowedEnd;
 pub use frame::Frame;
 pub(crate) use mode_projection::mode_projection;
+pub(crate) use mode_report::mode_report;
 pub use projector::Projector;
+pub(crate) use ready_seen::ReadySeen;
+pub(crate) use ready_watch::ReadyWatch;
 pub use report::Report;
 pub use run_state::RunState;
 pub use sink::Sink;
+pub(crate) use task_filter::TaskFilter;
 pub use task_group::TaskGroup;
 pub use task_log::TaskLog;
 pub use task_state::TaskState;

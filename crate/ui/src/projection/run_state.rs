@@ -154,9 +154,17 @@ impl RunState {
 			.map_or_else(Vec::new, TaskState::partial_list)
 	}
 
+	pub(crate) fn reserve_log_name(&mut self, label: &Label) {
+		let _log_name = self.log_name_book.free(label);
+	}
+
 	#[must_use]
 	pub fn running_list(&self) -> &[TaskId] {
 		&self.running_list
+	}
+
+	pub(crate) const fn set_size(&mut self, size: Option<TerminalSize>) {
+		self.size = size;
 	}
 
 	pub(crate) fn shows_partial(&self, id: TaskId) -> bool {

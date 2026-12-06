@@ -25,3 +25,11 @@ fn writer_over_a_file_keeps_its_fd_and_budget() {
 	let error = writer.write_all(b"x").unwrap_err();
 	assert_eq!(error.kind(), io::ErrorKind::StorageFull);
 }
+
+#[test]
+fn accepts_up_to_budget_then_fails() {
+	let mut writer = FailingWriter::after_byte(3);
+	assert_eq!(writer.write(b"abcdef").unwrap(), 3);
+	let _error = writer.write(b"d").unwrap_err();
+	writer.flush().unwrap();
+}

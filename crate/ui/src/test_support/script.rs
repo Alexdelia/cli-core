@@ -3,8 +3,8 @@ use std::path::Path;
 use jiff::{SignedDuration, Timestamp};
 
 use crate::event::{
-	ChildLine, Event, Notice, Record, RunHeader, RunScope, SCHEMA, Stream, TaskId, TaskOutcome,
-	TerminalSize, TransformId,
+	ChildExit, ChildLine, Event, Notice, Record, RunHeader, RunScope, SCHEMA, Stream, TaskId,
+	TaskOutcome, TerminalSize, TransformId,
 };
 use crate::fragment::Fragment;
 use crate::label;
@@ -149,6 +149,17 @@ pub(crate) fn finished(id: u32, outcome: TaskOutcome, duration_ms: u64) -> Recor
 		Event::TaskFinished {
 			duration_ms,
 			exit: None,
+			outcome,
+		},
+	)
+}
+
+pub(crate) fn exited(id: u32, outcome: TaskOutcome, duration_ms: u64, exit: ChildExit) -> Record {
+	at(
+		Some(id),
+		Event::TaskFinished {
+			duration_ms,
+			exit: Some(exit),
 			outcome,
 		},
 	)

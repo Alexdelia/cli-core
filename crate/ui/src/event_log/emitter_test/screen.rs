@@ -8,7 +8,7 @@ use super::screen_run::{colored_partial_run, resized_build};
 use crate::THEME;
 use crate::console::Mode;
 use crate::event::{Event, Stream, TaskId, TerminalSize};
-use crate::event_log::EventLog;
+use crate::event_log::{EventLog, render_run};
 use crate::label;
 use crate::layout::LineShape;
 use crate::projection::{Append, Sink};
@@ -155,6 +155,17 @@ fn tty_final_screen_with_color_and_partial_equals_terminal_append() {
 	);
 	assert!(live_out.contains("\x1b[36mBuilding\x1b[0m [=> ] 8/8"));
 	assert!(live_out.contains("\x1b[32m\x1b[1mCompiling\x1b[0m crate-8"));
+}
+
+#[test]
+fn replay_byte_stream_equals_live_with_color_and_partial() {
+	let tmp = tempfile::tempdir().unwrap();
+	let root = private_root(&tmp).unwrap();
+	let (run_dir, live_out) = colored_partial_run(&root);
+	let mut replay = captured(Some((PARTIAL_RUN.rows, PARTIAL_RUN.cols)));
+	render_run(&run_dir, &mut replay.stdio, TTY, false, &|| false).unwrap();
+	assert_eq!(replay.out.text().unwrap(), live_out);
+	assert_eq!(replay.err.text().unwrap(), "");
 }
 
 fn size_check_run(mode: Mode, checked: TerminalSize) -> SizeCheckRun {

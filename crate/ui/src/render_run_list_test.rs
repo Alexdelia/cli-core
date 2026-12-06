@@ -43,5 +43,5 @@ fn render_run_list_write_failure_is_write_error() {
 		Terminal::default(),
 	);
 	let error = render_run_list(&mut stdio, PLAIN, &[run("a", None)]).unwrap_err();
-	assert_eq!(error.kind(), io::ErrorKind::StorageFull);
+	assert_eq!(error.to_string(), "cannot write output: no storage space");
 }

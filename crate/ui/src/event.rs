@@ -7,6 +7,9 @@ mod codec;
 mod codec_test;
 mod decode_error;
 mod env_override;
+mod follow_end;
+#[cfg(test)]
+mod follow_end_test;
 mod header;
 #[cfg(test)]
 mod header_test;
@@ -15,6 +18,7 @@ mod invocation;
 mod invocation_test;
 mod kind;
 mod notice;
+mod ready_end;
 mod record;
 #[cfg(test)]
 mod record_test;
@@ -32,10 +36,12 @@ pub(crate) use codec::encode_line_into;
 pub use codec::{decode, encode};
 pub use decode_error::DecodeError;
 pub use env_override::EnvOverride;
+pub use follow_end::FollowEnd;
 pub use header::RunHeader;
 pub use invocation::Invocation;
 pub use kind::Event;
 pub use notice::Notice;
+pub use ready_end::ReadyEnd;
 pub use record::Record;
 pub use run_scope::RunScope;
 pub use schema::{SCHEMA, SUPPORTED_SCHEMA_LIST};

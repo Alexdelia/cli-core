@@ -2,6 +2,7 @@ mod ask;
 mod ask_refused;
 mod batch;
 mod close;
+mod elapsed;
 mod emit;
 mod failure;
 mod hand_over;

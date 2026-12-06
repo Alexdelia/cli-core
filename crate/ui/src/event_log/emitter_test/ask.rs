@@ -4,7 +4,7 @@ use std::path::Path;
 use clock::Clock as _;
 
 use crate::event::{Event, Stream, TaskId};
-use crate::event_log::EventLog;
+use crate::event_log::{EventLog, render_run};
 use crate::fragment::Fragment;
 use crate::resource::word;
 use crate::run_dir::DEFAULT_RETENTION;
@@ -226,4 +226,44 @@ fn failed_answer_record_is_a_log_error() {
 		error.to_string(),
 		"cannot append to the event log: no storage space"
 	);
+}
+
+#[test]
+fn replay_shows_the_answer_not_the_prompt() {
+	let tmp = tempfile::tempdir().unwrap();
+	let root = private_root(&tmp).unwrap();
+	let mut live = drawn_on_one_screen(vec![ScriptedAnswer::Confirm(true)]);
+	let clock = clock();
+	let mut log = EventLog::open(
+		&mut live.stdio,
+		&root,
+		header(),
+		TTY,
+		clock.now(),
+		DEFAULT_RETENTION,
+	)
+	.unwrap();
+	let build = TaskId(0);
+	log.task(clock.now(), build, task_start(label!("build")))
+		.unwrap();
+	assert!(
+		log.confirm(clock.now(), &question(), &|| false)
+			.unwrap()
+			.unwrap()
+	);
+	let run_dir = log.run_dir().to_path_buf();
+	let _outcome = log.finish(clock.now(), clock.elapsed()).unwrap();
+	let live_text = live.out.text().unwrap();
+	assert!(live_text.contains(TTY_PROMPT), "{live_text:?}");
+	let mut replay = captured(Some((ROW_COUNT, COL_COUNT)));
+	render_run(&run_dir, &mut replay.stdio, TTY, false, &|| false).unwrap();
+	let replay_text = replay.out.text().unwrap();
+	assert!(!replay_text.contains(PROMPT), "{replay_text:?}");
+	assert!(!replay_text.contains(TTY_PROMPT), "{replay_text:?}");
+	let replay_row_list = screen(&replay_text);
+	assert!(
+		replay_row_list.contains(&"INFO clean 1.5KiB yes".to_owned()),
+		"{replay_row_list:?}"
+	);
+	assert_eq!(replay_row_list, screen(&live_text));
 }

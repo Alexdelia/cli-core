@@ -94,13 +94,15 @@ pub use console::{
 };
 pub use core_theme::THEME;
 pub use event::{
-	ChildExit, ChildLine, DecodeError, EnvOverride, Event, Invocation, Notice, Record, RunHeader,
-	RunScope, SCHEMA, SUPPORTED_SCHEMA_LIST, Stream, TaskId, TaskOutcome, TerminalSize,
-	TransformId, decode, encode,
+	ChildExit, ChildLine, DecodeError, EnvOverride, Event, FollowEnd, Invocation, Notice, ReadyEnd,
+	Record, RunHeader, RunScope, SCHEMA, SUPPORTED_SCHEMA_LIST, Stream, TaskId, TaskOutcome,
+	TerminalSize, TransformId, decode, encode,
 };
 pub use event_log::{
-	EventFile, EventFileError, EventLog, EventTail, LogError, ResizeListener, RunHeaderInput,
-	TaskEnd, TaskStart, record_appended, recorded_size,
+	EventFile, EventFileError, EventLog, EventTail, LogError, RenderError, ResizeListener,
+	RunHeaderInput, TaskEnd, TaskStart, follow_list_until_ready, follow_quietly_until_ready,
+	follow_replay, follow_report, follow_task, follow_until_ready, record_appended, recorded_size,
+	render_report, render_run,
 };
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;

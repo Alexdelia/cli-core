@@ -1,7 +1,6 @@
-use super::{Append, Projection, Tty};
+use super::split_append::split_append;
+use super::{Projection, Tty};
 use crate::console::Mode;
-use crate::event::Stream;
-use crate::layout::LineShape;
 
 pub(crate) fn mode_projection(mode: Mode, show_debug: bool) -> Box<dyn Projection> {
 	if mode.live {
@@ -10,13 +9,4 @@ pub(crate) fn mode_projection(mode: Mode, show_debug: bool) -> Box<dyn Projectio
 	} else {
 		Box::new(split_append(mode).showing_debug(show_debug))
 	}
-}
-
-fn split_append(mode: Mode) -> Append {
-	Append::split(
-		mode.serializer(Stream::Stdout),
-		mode.serializer(Stream::Stderr),
-		LineShape::Log,
-		mode.stderr_shape,
-	)
 }

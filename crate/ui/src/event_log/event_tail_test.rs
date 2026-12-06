@@ -28,6 +28,7 @@ fn event_tail_keeps_a_partial_line_until_it_is_complete() {
 		.write_all(rest.as_bytes())
 		.unwrap();
 	assert_eq!(drained(&mut tail), [info]);
+	tail.finish().unwrap();
 }
 
 #[test]

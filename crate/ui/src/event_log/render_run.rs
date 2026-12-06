@@ -1,0 +1,50 @@
+use std::path::Path;
+
+use super::drained::Drained;
+use super::render_error::RenderError;
+use super::run_render::RunRender;
+use crate::console::{Mode, Stdio};
+use crate::projection::{Projection, mode_projection, mode_report};
+
+pub fn render_report(
+	dir: &Path,
+	stdio: &mut Stdio,
+	mode: Mode,
+	show_debug: bool,
+	interrupted: &dyn Fn() -> bool,
+) -> Result<(), RenderError> {
+	render(
+		dir,
+		stdio,
+		vec![Box::new(mode_report(mode, show_debug))],
+		interrupted,
+	)
+}
+
+pub fn render_run(
+	dir: &Path,
+	stdio: &mut Stdio,
+	mode: Mode,
+	show_debug: bool,
+	interrupted: &dyn Fn() -> bool,
+) -> Result<(), RenderError> {
+	render(
+		dir,
+		stdio,
+		vec![mode_projection(mode, show_debug)],
+		interrupted,
+	)
+}
+
+fn render(
+	dir: &Path,
+	stdio: &mut Stdio,
+	projection_list: Vec<Box<dyn Projection>>,
+	interrupted: &dyn Fn() -> bool,
+) -> Result<(), RenderError> {
+	let mut run = RunRender::open(dir, projection_list)?;
+	match run.drain(stdio, interrupted)? {
+		Drained::Chunk => run.erase_live(stdio),
+		Drained::End => run.finish(),
+	}
+}
