@@ -1,5 +1,6 @@
 use std::io::{self, Write};
 use std::os::fd::{AsRawFd, RawFd};
+use std::path::Path;
 
 use super::shared_buffer::SharedBuffer;
 
@@ -43,5 +44,23 @@ impl<W: Write> Write for FailingWriter<W> {
 			.checked_sub(1)
 			.ok_or(io::ErrorKind::StorageFull)?;
 		self.accepted.write(buf)
+	}
+}
+
+pub fn failing_event_opener(
+	accepted_write_count: usize,
+) -> impl Fn(&Path) -> io::Result<Box<dyn Write + Send>> {
+	recording_event_opener(accepted_write_count, SharedBuffer::default())
+}
+
+pub fn recording_event_opener(
+	accepted_write_count: usize,
+	accepted: SharedBuffer,
+) -> impl Fn(&Path) -> io::Result<Box<dyn Write + Send>> {
+	move |_run_dir: &Path| -> io::Result<Box<dyn Write + Send>> {
+		Ok(Box::new(FailingWriter::recording(
+			accepted_write_count,
+			accepted.clone(),
+		)))
 	}
 }

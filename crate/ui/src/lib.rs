@@ -6,6 +6,7 @@ mod cell_width;
 mod console;
 mod core_theme;
 mod event;
+mod event_log;
 mod fragment;
 mod fragment_flag;
 #[cfg(test)]
@@ -97,6 +98,10 @@ pub use event::{
 	RunScope, SCHEMA, SUPPORTED_SCHEMA_LIST, Stream, TaskId, TaskOutcome, TerminalSize,
 	TransformId, decode, encode,
 };
+pub use event_log::{
+	EventFile, EventFileError, EventLog, EventTail, LogError, ResizeListener, RunHeaderInput,
+	TaskEnd, TaskStart, record_appended, recorded_size,
+};
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;
 pub use glyph::GlyphMode;
@@ -114,6 +119,7 @@ pub use projection::{
 pub use prose::Prose;
 pub use render_run_list::render_run_list;
 pub use resource::{Label, LabelError};
+pub use run_file_name::EVENT_FILE_NAME;
 pub use serializer::{Ansi, Markup, Plain, Serializer};
 pub use shown_color::ShownColor;
 pub use shown_text::ShownText;

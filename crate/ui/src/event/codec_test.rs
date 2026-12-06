@@ -1,9 +1,11 @@
 use jiff::Timestamp;
 use proptest::prelude::*;
 
+use super::codec::encode_line_into;
 use super::{ChildLine, Event, Notice, Record, Stream, decode, encode};
 use crate::test_support::fixed_seed::fixed_seed;
 use crate::test_support::redacted_record::redacted_record;
+use crate::test_support::script;
 use crate::test_support::strategy::record;
 use crate::{Level, label, prose, resource};
 
@@ -120,4 +122,12 @@ fn secret_in_a_notice_is_hidden_in_the_record() {
 	);
 	assert_eq!(decode(&line).unwrap(), redacted_record(&record));
 	assert_ne!(decode(&line).unwrap(), record);
+}
+
+#[test]
+fn encode_line_into_appends_one_line() {
+	let record = script::info();
+	let mut buffer = b"kept".to_vec();
+	encode_line_into(&record, &mut buffer);
+	assert_eq!(buffer, format!("kept{}\n", encode(&record)).into_bytes());
 }

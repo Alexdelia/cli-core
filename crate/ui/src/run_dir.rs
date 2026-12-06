@@ -56,6 +56,7 @@ pub use resolve::resolve;
 pub use resolve_error::ResolveError;
 pub use root::log_root;
 pub use run_filter::RunFilter;
+pub(crate) use run_header::run_header;
 pub use run_id::RunId;
 pub use run_id_error::RunIdError;
 pub use run_list::run_list;

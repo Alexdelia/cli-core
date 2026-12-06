@@ -23,3 +23,15 @@ pub(crate) fn confirmed_outcome(
 			.collect(),
 	)
 }
+
+pub(crate) fn picked_outcome(
+	item_list: &[Fragment],
+	answer: &Result<Option<usize>, AskError>,
+) -> Option<Vec<Fragment>> {
+	let picked = match *answer {
+		Ok(picked) => picked.and_then(|index| item_list.get(index).cloned()),
+		Err(AskError::Interrupted) => None,
+		Err(AskError::Io(_) | AskError::NoTerminal) => return None,
+	};
+	Some(vec![picked.unwrap_or_else(word::cancelled)])
+}

@@ -28,6 +28,7 @@ mod transform_id;
 
 pub use child_exit::ChildExit;
 pub use child_line::ChildLine;
+pub(crate) use codec::encode_line_into;
 pub use codec::{decode, encode};
 pub use decode_error::DecodeError;
 pub use env_override::EnvOverride;

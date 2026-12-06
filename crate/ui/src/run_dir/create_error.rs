@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::prose;
 use crate::prose::Prose;
@@ -15,6 +15,14 @@ pub struct CreateError {
 }
 
 impl CreateError {
+	pub(crate) fn creating(dir: &Path) -> impl FnOnce(io::Error) -> Self {
+		let failed_dir = dir.to_path_buf();
+		move |source| Self {
+			dir: failed_dir,
+			source,
+		}
+	}
+
 	#[must_use]
 	pub fn prose(&self) -> Prose {
 		prose!(

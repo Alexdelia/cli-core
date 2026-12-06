@@ -1,6 +1,7 @@
 pub mod asked_list;
 pub mod captured;
 pub mod captured_on;
+pub mod captured_polling;
 #[cfg(test)]
 mod captured_test;
 mod catalog;
@@ -13,6 +14,16 @@ pub(crate) mod demo_leaf;
 #[cfg(test)]
 pub(crate) mod demo_theme;
 #[cfg(test)]
+pub(crate) mod disk_probe;
+#[cfg(test)]
+pub(crate) mod drawing_prompter;
+#[cfg(test)]
+mod drawing_prompter_test;
+#[cfg(test)]
+pub(crate) mod emit_input;
+#[cfg(test)]
+pub(crate) mod event_name;
+#[cfg(test)]
 pub(crate) mod event_text;
 pub mod failing_writer;
 #[cfg(test)]
@@ -21,13 +32,18 @@ mod failing_writer_test;
 pub(crate) mod fake_prompt_device;
 #[cfg(test)]
 pub(crate) mod fixed_seed;
+pub mod polling_stdio;
 pub mod preset_mode;
 #[cfg(test)]
 pub(crate) mod private_root;
 #[cfg(test)]
 pub(crate) mod pseudo_terminal;
+pub mod recorded;
+#[cfg(test)]
+mod recorded_test;
 #[cfg(test)]
 pub(crate) mod redacted_record;
+pub mod run_input;
 mod sample;
 #[cfg(test)]
 pub(crate) mod scope_name;
@@ -46,6 +62,7 @@ pub mod shared_buffer;
 mod shared_buffer_test;
 #[cfg(test)]
 pub(crate) mod shown;
+pub mod size_handle;
 #[cfg(test)]
 pub(crate) mod solo;
 #[cfg(test)]
@@ -57,6 +74,8 @@ pub(crate) mod termios_mode;
 mod theme_meaning;
 #[cfg(test)]
 mod theme_meaning_test;
+#[cfg(test)]
+pub(crate) mod transient_writer;
 #[cfg(test)]
 pub(crate) mod tty_terminal;
 #[cfg(test)]

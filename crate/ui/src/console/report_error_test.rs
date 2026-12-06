@@ -1,10 +1,18 @@
+use std::io;
+use std::path::PathBuf;
+
 use clap::ColorChoice;
 
-use super::{LiveChoice, Mode, OutputOption, Terminal, UiEnv, mode, report_error};
+use super::{
+	LiveChoice, Mode, OutputOption, Stdio, StreamColor, Terminal, UiEnv, mode, report_error,
+};
 use crate::event::{Notice, TerminalSize};
+use crate::event_log::LogError;
 use crate::glyph::GlyphMode;
+use crate::run_dir::CreateError;
 use crate::test_support::captured_on::captured_on;
-use crate::test_support::preset_mode::PLAIN;
+use crate::test_support::failing_writer::FailingWriter;
+use crate::test_support::preset_mode::{MARKUP, PLAIN, TTY};
 use crate::{THEME, prose};
 
 const BOTH_TERMINAL: Terminal = Terminal {
@@ -15,6 +23,11 @@ const BOTH_TERMINAL: Terminal = Terminal {
 
 const LOG_HELPED: &str =
 	"error: no run of zzzz outside any worktree\nhelp: --any-worktree searches every worktree\n";
+
+const NERD_TTY: Mode = Mode {
+	glyph: GlyphMode::Nerd,
+	..TTY
+};
 
 fn reported_notice(mode: Mode, notice: &Notice) -> (String, String) {
 	let mut captured = captured_on(Terminal::default());
@@ -125,4 +138,87 @@ fn markup_on_a_terminal_stderr_keeps_the_log_shape() {
 		helped_stderr(markup, BOTH_TERMINAL, &UiEnv::default()),
 		"{keyword}error{/}: no run of zzzz outside any worktree\n{keyword}help{/}: --any-worktree searches every worktree\n"
 	);
+}
+
+fn create() -> LogError {
+	LogError::from(CreateError {
+		dir: PathBuf::from("/tmp/x"),
+		source: io::Error::from(io::ErrorKind::PermissionDenied),
+	})
+}
+
+fn reported(mode: Mode, error: &LogError) -> (String, String) {
+	reported_notice(mode, &Notice::from(error.prose()))
+}
+
+#[test]
+fn create_error_line_names_the_dir() {
+	assert_eq!(
+		reported(MARKUP, &create()),
+		(
+			String::new(),
+			"{keyword}error{/}: cannot create run log in {path.file}/tmp/x{/}: {io_error}permission denied{/}\n".to_owned()
+		)
+	);
+	assert_eq!(
+		reported(PLAIN, &create()).1,
+		"error: cannot create run log in /tmp/x: permission denied\n"
+	);
+	assert_eq!(
+		reported(NERD_TTY, &create()).1,
+		"\x1b[31m\x1b[1m\u{f057} error\x1b[0m: cannot create run log in \x1b[36m/tmp/x\x1b[0m: \x1b[31m\x1b[3mpermission denied\x1b[0m\n"
+	);
+}
+
+#[test]
+fn live_mode_without_stderr_color_is_plain() {
+	let live_uncolored = Mode {
+		color: StreamColor::default(),
+		glyph: GlyphMode::Ascii,
+		..NERD_TTY
+	};
+	assert_eq!(
+		reported(live_uncolored, &create()).1,
+		"error: cannot create run log in /tmp/x: permission denied\n"
+	);
+}
+
+#[test]
+fn append_mode_with_stderr_color_is_colored_in_ascii() {
+	let colored_stderr = Mode {
+		color: StreamColor {
+			stderr: true,
+			stdout: false,
+		},
+		..PLAIN
+	};
+	let stderr = reported(colored_stderr, &create()).1;
+	assert!(
+		stderr.starts_with("\x1b[31m\x1b[1merror\x1b[0m:"),
+		"{stderr}"
+	);
+}
+
+#[test]
+fn append_and_sink_error_line_carry_the_io_error() {
+	let append = LogError::append(io::Error::from(io::ErrorKind::StorageFull));
+	let sink = LogError::sink(io::Error::from(io::ErrorKind::BrokenPipe));
+	assert_eq!(
+		reported(MARKUP, &append).1,
+		"{keyword}error{/}: cannot append to the event log: {io_error}no storage space{/}\n"
+	);
+	assert_eq!(
+		reported(MARKUP, &sink).1,
+		"{keyword}error{/}: cannot write output: {io_error}broken pipe{/}\n"
+	);
+}
+
+#[test]
+fn failed_report_is_returned() {
+	let mut stdio = Stdio::new(
+		Box::new(io::sink()),
+		Box::new(FailingWriter::after(0)),
+		Terminal::default(),
+	);
+	assert!(report_error(&mut stdio, PLAIN, &Notice::from(create().prose())).is_err());
 }

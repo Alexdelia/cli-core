@@ -24,23 +24,15 @@ pub(super) fn create_owned_by(
 	let mut level_list: Vec<&Path> = root.ancestors().take(PRIVATE_ANCESTOR_COUNT).collect();
 	level_list.reverse();
 	for dir in level_list {
-		make_private(dir, uid).map_err(creating(dir))?;
+		make_private(dir, uid).map_err(CreateError::creating(dir))?;
 	}
 	loop {
 		let run = root.join(id.to_string());
 		match private_builder().create(&run) {
 			Ok(()) => return Ok((id, run)),
 			Err(error) if error.kind() == io::ErrorKind::AlreadyExists => id.bump(),
-			Err(error) => return Err(creating(root)(error)),
+			Err(error) => return Err(CreateError::creating(root)(error)),
 		}
-	}
-}
-
-fn creating(dir: &Path) -> impl FnOnce(io::Error) -> CreateError {
-	let failed_dir = dir.to_path_buf();
-	move |source| CreateError {
-		dir: failed_dir,
-		source,
 	}
 }
 

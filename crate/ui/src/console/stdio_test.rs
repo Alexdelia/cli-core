@@ -1,11 +1,12 @@
 use std::io;
 
-use super::stdio::measured_size;
+use super::stdio::{measured_size, size_poll};
 use super::{Stdio, Terminal, UiEnv};
 use crate::event::{Stream, TerminalSize};
 use crate::test_support::captured::captured;
 use crate::test_support::failing_writer::FailingWriter;
 use crate::test_support::scripted_prompter::ScriptedPrompter;
+use crate::test_support::shared_buffer::SharedBuffer;
 
 #[test]
 fn process_stdio_detects_the_same_terminal_each_time() {
@@ -91,4 +92,44 @@ fn pending_text_joins_per_stream_until_flushed() {
 #[test]
 fn measured_size_is_rows_then_columns() {
 	assert_eq!(measured_size((24, 80)), TerminalSize { cols: 80, rows: 24 });
+}
+
+#[test]
+fn process_stdio_polls_the_size_it_detected() {
+	let env = UiEnv::default();
+	let stdio = Stdio::process(&env);
+	assert_eq!(stdio.size(), stdio.terminal().size);
+	assert_eq!(*Stdio::process(&env).terminal(), *stdio.terminal());
+}
+
+#[test]
+fn size_poll_measures_only_a_terminal() {
+	assert_eq!(size_poll(false)(), None);
+	assert_eq!(size_poll(true)(), None);
+}
+
+#[test]
+fn given_terminal_size_is_polled_unchanged() {
+	let terminal = Terminal {
+		is_terminal: true,
+		size: Some(TerminalSize { cols: 9, rows: 5 }),
+		stderr_is_terminal: true,
+	};
+	let stdio = Stdio::new(Box::new(io::sink()), Box::new(io::sink()), terminal);
+	assert_eq!(*stdio.terminal(), terminal);
+	assert_eq!(stdio.size(), terminal.size);
+}
+
+#[test]
+fn write_raw_after_a_failed_flush_writes_nothing() {
+	let out = SharedBuffer::default();
+	let mut stdio = Stdio::new(
+		Box::new(FailingWriter::recording(0, out.clone())),
+		Box::new(io::sink()),
+		Terminal::default(),
+	);
+	stdio.write_unflushed(Stream::Stdout, "pending");
+	let error = stdio.write_raw(b"raw").unwrap_err();
+	assert_eq!(error.kind(), io::ErrorKind::StorageFull);
+	assert_eq!(out.text().unwrap(), "");
 }

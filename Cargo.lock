@@ -214,6 +214,7 @@ dependencies = [
  "anstyle-parse",
  "base64",
  "clap",
+ "cli-core-clock",
  "cli-core-ui",
  "console",
  "dialoguer",
@@ -429,6 +430,7 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "windows-link",
 ]
 
 [[package]]

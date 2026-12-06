@@ -6,11 +6,14 @@ use super::{MachineOutput, Terminal, UiEnv};
 use crate::ask::{AskError, Prompter, terminal_prompter};
 use crate::event::{Stream, TerminalSize};
 
+type SizePoll = Box<dyn Fn() -> Option<TerminalSize> + Send>;
+
 pub struct Stdio {
 	err: Box<dyn Write + Send>,
 	out: Box<dyn Write + Send>,
 	pending: Vec<(Stream, String)>,
 	prompter: Option<Box<dyn Prompter>>,
+	size_poll: SizePoll,
 	stdout_on_stderr: bool,
 	terminal: Terminal,
 }
@@ -41,6 +44,7 @@ impl Stdio {
 			out,
 			pending: Vec::new(),
 			prompter: None,
+			size_poll: Box::new(move || terminal.size),
 			stdout_on_stderr: false,
 			terminal,
 		}
@@ -59,6 +63,7 @@ impl Stdio {
 				terminal.stderr_is_terminal,
 				env.claude_code,
 			),
+			size_poll: size_poll(terminal.is_terminal),
 			..Self::new(Box::new(io::stdout()), Box::new(io::stderr()), terminal)
 		}
 	}
@@ -71,6 +76,10 @@ impl Stdio {
 	pub fn set_stdout_on_stderr(&mut self, on: bool) {
 		let _unreported = self.flush();
 		self.stdout_on_stderr = on;
+	}
+
+	pub(crate) fn size(&self) -> Option<TerminalSize> {
+		(self.size_poll)()
 	}
 
 	#[must_use]
@@ -86,9 +95,26 @@ impl Stdio {
 		}
 	}
 
+	#[cfg(any(test, feature = "test-util"))]
+	pub(crate) fn with_size_poll<P>(self, size_poll: P) -> Self
+	where
+		P: Fn() -> Option<TerminalSize> + Send + 'static,
+	{
+		Self {
+			size_poll: Box::new(size_poll),
+			..self
+		}
+	}
+
 	pub(crate) fn write(&mut self, stream: Stream, text: &str) -> io::Result<()> {
 		self.write_unflushed(stream, text);
 		self.flush()
+	}
+
+	pub(crate) fn write_raw(&mut self, byte_list: &[u8]) -> io::Result<()> {
+		self.flush()?;
+		self.out.write_all(byte_list)?;
+		self.out.flush()
 	}
 
 	pub(crate) fn write_unflushed(&mut self, stream: Stream, text: &str) {
@@ -123,5 +149,13 @@ pub(super) const fn measured_size((row_count, col_count): (u16, u16)) -> Termina
 	TerminalSize {
 		cols: col_count,
 		rows: row_count,
+	}
+}
+
+pub(super) fn size_poll(is_terminal: bool) -> SizePoll {
+	if is_terminal {
+		Box::new(measure)
+	} else {
+		Box::new(|| None)
 	}
 }

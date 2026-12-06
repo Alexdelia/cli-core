@@ -5,7 +5,7 @@ use std::path::Path;
 use crate::event::{Event, RunHeader, decode};
 use crate::run_file_name::EVENT_FILE_NAME;
 
-pub(super) fn run_header(run_dir: &Path) -> Option<RunHeader> {
+pub(crate) fn run_header(run_dir: &Path) -> Option<RunHeader> {
 	let first_line = File::open(run_dir.join(EVENT_FILE_NAME))
 		.and_then(|file| {
 			let mut first_line = String::new();

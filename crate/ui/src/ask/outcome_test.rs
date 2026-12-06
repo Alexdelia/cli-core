@@ -1,7 +1,8 @@
 use std::io;
 
 use super::AskError;
-use super::outcome::confirmed_outcome;
+use super::outcome::{confirmed_outcome, picked_outcome};
+use crate::resource::tool::git;
 use crate::resource::{self, word};
 use crate::{Fragment, label};
 
@@ -42,4 +43,21 @@ fn confirm_without_answer_has_no_outcome() {
 		None
 	);
 	assert_eq!(confirmed_outcome(&question(), &Err(stopped())), None);
+}
+
+#[test]
+fn pick_outcome_is_the_picked_item_or_cancelled() {
+	let item_list = vec![git::branch("demo-1"), git::branch("develop")];
+	let cancelled = Some(vec![word::cancelled()]);
+	assert_eq!(
+		picked_outcome(&item_list, &Ok(Some(1))),
+		Some(vec![git::branch("develop")])
+	);
+	assert_eq!(picked_outcome(&item_list, &Ok(None)), cancelled);
+	assert_eq!(picked_outcome(&item_list, &Ok(Some(2))), cancelled);
+	assert_eq!(
+		picked_outcome(&item_list, &Err(AskError::Interrupted)),
+		cancelled
+	);
+	assert_eq!(picked_outcome(&item_list, &Err(stopped())), None);
 }

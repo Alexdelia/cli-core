@@ -54,8 +54,12 @@ mod terminal_prompter;
 mod terminal_prompter_test;
 
 pub use ask_error::AskError;
+pub(crate) use outcome::{confirmed_outcome, picked_outcome};
 #[cfg(test)]
 pub(crate) use prompt_device::PromptDevice;
+#[cfg(test)]
+pub(crate) use prompt_theme::PromptTheme;
 pub use prompter::Prompter;
+pub(crate) use request::confirm;
 pub use request::pick;
 pub(crate) use terminal_prompter::terminal_prompter;

@@ -1,6 +1,15 @@
+use std::num::NonZeroU16;
+
 use crate::cell_width::cell_width;
 
 pub const SCROLLBACK_ROW_COUNT: usize = 1000;
+
+#[must_use]
+pub fn cursor_hidden(byte_list: &[u8]) -> bool {
+	let mut parser = vt100::Parser::new(NonZeroU16::MIN, NonZeroU16::MIN, 0);
+	parser.process(byte_list);
+	parser.screen().hide_cursor()
+}
 
 #[must_use]
 pub fn visible(parser: &vt100::Parser) -> Vec<String> {

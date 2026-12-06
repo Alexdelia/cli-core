@@ -16,6 +16,9 @@ mod frame;
 mod log_name_book;
 #[cfg(test)]
 mod log_name_book_test;
+mod mode_projection;
+#[cfg(test)]
+mod mode_projection_test;
 mod projector;
 #[cfg(test)]
 mod projector_test;
@@ -48,6 +51,7 @@ mod tty;
 pub use append::Append;
 pub use contract::Projection;
 pub use frame::Frame;
+pub(crate) use mode_projection::mode_projection;
 pub use projector::Projector;
 pub use report::Report;
 pub use run_state::RunState;

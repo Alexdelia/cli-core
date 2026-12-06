@@ -38,7 +38,7 @@ clap.workspace = true
 console.workspace = true
 dialoguer.workspace = true
 fuzzy-matcher.workspace = true
-jiff = { workspace = true, features = ["serde"] }
+jiff = { workspace = true, features = ["serde", "tz-system", "tzdb-zoneinfo"] }
 nix.workspace = true
 rustix = { workspace = true, features = ["fs", "process", "termios"] }
 serde.workspace = true
@@ -48,6 +48,7 @@ unicode-width.workspace = true
 vt100 = { workspace = true, optional = true }
 
 [dev-dependencies]
+clock.workspace = true
 insta.workspace = true
 proptest.workspace = true
 rustix = { workspace = true, features = ["fs", "pty"] }
