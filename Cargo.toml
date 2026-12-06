@@ -11,6 +11,9 @@ publish = false
 [workspace.dependencies]
 clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
 jiff = { version = "1", default-features = false, features = ["std"] }
+lockfile = { package = "cli-core-lockfile", path = "crate/lockfile", version = "0.1.0" }
+rustix = { version = "1", default-features = false, features = ["std"] }
+tempfile = "3"
 tokio = { version = "1", default-features = false }
 
 [workspace.lints.cargo]
