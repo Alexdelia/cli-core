@@ -1,4 +1,5 @@
 mod core_theme;
+mod event;
 mod fragment;
 mod fragment_flag;
 #[cfg(test)]
@@ -59,6 +60,11 @@ mod weight;
 mod weight_test;
 
 pub use core_theme::THEME;
+pub use event::{
+	ChildExit, ChildLine, DecodeError, EnvOverride, Event, Invocation, Notice, Record, RunHeader,
+	RunScope, SCHEMA, SUPPORTED_SCHEMA_LIST, Stream, TaskId, TaskOutcome, TerminalSize,
+	TransformId, decode, encode,
+};
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;
 pub use glyph::GlyphMode;

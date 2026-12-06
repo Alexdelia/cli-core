@@ -1,0 +1,58 @@
+use serde::{Deserialize, Serialize};
+
+use super::child_exit::ChildExit;
+use super::child_line::ChildLine;
+use super::header::RunHeader;
+use super::invocation::Invocation;
+use super::notice::Notice;
+use super::stream::Stream;
+use super::task_outcome::TaskOutcome;
+use super::terminal_size::TerminalSize;
+use super::transform_id::TransformId;
+use crate::fragment::Fragment;
+use crate::level::Level;
+use crate::resource::{Command, Label};
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Event {
+	Debug {
+		#[serde(default)]
+		level: Level,
+		message: String,
+		target: String,
+	},
+	Error(Notice),
+	Info(Vec<Fragment>),
+	Resized(TerminalSize),
+	RunStarted(RunHeader),
+	Summary {
+		duration_ms: u64,
+		outcome: TaskOutcome,
+		passed: u64,
+		total: u64,
+	},
+	TaskFinished {
+		duration_ms: u64,
+		#[serde(default, skip_serializing_if = "Option::is_none")]
+		exit: Option<ChildExit>,
+		outcome: TaskOutcome,
+	},
+	TaskOutput {
+		line: ChildLine,
+		stream: Stream,
+	},
+	TaskPartial {
+		line: ChildLine,
+		stream: Stream,
+	},
+	TaskStarted {
+		command: Option<Command>,
+		#[serde(default, skip_serializing_if = "Option::is_none")]
+		invocation: Option<Invocation>,
+		label: Label,
+		transform: Vec<TransformId>,
+	},
+	Tick,
+	Warn(Notice),
+}

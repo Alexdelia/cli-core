@@ -5,9 +5,15 @@ mod catalog_test;
 pub(crate) mod demo_leaf;
 #[cfg(test)]
 pub(crate) mod demo_theme;
+#[cfg(test)]
+pub(crate) mod fixed_seed;
+#[cfg(test)]
+pub(crate) mod redacted_record;
 mod sample;
 #[cfg(test)]
 pub(crate) mod shown;
+#[cfg(test)]
+pub(crate) mod strategy;
 mod theme_meaning;
 #[cfg(test)]
 mod theme_meaning_test;
