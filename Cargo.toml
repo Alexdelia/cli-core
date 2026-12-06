@@ -9,6 +9,8 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
+assert_cmd = "2"
+clap = { version = "4", features = ["derive"] }
 clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
