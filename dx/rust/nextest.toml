@@ -6,9 +6,16 @@ path = "junit.xml"
 store-success-output = false
 store-failure-output = true
 
+[[profile.default.overrides]]
+filter = "binary(external_program)"
+test-group = "external-program"
+
 [profile.coverage]
 slow-timeout = { period = "250ms", terminate-after = 120 }
 
 [[profile.coverage.overrides]]
 filter = "all()"
 slow-timeout = { period = "250ms", terminate-after = 120 }
+
+[test-groups]
+external-program = { max-threads = 4 }
