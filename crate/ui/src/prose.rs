@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use crate::fragment_flag::FragmentFlag;
 use crate::prose_part::ProsePart;
 
 #[macro_export]
@@ -17,6 +18,10 @@ macro_rules! prose {
 pub struct Prose(Vec<ProsePart>);
 
 impl Prose {
+	pub(crate) fn flag_list(&self) -> impl Iterator<Item = FragmentFlag> {
+		self.0.iter().cloned().filter_map(ProsePart::flag)
+	}
+
 	pub(crate) fn into_part_list(self) -> Vec<ProsePart> {
 		self.0
 	}

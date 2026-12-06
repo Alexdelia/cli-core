@@ -1,18 +1,32 @@
 use ::console::Style;
 
+use crate::sgr::ChildStyle;
+use crate::shown_look::ShownLook;
 use crate::theme_entry::ThemeEntry;
 use crate::tone::Tone;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ShownSpan {
-	entry: Option<&'static ThemeEntry>,
 	highlighted: bool,
+	look: ShownLook,
 	text: String,
 }
 
 impl ShownSpan {
+	pub(crate) const fn child(style: ChildStyle, text: String) -> Self {
+		Self {
+			highlighted: false,
+			look: ShownLook::Child(style),
+			text,
+		}
+	}
+
+	pub(crate) fn into_text(self) -> String {
+		self.text
+	}
+
 	pub(crate) fn look(&self, tone: Tone) -> Option<Style> {
-		let look = self.entry.map(|entry| entry.style(tone));
+		let look = self.look.style(tone);
 		if self.highlighted {
 			Some(look.unwrap_or_default().bold())
 		} else {
@@ -21,13 +35,13 @@ impl ShownSpan {
 	}
 
 	pub(crate) fn looks_like(&self, other: &Self, highlighted: bool) -> bool {
-		self.entry == other.entry && self.highlighted == highlighted
+		self.look == other.look && self.highlighted == highlighted
 	}
 
 	pub(crate) const fn new(entry: Option<&'static ThemeEntry>, text: String) -> Self {
 		Self {
-			entry,
 			highlighted: false,
+			look: ShownLook::Theme(entry),
 			text,
 		}
 	}
@@ -49,8 +63,8 @@ impl ShownSpan {
 
 	pub(crate) const fn with_text(&self, text: String) -> Self {
 		Self {
-			entry: self.entry,
 			highlighted: self.highlighted,
+			look: self.look,
 			text,
 		}
 	}

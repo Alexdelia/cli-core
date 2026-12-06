@@ -18,6 +18,10 @@ pub struct Ansi {
 }
 
 impl Ansi {
+	pub(crate) const fn glyph(&self) -> GlyphMode {
+		self.glyph
+	}
+
 	#[must_use]
 	pub const fn new(theme: &'static Theme, glyph: GlyphMode, color: bool) -> Self {
 		Self {
@@ -34,7 +38,7 @@ impl Ansi {
 		}
 	}
 
-	fn span_line(&self, span_list: &[ShownSpan], tone: Tone) -> String {
+	pub(crate) fn span_line(&self, span_list: &[ShownSpan], tone: Tone) -> String {
 		let mut out = String::new();
 		let mut active = None;
 		let mut run_text = String::new();
@@ -49,6 +53,10 @@ impl Ansi {
 		}
 		self.paint_run(&mut out, active.as_ref(), &run_text);
 		out
+	}
+
+	pub(crate) const fn theme(&self) -> &'static Theme {
+		self.theme
 	}
 }
 

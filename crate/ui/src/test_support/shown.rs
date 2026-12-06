@@ -32,3 +32,7 @@ pub(crate) fn markup_line(line: &StyledLine) -> String {
 pub(crate) fn ansi_line(glyph: GlyphMode, line: &StyledLine) -> String {
 	Ansi::new(&THEME, glyph, true).line(line)
 }
+
+pub(crate) fn plain_list(line_list: &[StyledLine]) -> Vec<String> {
+	line_list.iter().map(plain_line).collect()
+}

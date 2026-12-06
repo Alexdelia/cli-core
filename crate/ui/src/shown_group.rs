@@ -27,9 +27,13 @@ impl ShownGroup {
 	}
 
 	pub(crate) fn untagged(text: String) -> Self {
+		Self::untagged_list(vec![ShownSpan::new(None, text)])
+	}
+
+	pub(crate) const fn untagged_list(span_list: Vec<ShownSpan>) -> Self {
 		Self {
 			path: None,
-			span_list: vec![ShownSpan::new(None, text)],
+			span_list,
 		}
 	}
 

@@ -23,14 +23,25 @@ pub(crate) mod pseudo_terminal;
 #[cfg(test)]
 pub(crate) mod redacted_record;
 mod sample;
+pub mod screen;
+#[cfg(test)]
+mod screen_test;
+#[cfg(test)]
+pub(crate) mod script;
 pub mod scripted_prompter;
 #[cfg(test)]
 mod scripted_prompter_test;
+#[cfg(test)]
+pub(crate) mod sgr_parameter;
 pub mod shared_buffer;
 #[cfg(test)]
 mod shared_buffer_test;
 #[cfg(test)]
 pub(crate) mod shown;
+#[cfg(test)]
+pub(crate) mod solo;
+#[cfg(test)]
+pub(crate) mod state_feed;
 #[cfg(test)]
 pub(crate) mod strategy;
 #[cfg(test)]
@@ -38,6 +49,8 @@ pub(crate) mod termios_mode;
 mod theme_meaning;
 #[cfg(test)]
 mod theme_meaning_test;
+#[cfg(test)]
+pub(crate) mod tty_terminal;
 
 pub use catalog::catalog;
 pub use sample::{core_sample_list, feature_sample_list, sample_list};

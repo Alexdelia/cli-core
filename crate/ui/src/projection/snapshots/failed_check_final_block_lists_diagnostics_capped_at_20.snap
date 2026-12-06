@@ -1,0 +1,28 @@
+---
+source: crate/ui/src/projection/diagnostic_block_test.rs
+expression: "line_list.join(\"\\n\")"
+---
+out python-lint $
+err error: a.py:1: bad
+err error: a.py:2: bad
+err error: a.py:3: bad
+err error: a.py:4: bad
+err error: a.py:5: bad
+err error: a.py:6: bad
+err error: a.py:7: bad
+err error: a.py:8: bad
+err error: a.py:9: bad
+err error: a.py:10: bad
+err error: a.py:11: bad
+err error: a.py:12: bad
+err error: a.py:13: bad
+err error: a.py:14: bad
+err error: a.py:15: bad
+err error: a.py:16: bad
+err error: a.py:17: bad
+err error: a.py:18: bad
+err error: a.py:19: bad
+err error: a.py:20: bad
+err warning: +8 more
+out info: /run/ruff-check.log
+out KO python-lint 7ms

@@ -21,9 +21,9 @@ impl Plain {
 impl Serializer for Plain {
 	fn line(&self, line: &StyledLine) -> String {
 		render_line(line, self.theme, GlyphMode::Ascii)
-			.iter()
-			.flat_map(ShownGroup::span_list)
-			.map(ShownSpan::text)
+			.into_iter()
+			.flat_map(ShownGroup::into_span_list)
+			.map(ShownSpan::into_text)
 			.collect()
 	}
 }

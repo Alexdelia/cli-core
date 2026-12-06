@@ -1,6 +1,10 @@
+use crate::sgr::ChildStyle;
 use crate::test_support::demo_leaf::{DemoLeaf, DemoSecret, DemoState};
 use crate::test_support::demo_theme::DEMO_BASE;
-use crate::{Ansi, GlyphMode, Joint, Piece, Serializer as _, StyledLine, Tone};
+use crate::transform;
+use crate::{
+	Ansi, ChildLine, GlyphMode, Joint, Piece, Serializer as _, StyledLine, Tone, TransformId,
+};
 
 fn ansi(glyph: GlyphMode, color: bool) -> Ansi {
 	Ansi::new(&DEMO_BASE, glyph, color)
@@ -88,4 +92,17 @@ fn without_color_the_text_has_no_escape() {
 		tone: Tone::Pending,
 	};
 	assert_eq!(ansi(GlyphMode::Ascii, false).line(&line), "READY a");
+}
+
+#[test]
+fn child_color_never_bleeds_into_the_next_line() {
+	let transformed = transform::apply(
+		&[TransformId::Default],
+		&ChildLine::new(b"\x1b[31mred"),
+		ChildStyle::default(),
+	);
+	assert_eq!(
+		ansi(GlyphMode::Ascii, true).line(&StyledLine::child(transformed.into_line().unwrap())),
+		"\x1b[31mred\x1b[0m"
+	);
 }

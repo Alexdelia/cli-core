@@ -28,6 +28,7 @@ mod meaning;
 #[cfg(test)]
 mod meaning_test;
 mod piece;
+mod projection;
 mod prose;
 mod prose_part;
 #[cfg(test)]
@@ -36,11 +37,14 @@ mod render;
 #[cfg(test)]
 mod render_test;
 pub mod resource;
+mod run_file_name;
 mod serializer;
+mod sgr;
 mod shown_color;
 #[cfg(test)]
 mod shown_color_test;
 mod shown_group;
+mod shown_look;
 mod shown_span;
 mod shown_text;
 #[cfg(test)]
@@ -53,6 +57,8 @@ mod styled_line;
 #[cfg(test)]
 mod styled_line_test;
 mod terminal_escape;
+#[cfg(test)]
+mod terminal_escape_test;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
 mod theme;
@@ -61,7 +67,13 @@ mod theme_entry;
 mod theme_entry_test;
 #[cfg(test)]
 mod theme_test;
+mod throttle;
+#[cfg(test)]
+mod throttle_test;
 mod tone;
+mod transform;
+#[cfg(test)]
+mod tty_screen_test;
 mod visible_char;
 mod weight;
 #[cfg(test)]
@@ -88,6 +100,10 @@ pub use level::Level;
 pub use mark::Mark;
 pub use meaning::Meaning;
 pub use piece::Piece;
+pub use projection::{
+	Append, Frame, Projection, Projector, Report, RunState, Sink, TaskGroup, TaskLog, TaskState,
+	Tty,
+};
 pub use prose::Prose;
 pub use resource::{Label, LabelError};
 pub use serializer::{Ansi, Markup, Plain, Serializer};

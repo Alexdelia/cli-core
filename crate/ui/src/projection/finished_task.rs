@@ -1,0 +1,59 @@
+use super::diagnostic_block::diagnostic_block;
+use super::final_line::FinalLine;
+use super::{RunState, TaskState};
+use crate::event::{TaskId, TaskOutcome};
+use crate::layout::{self, LineShape};
+
+pub(super) fn finished(
+	state: &RunState,
+	id: Option<TaskId>,
+	outcome: TaskOutcome,
+	duration_ms: u64,
+	(shape, diagnostic_shape): (LineShape, LineShape),
+) -> Vec<FinalLine> {
+	let Some((task_id, task)) = id.and_then(|found| state.task(found).map(|task| (found, task)))
+	else {
+		return Vec::new();
+	};
+	let failed = outcome == TaskOutcome::Failed;
+	let mut line_list = if task.diagnostic_hold().has_diagnostic() {
+		diagnostic_block(task, failed, shape, diagnostic_shape)
+	} else if failed && task.line_count() > 0 {
+		failure_block(state, task_id, task, shape)
+	} else {
+		Vec::new()
+	};
+	line_list.push(FinalLine::cut(layout::task_finished(
+		outcome,
+		task.label(),
+		task.command(),
+		duration_ms,
+		shape,
+	)));
+	line_list
+}
+
+fn failure_block(
+	state: &RunState,
+	id: TaskId,
+	task: &TaskState,
+	shape: LineShape,
+) -> Vec<FinalLine> {
+	let tail = state.failure_tail(id);
+	let (shown, total) = (tail.shown(), tail.total());
+	let head = layout::task_head(task.label(), task.command(), shape);
+	let mut line_list = vec![FinalLine::cut(head)];
+	line_list.extend(
+		tail.into_line_list()
+			.into_iter()
+			.map(|line| FinalLine::whole(layout::child_line(task.label(), line, shape))),
+	);
+	line_list.push(FinalLine::whole(layout::log_pointer(
+		task.label(),
+		task.log_path(),
+		shown,
+		total,
+		shape,
+	)));
+	line_list
+}

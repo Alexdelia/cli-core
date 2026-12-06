@@ -25,13 +25,14 @@ git = []
 notification = []
 secret = []
 size = []
-test-util = []
+test-util = ["dep:vt100"]
 value = []
 
 [lib]
 name = "ui"
 
 [dependencies]
+anstyle-parse.workspace = true
 base64.workspace = true
 clap.workspace = true
 console.workspace = true
@@ -44,11 +45,13 @@ serde.workspace = true
 serde_json.workspace = true
 shlex.workspace = true
 unicode-width.workspace = true
+vt100 = { workspace = true, optional = true }
 
 [dev-dependencies]
 insta.workspace = true
 proptest.workspace = true
 rustix = { workspace = true, features = ["fs", "pty"] }
+tempfile.workspace = true
 ui = { workspace = true, features = [
 	"age",
 	"cache",

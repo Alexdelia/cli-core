@@ -1,0 +1,13 @@
+---
+source: crate/ui/src/projection/tty/terminal_view_test.rs
+expression: "row_list.join(\"\\n\")"
+---
+\u{1b}[6F\u{1b}[J\u{1b}[?7l\u{1b}[36m\u{1b}[2m\u{1b}[3mRUN\u{1b}[0m  \u{1b}[35m\u{1b}[2m\u{1b}[3mbuild\u{1b}[0m \u{1b}[2m\u{1b}[3mcargo xxxxxxxxxxx...\u{1b}[0m\t\u{1b}[34m\u{1b}[2m\u{1b}[3m0s\u{1b}[0m
+plain line
+tab\tseparated
+\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}\u{4e2d}
+\u{1b}[31mred\u{1b}[0m text
+yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy
+\u{1b}[36m\u{1b}[2m\u{1b}[3mRUN\u{1b}[0m  \u{1b}[35m\u{1b}[2m\u{1b}[3mtest\u{1b}[0m\t\u{1b}[34m\u{1b}[2m\u{1b}[3m0s\u{1b}[0m
+running 3 tests
+Building 3/8\u{1b}[?7h
