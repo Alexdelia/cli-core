@@ -1,0 +1,27 @@
+[package]
+name = "cli-core-pipeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.clippy-subset]
+own = []
+
+[lib]
+name = "pipeline"
+
+[dependencies]
+clock.workspace = true
+futures.workspace = true
+lockfile.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["sync"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "sync", "test-util", "time"] }
+
+[lints]
+workspace = true
