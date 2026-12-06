@@ -1,0 +1,109 @@
+---
+source: crate/ui/src/core_theme/catalog_test.rs
+expression: "test_support::catalog(&THEME, &feature_sample_list())"
+---
+age
+  nerd ansi   |\u{1b}[38;2;50;180;170m\u{1b}[1m4\u{1b}[0m\u{1b}[38;2;50;180;170m\u{1b}[2mh\u{1b}[0m \u{1b}[38;2;70;190;130m\u{1b}[1m35\u{1b}[0m\u{1b}[38;2;70;190;130m\u{1b}[2mm\u{1b}[0m \u{1b}[2mago\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;50;180;170m\u{1b}[1m4\u{1b}[0m\u{1b}[38;2;50;180;170m\u{1b}[2mh\u{1b}[0m \u{1b}[38;2;70;190;130m\u{1b}[1m35\u{1b}[0m\u{1b}[38;2;70;190;130m\u{1b}[2mm\u{1b}[0m \u{1b}[2mago\u{1b}[0m|
+  plain       |4h 35m ago|
+  markup      |{age}4h 35m ago{/}|
+age.day
+  nerd ansi   |\u{1b}[38;2;90;140;230m\u{1b}[1m2\u{1b}[0m\u{1b}[38;2;90;140;230m\u{1b}[2md\u{1b}[0m \u{1b}[38;2;50;180;170m\u{1b}[1m03\u{1b}[0m\u{1b}[38;2;50;180;170m\u{1b}[2mh\u{1b}[0m \u{1b}[2mago\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;90;140;230m\u{1b}[1m2\u{1b}[0m\u{1b}[38;2;90;140;230m\u{1b}[2md\u{1b}[0m \u{1b}[38;2;50;180;170m\u{1b}[1m03\u{1b}[0m\u{1b}[38;2;50;180;170m\u{1b}[2mh\u{1b}[0m \u{1b}[2mago\u{1b}[0m|
+  plain       |2d 03h ago|
+  markup      |{age}2d 03h ago{/}|
+age.second
+  nerd ansi   |\u{1b}[38;2;110;200;100m\u{1b}[1m40\u{1b}[0m\u{1b}[38;2;110;200;100m\u{1b}[2ms\u{1b}[0m \u{1b}[2mago\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;110;200;100m\u{1b}[1m40\u{1b}[0m\u{1b}[38;2;110;200;100m\u{1b}[2ms\u{1b}[0m \u{1b}[2mago\u{1b}[0m|
+  plain       |40s ago|
+  markup      |{age}40s ago{/}|
+size
+  nerd ansi   |1.5\u{1b}[2mGiB\u{1b}[0m|
+  ascii ansi  |1.5\u{1b}[2mGiB\u{1b}[0m|
+  plain       |1.5GiB|
+  markup      |{size}1.5GiB{/}|
+cache_key
+  nerd ansi   |\u{1b}[35m5ca1ab1e0123\u{1b}[0m|
+  ascii ansi  |\u{1b}[35m5ca1ab1e0123\u{1b}[0m|
+  plain       |5ca1ab1e0123|
+  markup      |{cache_key}5ca1ab1e0123{/}|
+env
+  nerd ansi   |\u{1b}[35mDOCKER_HOST\u{1b}[0m=\u{1b}[3mtcp://h:2375\u{1b}[0m|
+  ascii ansi  |\u{1b}[35mDOCKER_HOST\u{1b}[0m=\u{1b}[3mtcp://h:2375\u{1b}[0m|
+  plain       |DOCKER_HOST=tcp://h:2375|
+  markup      |{env}DOCKER_HOST=tcp://h:2375{/}|
+env.name
+  nerd ansi   |\u{1b}[35mDEMO_HOME\u{1b}[0m|
+  ascii ansi  |\u{1b}[35mDEMO_HOME\u{1b}[0m|
+  plain       |DEMO_HOME|
+  markup      |{env.name}DEMO_HOME{/}|
+env.unset
+  nerd ansi   |\u{1b}[35mDEMO_HOME\u{1b}[0m is not set|
+  ascii ansi  |\u{1b}[35mDEMO_HOME\u{1b}[0m is not set|
+  plain       |DEMO_HOME is not set|
+  markup      |{env.unset}DEMO_HOME is not set{/}|
+config.key
+  nerd ansi   |\u{1b}[35m\u{1b}[1mclean.run_age\u{1b}[0m|
+  ascii ansi  |\u{1b}[35m\u{1b}[1mclean.run_age\u{1b}[0m|
+  plain       |clean.run_age|
+  markup      |{config.key}clean.run_age{/}|
+config.source
+  nerd ansi   |\u{1b}[3m7 days\u{1b}[0m|
+  ascii ansi  |\u{1b}[3m7 days\u{1b}[0m|
+  plain       |7 days|
+  markup      |{config.source}7 days{/}|
+docker.daemon
+  nerd ansi   |\u{1b}[38;2;29;99;237m\u{1b}[1m\u{f308} daemon\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;29;99;237m\u{1b}[1mdocker daemon\u{1b}[0m|
+  plain       |docker daemon|
+  markup      |{docker.daemon}docker daemon{/}|
+docker.image
+  nerd ansi   |\u{1b}[38;2;29;99;237m\u{1b}[1m\u{f308} demo-dump:0123456789abcdef\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;29;99;237m\u{1b}[1mdocker demo-dump:0123456789abcdef\u{1b}[0m|
+  plain       |docker demo-dump:0123456789abcdef|
+  markup      |{docker.image}docker demo-dump:0123456789abcdef{/}|
+docker.container
+  nerd ansi   |\u{1b}[38;2;29;99;237m\u{1b}[1m\u{f308} demo-schema\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;29;99;237m\u{1b}[1mdocker demo-schema\u{1b}[0m|
+  plain       |docker demo-schema|
+  markup      |{docker.container}docker demo-schema{/}|
+git.branch
+  nerd ansi   |\u{1b}[38;2;232;78;49m\u{1b}[1mdemo-123\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;232;78;49m\u{1b}[1mdemo-123\u{1b}[0m|
+  plain       |demo-123|
+  markup      |{git.branch}demo-123{/}|
+git.commit
+  nerd ansi   |\u{1b}[38;2;232;78;49m\u{1b}[1m\u{f417} a1b2c3d\u{1b}[0m|
+  ascii ansi  |\u{1b}[38;2;232;78;49m\u{1b}[1ma1b2c3d\u{1b}[0m|
+  plain       |a1b2c3d|
+  markup      |{git.commit}a1b2c3d{/}|
+git.subject
+  nerd ansi   |fix the api env|
+  ascii ansi  |fix the api env|
+  plain       |fix the api env|
+  markup      |{git.subject}fix the api env{/}|
+git.date
+  nerd ansi   |2026-11-17T10:00:00+01:00|
+  ascii ansi  |2026-11-17T10:00:00+01:00|
+  plain       |2026-11-17T10:00:00+01:00|
+  markup      |{git.date}2026-11-17T10:00:00+01:00{/}|
+secret
+  nerd ansi   |\u{1b}[3mpw-fake\u{1b}[0m|
+  ascii ansi  |\u{1b}[3mpw-fake\u{1b}[0m|
+  plain       |pw-fake|
+  markup      |{secret}pw-fake{/}|
+value
+  nerd ansi   |\u{1b}[3msomeone@example.com\u{1b}[0m|
+  ascii ansi  |\u{1b}[3msomeone@example.com\u{1b}[0m|
+  plain       |someone@example.com|
+  markup      |{value}someone@example.com{/}|
+one_time_code
+  nerd ansi   |005924|
+  ascii ansi  |005924|
+  plain       |005924|
+  markup      |{one_time_code}005924{/}|
+notified
+  nerd ansi   |notified \u{1b}[32m\u{1b}[1m\u{f058}\u{1b}[0m \u{1b}[35m\u{1b}[1mdemo-1234\u{1b}[0m \u{1b}[1m\u{1b}[2mcheck all\u{1b}[0m|
+  ascii ansi  |notified \u{1b}[32m\u{1b}[1mOK\u{1b}[0m \u{1b}[35m\u{1b}[1mdemo-1234\u{1b}[0m \u{1b}[1m\u{1b}[2mcheck all\u{1b}[0m|
+  plain       |notified OK demo-1234 check all|
+  markup      |{notified}notified OK demo-1234 check all{/}|

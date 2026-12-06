@@ -15,7 +15,17 @@ own = [
 ]
 
 [features]
+age = []
+cache = []
+config = []
+docker = []
+env = []
+git = []
+notification = []
+secret = []
+size = []
 test-util = []
+value = []
 
 [lib]
 name = "ui"
@@ -25,9 +35,23 @@ clap.workspace = true
 console.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+shlex.workspace = true
 
 [dev-dependencies]
-ui = { workspace = true, features = ["test-util"] }
+insta.workspace = true
+ui = { workspace = true, features = [
+	"age",
+	"cache",
+	"config",
+	"docker",
+	"env",
+	"git",
+	"notification",
+	"secret",
+	"size",
+	"test-util",
+	"value",
+] }
 
 [lints]
 workspace = true

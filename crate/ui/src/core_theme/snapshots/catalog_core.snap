@@ -1,0 +1,229 @@
+---
+source: crate/ui/src/core_theme/catalog_test.rs
+expression: "test_support::catalog(&THEME, &core_sample_list())"
+---
+outcome.ok
+  nerd ansi   |\u{1b}[32m\u{1b}[1m\u{f058}\u{1b}[0m|
+  ascii ansi  |\u{1b}[32m\u{1b}[1mOK\u{1b}[0m|
+  plain       |OK|
+  markup      |{outcome}OK{/}|
+outcome.ko
+  nerd ansi   |\u{1b}[31m\u{1b}[1m\u{f057}\u{1b}[0m|
+  ascii ansi  |\u{1b}[31m\u{1b}[1mKO\u{1b}[0m|
+  plain       |KO|
+  markup      |{outcome}KO{/}|
+outcome.skip
+  nerd ansi   |\u{1b}[34m\u{1b}[2m\u{f056}\u{1b}[0m|
+  ascii ansi  |\u{1b}[34m\u{1b}[2mSKIP\u{1b}[0m|
+  plain       |SKIP|
+  markup      |{outcome}SKIP{/}|
+outcome.info
+  nerd ansi   |\u{1b}[34m\u{1b}[1m\u{f05a}\u{1b}[0m|
+  ascii ansi  |\u{1b}[34m\u{1b}[1mINFO\u{1b}[0m|
+  plain       |INFO|
+  markup      |{outcome}INFO{/}|
+outcome.run
+  nerd ansi   |\u{1b}[36m\u{1b}[1m\u{f144}\u{1b}[0m|
+  ascii ansi  |\u{1b}[36m\u{1b}[1mRUN\u{1b}[0m|
+  plain       |RUN|
+  markup      |{outcome}RUN{/}|
+outcome.wait
+  nerd ansi   |\u{1b}[2m\u{f10c}\u{1b}[0m|
+  ascii ansi  |\u{1b}[2mWAIT\u{1b}[0m|
+  plain       |WAIT|
+  markup      |{outcome}WAIT{/}|
+keyword.error
+  nerd ansi   |\u{1b}[31m\u{1b}[1m\u{f057} error\u{1b}[0m|
+  ascii ansi  |\u{1b}[31m\u{1b}[1merror\u{1b}[0m|
+  plain       |error|
+  markup      |{keyword}error{/}|
+keyword.warning
+  nerd ansi   |\u{1b}[33m\u{1b}[1m\u{f071} warning\u{1b}[0m|
+  ascii ansi  |\u{1b}[33m\u{1b}[1mwarning\u{1b}[0m|
+  plain       |warning|
+  markup      |{keyword}warning{/}|
+keyword.help
+  nerd ansi   |\u{1b}[36m\u{1b}[1mhelp\u{1b}[0m|
+  ascii ansi  |\u{1b}[36m\u{1b}[1mhelp\u{1b}[0m|
+  plain       |help|
+  markup      |{keyword}help{/}|
+keyword.info
+  nerd ansi   |\u{1b}[34m\u{1b}[1minfo\u{1b}[0m|
+  ascii ansi  |\u{1b}[34m\u{1b}[1minfo\u{1b}[0m|
+  plain       |info|
+  markup      |{keyword}info{/}|
+keyword.debug
+  nerd ansi   |\u{1b}[2mdebug\u{1b}[0m|
+  ascii ansi  |\u{1b}[2mdebug\u{1b}[0m|
+  plain       |debug|
+  markup      |{keyword}debug{/}|
+tally.passed
+  nerd ansi   |\u{1b}[32m4\u{1b}[0m|
+  ascii ansi  |\u{1b}[32m4\u{1b}[0m|
+  plain       |4|
+  markup      |{tally}4{/}|
+tally.failed
+  nerd ansi   |\u{1b}[31m1\u{1b}[0m|
+  ascii ansi  |\u{1b}[31m1\u{1b}[0m|
+  plain       |1|
+  markup      |{tally}1{/}|
+tally.total
+  nerd ansi   |5|
+  ascii ansi  |5|
+  plain       |5|
+  markup      |{tally}5{/}|
+tally.zero
+  nerd ansi   |\u{1b}[2m0\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m0\u{1b}[0m|
+  plain       |0|
+  markup      |{tally}0{/}|
+separator.bar
+  nerd ansi   |\u{1b}[2m|\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m|\u{1b}[0m|
+  plain       |||
+  markup      |{separator}|{/}|
+separator.dollar
+  nerd ansi   |\u{1b}[2m$\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m$\u{1b}[0m|
+  plain       |$|
+  markup      |{separator}${/}|
+separator.equals
+  nerd ansi   |\u{1b}[2m=\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m=\u{1b}[0m|
+  plain       |=|
+  markup      |{separator}={/}|
+separator.slash
+  nerd ansi   |\u{1b}[2m/\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m/\u{1b}[0m|
+  plain       |/|
+  markup      |{separator}/{/}|
+separator.ellipsis
+  nerd ansi   |\u{1b}[2m\u{2026}\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m...\u{1b}[0m|
+  plain       |...|
+  markup      |{separator}...{/}|
+separator.arrow
+  nerd ansi   |\u{1b}[2m->\u{1b}[0m|
+  ascii ansi  |\u{1b}[2m->\u{1b}[0m|
+  plain       |->|
+  markup      |{separator}->{/}|
+duration
+  nerd ansi   |\u{1b}[33m\u{1b}[1m1\u{1b}[0m\u{1b}[33m\u{1b}[2mm\u{1b}[0m \u{1b}[34m\u{1b}[1m02\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m|
+  ascii ansi  |\u{1b}[33m\u{1b}[1m1\u{1b}[0m\u{1b}[33m\u{1b}[2mm\u{1b}[0m \u{1b}[34m\u{1b}[1m02\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m|
+  plain       |1m 02s|
+  markup      |{duration}1m 02s{/}|
+duration.millisecond
+  nerd ansi   |\u{1b}[34m\u{1b}[1m1\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m \u{1b}[36m\u{1b}[1m250\u{1b}[0m\u{1b}[36m\u{1b}[2mms\u{1b}[0m|
+  ascii ansi  |\u{1b}[34m\u{1b}[1m1\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m \u{1b}[36m\u{1b}[1m250\u{1b}[0m\u{1b}[36m\u{1b}[2mms\u{1b}[0m|
+  plain       |1s 250ms|
+  markup      |{duration}1s 250ms{/}|
+elapsed
+  nerd ansi   |\u{1b}[34m\u{1b}[1m7\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m|
+  ascii ansi  |\u{1b}[34m\u{1b}[1m7\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m|
+  plain       |7s|
+  markup      |{elapsed}7s{/}|
+label
+  nerd ansi   |\u{1b}[35m\u{1b}[1mtest-preflight\u{1b}[0m|
+  ascii ansi  |\u{1b}[35m\u{1b}[1mtest-preflight\u{1b}[0m|
+  plain       |test-preflight|
+  markup      |{label}test-preflight{/}|
+path.file
+  nerd ansi   |\u{1b}[36m/var/run/docker.sock\u{1b}[0m|
+  ascii ansi  |\u{1b}[36m/var/run/docker.sock\u{1b}[0m|
+  plain       |/var/run/docker.sock|
+  markup      |{path.file}/var/run/docker.sock{/}|
+path.log
+  nerd ansi   |\u{1b}[36m/tmp/demo-1000/log/latest/build.log\u{1b}[0m|
+  ascii ansi  |\u{1b}[36m/tmp/demo-1000/log/latest/build.log\u{1b}[0m|
+  plain       |/tmp/demo-1000/log/latest/build.log|
+  markup      |{path.log}/tmp/demo-1000/log/latest/build.log{/}|
+count
+  nerd ansi   |3/5|
+  ascii ansi  |3/5|
+  plain       |3/5|
+  markup      |{count}3/5{/}|
+command
+  nerd ansi   |\u{1b}[1m\u{1b}[2mcargo nextest run\u{1b}[0m|
+  ascii ansi  |\u{1b}[1m\u{1b}[2mcargo nextest run\u{1b}[0m|
+  plain       |cargo nextest run|
+  markup      |{command}cargo nextest run{/}|
+hinted_command
+  nerd ansi   |\u{1b}[1mdemo check all\u{1b}[0m|
+  ascii ansi  |\u{1b}[1mdemo check all\u{1b}[0m|
+  plain       |demo check all|
+  markup      |{hinted_command}demo check all{/}|
+io_error
+  nerd ansi   |\u{1b}[31m\u{1b}[3mpermission denied\u{1b}[0m|
+  ascii ansi  |\u{1b}[31m\u{1b}[3mpermission denied\u{1b}[0m|
+  plain       |permission denied|
+  markup      |{io_error}permission denied{/}|
+pick.pointer
+  nerd ansi   |\u{1b}[36m\u{1b}[1m\u{f054}\u{1b}[0m|
+  ascii ansi  |\u{1b}[36m\u{1b}[1m>\u{1b}[0m|
+  plain       |>|
+  markup      |{pick.pointer}>{/}|
+prompt.confirm_key
+  nerd ansi   |[\u{1b}[32m\u{1b}[1my\u{1b}[0m/\u{1b}[31m\u{1b}[1mN\u{1b}[0m]|
+  ascii ansi  |[\u{1b}[32m\u{1b}[1my\u{1b}[0m/\u{1b}[31m\u{1b}[1mN\u{1b}[0m]|
+  plain       |[y/N]|
+  markup      |{prompt}[y/N]{/}|
+prompt.caret
+  nerd ansi   |\u{1b}[7mq\u{1b}[0m|
+  ascii ansi  |\u{1b}[7mq\u{1b}[0m|
+  plain       |q|
+  markup      |{prompt}q{/}|
+prompt.caret_bar
+  nerd ansi   |||
+  ascii ansi  |||
+  plain       |||
+  markup      |{prompt}|{/}|
+ready
+  nerd ansi   |ready \u{1b}[35m\u{1b}[1mmulti-simu\u{1b}[0m \u{1b}[35msimulator\u{1b}[0m\u{1b}[2m:\u{1b}[0m\u{1b}[34m\u{1b}[2m30002\u{1b}[0m \u{1b}[35msmtp\u{1b}[0m\u{1b}[2m:\u{1b}[0m\u{1b}[34m\u{1b}[2m30003\u{1b}[0m|
+  ascii ansi  |ready \u{1b}[35m\u{1b}[1mmulti-simu\u{1b}[0m \u{1b}[35msimulator\u{1b}[0m\u{1b}[2m:\u{1b}[0m\u{1b}[34m\u{1b}[2m30002\u{1b}[0m \u{1b}[35msmtp\u{1b}[0m\u{1b}[2m:\u{1b}[0m\u{1b}[34m\u{1b}[2m30003\u{1b}[0m|
+  plain       |ready multi-simu simulator:30002 smtp:30003|
+  markup      |{ready}ready multi-simu simulator:30002 smtp:30003{/}|
+address
+  nerd ansi   |\u{1b}[34m\u{1b}[2mhttp://127.0.0.1:41000/\u{1b}[0m|
+  ascii ansi  |\u{1b}[34m\u{1b}[2mhttp://127.0.0.1:41000/\u{1b}[0m|
+  plain       |http://127.0.0.1:41000/|
+  markup      |{address}http://127.0.0.1:41000/{/}|
+child_tail
+  nerd ansi   |Error response from daemon:\u{1b}[2m | \u{1b}[0mNo such image|
+  ascii ansi  |Error response from daemon:\u{1b}[2m | \u{1b}[0mNo such image|
+  plain       |Error response from daemon: | No such image|
+  markup      |{child_tail}Error response from daemon: | No such image{/}|
+word
+  nerd ansi   |more|
+  ascii ansi  |more|
+  plain       |more|
+  markup      |{word}more{/}|
+level
+  nerd ansi   |\u{1b}[33mwarn\u{1b}[0m|
+  ascii ansi  |\u{1b}[33mwarn\u{1b}[0m|
+  plain       |warn|
+  markup      |{level}warn{/}|
+level.quiet
+  nerd ansi   |\u{1b}[2minfo\u{1b}[0m|
+  ascii ansi  |\u{1b}[2minfo\u{1b}[0m|
+  plain       |info|
+  markup      |{level}info{/}|
+level.error
+  nerd ansi   |\u{1b}[31merror\u{1b}[0m|
+  ascii ansi  |\u{1b}[31merror\u{1b}[0m|
+  plain       |error|
+  markup      |{level}error{/}|
+debug.target
+  nerd ansi   |\u{1b}[2mproc::session::run_task\u{1b}[0m|
+  ascii ansi  |\u{1b}[2mproc::session::run_task\u{1b}[0m|
+  plain       |proc::session::run_task|
+  markup      |{debug.target}proc::session::run_task{/}|
+debug.message
+  nerd ansi   |cache hit 5ca1ab1e0123|
+  ascii ansi  |cache hit 5ca1ab1e0123|
+  plain       |cache hit 5ca1ab1e0123|
+  markup      |{debug.message}cache hit 5ca1ab1e0123{/}|
+diagnostic
+  nerd ansi   |\u{1b}[36mfront/lib/a.py\u{1b}[0m:12: unused import|
+  ascii ansi  |\u{1b}[36mfront/lib/a.py\u{1b}[0m:12: unused import|
+  plain       |front/lib/a.py:12: unused import|
+  markup      |{diagnostic}front/lib/a.py:12: unused import{/}|

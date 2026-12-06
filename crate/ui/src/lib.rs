@@ -1,3 +1,4 @@
+mod core_theme;
 mod fragment;
 mod fragment_flag;
 #[cfg(test)]
@@ -10,6 +11,7 @@ mod hue;
 mod hue_test;
 mod joint;
 mod leaf;
+mod level;
 #[doc(hidden)]
 pub mod macro_support;
 #[cfg(test)]
@@ -28,6 +30,7 @@ mod prose_test;
 mod render;
 #[cfg(test)]
 mod render_test;
+pub mod resource;
 mod serializer;
 mod shown_color;
 #[cfg(test)]
@@ -50,20 +53,24 @@ mod theme_entry_test;
 #[cfg(test)]
 mod theme_test;
 mod tone;
+mod visible_char;
 mod weight;
 #[cfg(test)]
 mod weight_test;
 
+pub use core_theme::THEME;
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;
 pub use glyph::GlyphMode;
 pub use hue::Hue;
 pub use joint::Joint;
 pub use leaf::Leaf;
+pub use level::Level;
 pub use mark::Mark;
 pub use meaning::Meaning;
 pub use piece::Piece;
 pub use prose::Prose;
+pub use resource::{Label, LabelError};
 pub use serializer::{Ansi, Markup, Plain, Serializer};
 pub use shown_color::ShownColor;
 pub use span::Span;

@@ -20,16 +20,16 @@ macro_rules! theme {
 			weight: $weight,
 		}
 	};
-	($(($key:expr, $hue:expr, $weight:expr, $meaning:expr $(, $mark:expr)? $(,)?)),* $(,)?) => {
+	($($(#[$attribute:meta])* ($key:expr, $hue:expr, $weight:expr, $meaning:expr $(, $mark:expr)? $(,)?)),* $(,)?) => {
 		$crate::Theme {
 			base: None,
-			own_entry_list: &[$($crate::theme!(@entry $key, $hue, $weight, $meaning $(, $mark)?)),*],
+			own_entry_list: &[$($(#[$attribute])* $crate::theme!(@entry $key, $hue, $weight, $meaning $(, $mark)?)),*],
 		}
 	};
-	($base:path $(, ($key:expr, $hue:expr, $weight:expr, $meaning:expr $(, $mark:expr)? $(,)?))* $(,)?) => {
+	($base:path $(, $(#[$attribute:meta])* ($key:expr, $hue:expr, $weight:expr, $meaning:expr $(, $mark:expr)? $(,)?))* $(,)?) => {
 		$crate::Theme {
 			base: Some(&$base),
-			own_entry_list: &[$($crate::theme!(@entry $key, $hue, $weight, $meaning $(, $mark)?)),*],
+			own_entry_list: &[$($(#[$attribute])* $crate::theme!(@entry $key, $hue, $weight, $meaning $(, $mark)?)),*],
 		}
 	};
 }

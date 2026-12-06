@@ -1,9 +1,17 @@
 use crate::test_support::demo_leaf::{DemoLeaf, DemoSpan, NAME, STATE_OK};
 use crate::test_support::demo_theme::{APP_ONLY, DEMO_APP, DEMO_BASE};
 use crate::{
-	Ansi, FragmentFlag, GlyphMode, Hue, Piece, Serializer as _, Span, StyledLine, Theme, Tone,
-	prose,
+	Ansi, FragmentFlag, GlyphMode, Hue, Meaning, Piece, Serializer as _, Span, StyledLine, Theme,
+	Tone, Weight, prose, theme,
 };
+
+const GATED: Theme = theme![
+	DEMO_BASE,
+	#[cfg(any())]
+	(APP_ONLY, Hue::Yellow, Weight::Regular, Meaning::Warning),
+	#[cfg(all())]
+	(NAME, Hue::Blue, Weight::Regular, Meaning::Info),
+];
 
 fn colored(theme: &'static Theme, piece: Piece) -> String {
 	Ansi::new(theme, GlyphMode::Ascii, true).line(&StyledLine {
@@ -60,4 +68,10 @@ fn theme_without_base_finds_only_its_own_entry() {
 	assert_eq!(DEMO_BASE.entry_list().len(), 6);
 	let line = prose!("{}", DemoLeaf::new("y"));
 	assert_eq!(colored(&DEMO_APP, Piece::Prose(line)), "\x1b[34my\x1b[0m");
+}
+
+#[test]
+fn cfg_attribute_gates_a_theme_entry() {
+	assert_eq!(GATED.entry(APP_ONLY.as_str()), None);
+	assert_eq!(GATED.entry(NAME.as_str()).unwrap().hue, Hue::Blue);
 }

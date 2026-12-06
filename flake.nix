@@ -35,9 +35,14 @@
       rustBin = rust-overlay.lib.mkRustBin { } pkgs;
       toolchain = rustBin.fromRustupToolchainFile ./dx/rust/rust-toolchain.toml;
       craneLib = (crane.mkLib pkgs).overrideToolchain (_: toolchain);
+      isSnapshot = path: _type: builtins.match ".*/crate/.*\\.snap" path != null;
       rustCheck = import ./dx/rust/check.nix {
         inherit pkgs craneLib;
-        src = craneLib.cleanCargoSource ./.;
+        src = pkgs.lib.cleanSourceWith {
+          src = ./.;
+          filter = path: type: (craneLib.filterCargoSources path type) || (isSnapshot path type);
+          name = "source";
+        };
       };
       format = treefmt-nix.lib.evalModule pkgs {
         imports = [ ./dx/format/treefmt.nix ];

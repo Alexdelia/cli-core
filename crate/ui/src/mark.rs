@@ -8,9 +8,25 @@ pub struct Mark {
 
 impl Mark {
 	#[must_use]
+	pub const fn new(nerd: &'static str, word: &'static str) -> Self {
+		Self {
+			nerd: Some(nerd),
+			word: Some(word),
+		}
+	}
+
+	#[must_use]
 	pub const fn none() -> Self {
 		Self {
 			nerd: None,
+			word: None,
+		}
+	}
+
+	#[must_use]
+	pub const fn prefix(nerd: &'static str) -> Self {
+		Self {
+			nerd: Some(nerd),
 			word: None,
 		}
 	}

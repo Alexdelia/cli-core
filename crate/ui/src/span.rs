@@ -25,4 +25,14 @@ impl Span {
 			},
 		}
 	}
+
+	pub(crate) fn text<T>(style: StyleKey, text: T) -> Self
+	where
+		T: Into<String>,
+	{
+		Self::Text {
+			style,
+			text: text.into(),
+		}
+	}
 }
