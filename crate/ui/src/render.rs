@@ -34,10 +34,15 @@ fn render_piece(piece: Piece, theme: &'static Theme, glyph: GlyphMode) -> Vec<Sh
 				ProsePart::Text(text) => ShownGroup::untagged(text),
 			})
 			.collect(),
+		Piece::Shown(shown) => shown.into_group_list(),
 	}
 }
 
-fn render_fragment(fragment: Fragment, theme: &'static Theme, glyph: GlyphMode) -> ShownGroup {
+pub(crate) fn render_fragment(
+	fragment: Fragment,
+	theme: &'static Theme,
+	glyph: GlyphMode,
+) -> ShownGroup {
 	let path = fragment.path().to_owned();
 	let span_list = fragment
 		.into_span_list()

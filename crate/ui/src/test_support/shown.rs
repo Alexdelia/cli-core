@@ -20,3 +20,15 @@ pub(crate) fn markup(fragment: Fragment) -> String {
 pub(crate) fn ansi(glyph: GlyphMode, fragment: Fragment) -> String {
 	Ansi::new(&THEME, glyph, true).line(&line_of(vec![fragment]))
 }
+
+pub(crate) fn plain_line(line: &StyledLine) -> String {
+	Plain::new(&THEME).line(line)
+}
+
+pub(crate) fn markup_line(line: &StyledLine) -> String {
+	Markup::new(&THEME).line(line)
+}
+
+pub(crate) fn ansi_line(glyph: GlyphMode, line: &StyledLine) -> String {
+	Ansi::new(&THEME, glyph, true).line(line)
+}

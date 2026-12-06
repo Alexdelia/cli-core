@@ -1,3 +1,6 @@
+mod ask;
+mod cell_width;
+mod console;
 mod core_theme;
 mod event;
 mod fragment;
@@ -11,6 +14,7 @@ mod hue;
 #[cfg(test)]
 mod hue_test;
 mod joint;
+pub mod layout;
 mod leaf;
 mod level;
 #[doc(hidden)]
@@ -38,6 +42,9 @@ mod shown_color;
 mod shown_color_test;
 mod shown_group;
 mod shown_span;
+mod shown_text;
+#[cfg(test)]
+mod shown_text_test;
 mod span;
 mod style_key;
 #[cfg(test)]
@@ -45,6 +52,7 @@ mod style_key_test;
 mod styled_line;
 #[cfg(test)]
 mod styled_line_test;
+mod terminal_escape;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
 mod theme;
@@ -59,6 +67,11 @@ mod weight;
 #[cfg(test)]
 mod weight_test;
 
+pub use ask::{AskError, Prompter, pick};
+pub use console::{
+	ColorEnv, LiveChoice, MachineOutput, Mode, OutputOption, Stdio, StreamColor, Terminal, UiEnv,
+	color_enabled, mode, report_error, report_info, report_warning,
+};
 pub use core_theme::THEME;
 pub use event::{
 	ChildExit, ChildLine, DecodeError, EnvOverride, Event, Invocation, Notice, Record, RunHeader,
@@ -79,6 +92,7 @@ pub use prose::Prose;
 pub use resource::{Label, LabelError};
 pub use serializer::{Ansi, Markup, Plain, Serializer};
 pub use shown_color::ShownColor;
+pub use shown_text::ShownText;
 pub use span::Span;
 pub use style_key::StyleKey;
 pub use styled_line::StyledLine;

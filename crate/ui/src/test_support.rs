@@ -1,3 +1,8 @@
+pub mod asked_list;
+pub mod captured;
+pub mod captured_on;
+#[cfg(test)]
+mod captured_test;
 mod catalog;
 #[cfg(test)]
 mod catalog_test;
@@ -5,15 +10,31 @@ mod catalog_test;
 pub(crate) mod demo_leaf;
 #[cfg(test)]
 pub(crate) mod demo_theme;
+pub mod failing_writer;
+#[cfg(test)]
+mod failing_writer_test;
+#[cfg(test)]
+pub(crate) mod fake_prompt_device;
 #[cfg(test)]
 pub(crate) mod fixed_seed;
+pub mod preset_mode;
+#[cfg(test)]
+pub(crate) mod pseudo_terminal;
 #[cfg(test)]
 pub(crate) mod redacted_record;
 mod sample;
+pub mod scripted_prompter;
+#[cfg(test)]
+mod scripted_prompter_test;
+pub mod shared_buffer;
+#[cfg(test)]
+mod shared_buffer_test;
 #[cfg(test)]
 pub(crate) mod shown;
 #[cfg(test)]
 pub(crate) mod strategy;
+#[cfg(test)]
+pub(crate) mod termios_mode;
 mod theme_meaning;
 #[cfg(test)]
 mod theme_meaning_test;

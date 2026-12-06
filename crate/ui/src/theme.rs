@@ -34,7 +34,7 @@ macro_rules! theme {
 	};
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Theme {
 	pub base: Option<&'static Self>,
 	pub own_entry_list: &'static [ThemeEntry],

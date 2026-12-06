@@ -9,6 +9,7 @@ publish.workspace = true
 own = [
 	"std::io::stdout",
 	"std::io::stderr",
+	"std::io::stdin",
 	"console::Style::apply_to",
 	"nix::sys::signal::SigSet::thread_block",
 	"std::sync::mpsc::Receiver::recv_timeout",
@@ -34,14 +35,20 @@ name = "ui"
 base64.workspace = true
 clap.workspace = true
 console.workspace = true
+dialoguer.workspace = true
+fuzzy-matcher.workspace = true
 jiff = { workspace = true, features = ["serde"] }
+nix.workspace = true
+rustix = { workspace = true, features = ["termios"] }
 serde.workspace = true
 serde_json.workspace = true
 shlex.workspace = true
+unicode-width.workspace = true
 
 [dev-dependencies]
 insta.workspace = true
 proptest.workspace = true
+rustix = { workspace = true, features = ["fs", "pty"] }
 ui = { workspace = true, features = [
 	"age",
 	"cache",

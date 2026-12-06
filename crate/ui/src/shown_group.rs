@@ -1,5 +1,6 @@
 use crate::shown_span::ShownSpan;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ShownGroup {
 	path: Option<String>,
 	span_list: Vec<ShownSpan>,
@@ -29,6 +30,13 @@ impl ShownGroup {
 		Self {
 			path: None,
 			span_list: vec![ShownSpan::new(None, text)],
+		}
+	}
+
+	pub(crate) fn with_span_list(&self, span_list: Vec<ShownSpan>) -> Self {
+		Self {
+			path: self.path.clone(),
+			span_list,
 		}
 	}
 }
