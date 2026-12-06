@@ -28,7 +28,8 @@ impl Span {
 		}
 	}
 
-	pub(crate) fn text<T>(style: StyleKey, text: T) -> Self
+	#[must_use]
+	pub fn text<T>(style: StyleKey, text: T) -> Self
 	where
 		T: Into<String>,
 	{

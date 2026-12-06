@@ -147,3 +147,20 @@ fn pad_span_fills_the_ascii_mark_column_unstyled() {
 		Span::Pad { style: STATE_OK }
 	);
 }
+
+#[test]
+fn text_span_control_character_is_escaped_at_render_tab_kept() {
+	let stored = || {
+		span_piece(vec![Span::text(
+			NAME,
+			"a\x1b]0;title\x07b\rc\n\u{9b}d\u{202e}\te",
+		)])
+	};
+	let escaped = "a\\e]0;title\\x07b\\rc\\n\\x9bd\\u{202e}\te";
+	assert_eq!(shown(GlyphMode::Ascii, false, stored()), escaped);
+	assert_eq!(
+		shown(GlyphMode::Nerd, true, stored()),
+		format!("\u{1b}[35m\u{1b}[1m{escaped}\u{1b}[0m")
+	);
+	assert_eq!(Plain::new(&DEMO_BASE).line(&line(stored())), escaped);
+}

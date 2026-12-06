@@ -9,6 +9,7 @@ use crate::span::Span;
 use crate::style_key::StyleKey;
 use crate::styled_line::StyledLine;
 use crate::theme::Theme;
+use crate::visible_char::{is_escaped, push_visible};
 
 pub(crate) fn render_line(
 	line: &StyledLine,
@@ -63,10 +64,28 @@ fn render_span(span: Span, theme: &'static Theme, glyph: GlyphMode) -> Option<Sh
 			theme.entry(style.as_str()),
 			prefix_text(theme, &style, glyph),
 		),
-		Span::Text { style, text } => (theme.entry(style.as_str()), text),
+		Span::Text { style, text } => (theme.entry(style.as_str()), visible_with_tab(text)),
 	};
 	let shown = !text.is_empty();
 	shown.then_some(ShownSpan::new(entry, text))
+}
+
+fn visible_with_tab(text: String) -> String {
+	if !text
+		.chars()
+		.any(|character| character != '\t' && is_escaped(character))
+	{
+		return text;
+	}
+	let mut visible = String::with_capacity(text.len());
+	for character in text.chars() {
+		if character == '\t' {
+			visible.push(character);
+		} else {
+			push_visible(&mut visible, character);
+		}
+	}
+	visible
 }
 
 fn mark_text<'key>(theme: &'static Theme, style: &'key StyleKey, glyph: GlyphMode) -> &'key str {

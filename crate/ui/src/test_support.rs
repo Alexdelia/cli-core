@@ -32,8 +32,11 @@ mod failing_writer_test;
 pub(crate) mod fake_prompt_device;
 #[cfg(test)]
 pub(crate) mod fixed_seed;
+mod leaf_path;
+mod leaf_path_violation;
 #[cfg(test)]
 pub(crate) mod live_run;
+mod plain_key;
 pub mod polling_stdio;
 pub mod preset_mode;
 #[cfg(test)]
@@ -73,6 +76,9 @@ pub(crate) mod state_feed;
 pub(crate) mod strategy;
 #[cfg(test)]
 pub(crate) mod termios_mode;
+mod theme_coverage;
+#[cfg(test)]
+mod theme_coverage_test;
 mod theme_meaning;
 #[cfg(test)]
 mod theme_meaning_test;
@@ -84,5 +90,8 @@ pub(crate) mod tty_terminal;
 pub(crate) mod zone;
 
 pub use catalog::catalog;
+pub use leaf_path::LEAF_PATH_LIST;
+pub use plain_key::PLAIN_KEY_LIST;
 pub use sample::{core_sample_list, feature_sample_list, sample_list};
+pub use theme_coverage::theme_coverage;
 pub use theme_meaning::theme_meaning;

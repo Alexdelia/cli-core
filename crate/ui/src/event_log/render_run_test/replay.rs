@@ -1,8 +1,9 @@
 use std::io;
+use std::path::Path;
 
 use super::event_file::write_event_file;
 use super::live_run::live_run;
-use crate::console::{Stdio, Terminal};
+use crate::console::{Mode, Stdio, Terminal};
 use crate::event::encode;
 use crate::event_log::render_run;
 use crate::test_support::captured::captured;
@@ -50,4 +51,38 @@ fn render_run_output_failure_is_write_error() {
 	);
 	let error = render_run(tmp.path(), &mut stdio, PLAIN, false, &|| false).unwrap_err();
 	assert_eq!(error.to_string(), "cannot write output: no storage space");
+}
+
+fn replayed_out(dir: &Path, mode: Mode) -> String {
+	let mut replay = captured(None);
+	render_run(dir, &mut replay.stdio, mode, false, &|| false).unwrap();
+	replay.out.text().unwrap()
+}
+
+#[test]
+fn replay_strips_control_sequence_from_stored_text() {
+	let tmp = tempfile::tempdir().unwrap();
+	let label_text = "\"text\":\"docker\"";
+	let injected = "\"text\":\"dock\\u001b]0;pwned\\u0007\\u001b[2Jer\\r\"";
+	let info = encode(&script::info());
+	assert!(info.contains(label_text));
+	write_event_file(
+		tmp.path(),
+		&[
+			encode(&script::run_started(None)),
+			info.replace(label_text, injected),
+		],
+	);
+	let escaped = "dock\\e]0;pwned\\x07\\e[2Jer\\r";
+	assert_eq!(
+		replayed_out(tmp.path(), PLAIN),
+		format!("info: {escaped}\n")
+	);
+	let ansi = replayed_out(tmp.path(), TTY);
+	assert!(ansi.contains(escaped), "{ansi:?}");
+	assert!(
+		!ansi.contains("\x1b]") && !ansi.contains("\x1b[2J"),
+		"{ansi:?}"
+	);
+	assert!(!ansi.contains('\x07'), "{ansi:?}");
 }

@@ -1,0 +1,15 @@
+pub const PLAIN_KEY_LIST: &[&str] = &[
+	"age.gap",
+	"child_tail.line",
+	"diagnostic.message",
+	"duration.gap",
+	"env.equals",
+	"env.unset",
+	"git.date",
+	"git.subject",
+	"notified.word",
+	"pick.gap",
+	"prompt.bar",
+	"prompt.bracket",
+	"ready.word",
+];
