@@ -127,3 +127,23 @@ fn pad_column_ignores_a_shadowed_base_mark_word() {
 	];
 	assert_eq!(Plain::new(&SHORT_READY).line(&line(padded)), "OK  :");
 }
+
+#[test]
+fn pad_span_fills_the_ascii_mark_column_unstyled() {
+	let padded = || {
+		span_piece(vec![
+			Span::Mark { style: STATE_OK },
+			Span::Pad { style: STATE_OK },
+			Span::text(NAME, "x"),
+		])
+	};
+	assert_eq!(
+		shown(GlyphMode::Ascii, true, padded()),
+		"\u{1b}[32m\u{1b}[1mOK\u{1b}[0m   \u{1b}[35m\u{1b}[1mx\u{1b}[0m"
+	);
+	assert_eq!(shown(GlyphMode::Nerd, false, padded()), "\u{f058}x");
+	assert_eq!(
+		Span::Pad { style: STATE_OK }.redacted(),
+		Span::Pad { style: STATE_OK }
+	);
+}

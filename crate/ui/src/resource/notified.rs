@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::command::ARGV;
 use super::outcome::Outcome;
+use super::scope::LABEL;
 use super::visible_text::visible;
 use crate::fragment::Fragment;
 use crate::leaf::Leaf;
@@ -10,7 +11,6 @@ use crate::style_key::StyleKey;
 
 const WORD_TEXT: &str = "notified";
 
-pub const SCOPE: StyleKey = StyleKey::new("scope.label");
 pub const WORD: StyleKey = StyleKey::new("notified.word");
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,7 +34,7 @@ impl Leaf for Notified {
 		];
 		let scope = self.scope.iter().flat_map(|scope| {
 			[
-				Span::text(SCOPE, visible(scope).into_owned()),
+				Span::text(LABEL, visible(scope).into_owned()),
 				Span::text(WORD, " "),
 			]
 		});

@@ -127,6 +127,11 @@ label
   ascii ansi  |\u{1b}[35m\u{1b}[1mtest-preflight\u{1b}[0m|
   plain       |test-preflight|
   markup      |{label}test-preflight{/}|
+scope.label
+  nerd ansi   |\u{1b}[35m\u{1b}[1mdemo-1234\u{1b}[0m|
+  ascii ansi  |\u{1b}[35m\u{1b}[1mdemo-1234\u{1b}[0m|
+  plain       |demo-1234|
+  markup      |{scope.label}demo-1234{/}|
 path.file
   nerd ansi   |\u{1b}[36m/var/run/docker.sock\u{1b}[0m|
   ascii ansi  |\u{1b}[36m/var/run/docker.sock\u{1b}[0m|
@@ -162,6 +167,11 @@ pick.pointer
   ascii ansi  |\u{1b}[36m\u{1b}[1m>\u{1b}[0m|
   plain       |>|
   markup      |{pick.pointer}>{/}|
+pick.run
+  nerd ansi   |\u{1b}[32m\u{1b}[1m\u{f058}\u{1b}[0m \u{1b}[36m2026-10-26T11:31:28+01:00_doctor_4242\u{1b}[0m\t\u{1b}[35m\u{1b}[1mdemo-123\u{1b}[0m\t\u{1b}[34m\u{1b}[1m1\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m \u{1b}[36m\u{1b}[1m250\u{1b}[0m\u{1b}[36m\u{1b}[2mms\u{1b}[0m|
+  ascii ansi  |\u{1b}[32m\u{1b}[1mOK\u{1b}[0m   \u{1b}[36m2026-10-26T11:31:28+01:00_doctor_4242\u{1b}[0m\t\u{1b}[35m\u{1b}[1mdemo-123\u{1b}[0m\t\u{1b}[34m\u{1b}[1m1\u{1b}[0m\u{1b}[34m\u{1b}[2ms\u{1b}[0m \u{1b}[36m\u{1b}[1m250\u{1b}[0m\u{1b}[36m\u{1b}[2mms\u{1b}[0m|
+  plain       |OK   2026-10-26T11:31:28+01:00_doctor_4242\tdemo-123\t1s 250ms|
+  markup      |{pick.run}OK   2026-10-26T11:31:28+01:00_doctor_4242\tdemo-123\t1s 250ms{/}|
 prompt.confirm_key
   nerd ansi   |[\u{1b}[32m\u{1b}[1my\u{1b}[0m/\u{1b}[31m\u{1b}[1mN\u{1b}[0m]|
   ascii ansi  |[\u{1b}[32m\u{1b}[1my\u{1b}[0m/\u{1b}[31m\u{1b}[1mN\u{1b}[0m]|

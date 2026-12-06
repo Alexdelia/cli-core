@@ -8,8 +8,6 @@ use crate::resource::cache_key;
 use crate::resource::config;
 #[cfg(feature = "env")]
 use crate::resource::env;
-#[cfg(feature = "notification")]
-use crate::resource::notified;
 #[cfg(feature = "secret")]
 use crate::resource::secret;
 #[cfg(feature = "size")]
@@ -112,8 +110,6 @@ pub(crate) const FEATURE: Theme = theme![
 		Weight::Dim,
 		Meaning::SecondaryDetail
 	),
-	#[cfg(feature = "notification")]
-	(notified::SCOPE, Hue::Magenta, Weight::Bold, Meaning::Name),
 	#[cfg(feature = "age")]
 	(
 		age::DAY,

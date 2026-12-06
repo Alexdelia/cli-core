@@ -13,6 +13,7 @@ const PLAIN_KEY_LIST: &[&str] = &[
 	"git.date",
 	"git.subject",
 	"notified.word",
+	"pick.gap",
 	"prompt.bar",
 	"prompt.bracket",
 	"ready.word",
@@ -20,7 +21,7 @@ const PLAIN_KEY_LIST: &[&str] = &[
 
 fn span_key(span: Span) -> String {
 	let style = match span {
-		Span::Mark { style } | Span::Prefix { style } => style,
+		Span::Mark { style } | Span::Pad { style } | Span::Prefix { style } => style,
 		Span::Text {
 			style,
 			text: _shown,

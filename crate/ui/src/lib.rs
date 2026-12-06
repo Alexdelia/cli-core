@@ -1,4 +1,7 @@
 mod ask;
+mod backward_read;
+#[cfg(test)]
+mod backward_read_test;
 mod cell_width;
 mod console;
 mod core_theme;
@@ -34,9 +37,13 @@ mod prose_part;
 #[cfg(test)]
 mod prose_test;
 mod render;
+mod render_run_list;
+#[cfg(test)]
+mod render_run_list_test;
 #[cfg(test)]
 mod render_test;
 pub mod resource;
+pub mod run_dir;
 mod run_file_name;
 mod serializer;
 mod sgr;
@@ -105,6 +112,7 @@ pub use projection::{
 	Tty,
 };
 pub use prose::Prose;
+pub use render_run_list::render_run_list;
 pub use resource::{Label, LabelError};
 pub use serializer::{Ansi, Markup, Plain, Serializer};
 pub use shown_color::ShownColor;

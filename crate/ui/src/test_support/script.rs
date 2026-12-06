@@ -3,8 +3,8 @@ use std::path::Path;
 use jiff::{SignedDuration, Timestamp};
 
 use crate::event::{
-	ChildLine, Event, Notice, Record, RunHeader, SCHEMA, Stream, TaskId, TaskOutcome, TerminalSize,
-	TransformId,
+	ChildLine, Event, Notice, Record, RunHeader, RunScope, SCHEMA, Stream, TaskId, TaskOutcome,
+	TerminalSize, TransformId,
 };
 use crate::fragment::Fragment;
 use crate::label;
@@ -32,6 +32,18 @@ pub(crate) fn timed(millisecond: i64, record: Record) -> Record {
 }
 
 pub(crate) fn run_started(size: Option<(u16, u16)>) -> Record {
+	let terminal_size = size.map(|(row_count, col_count)| TerminalSize {
+		cols: col_count,
+		rows: row_count,
+	});
+	header(terminal_size, None)
+}
+
+pub(crate) fn run_started_in(scope: Option<RunScope>) -> Record {
+	header(None, scope)
+}
+
+fn header(size: Option<TerminalSize>, scope: Option<RunScope>) -> Record {
 	at(
 		None,
 		Event::RunStarted(RunHeader {
@@ -40,11 +52,8 @@ pub(crate) fn run_started(size: Option<(u16, u16)>) -> Record {
 			pid: 1,
 			process: label!("doctor"),
 			schema: SCHEMA,
-			scope: None,
-			size: size.map(|(row_count, col_count)| TerminalSize {
-				cols: col_count,
-				rows: row_count,
-			}),
+			scope,
+			size,
 			version: "0".to_owned(),
 		}),
 	)

@@ -17,6 +17,9 @@ mod notice_line;
 #[cfg(test)]
 mod notice_line_test;
 mod run_count;
+mod run_line;
+#[cfg(test)]
+mod run_line_test;
 mod shown_label_and_command;
 #[cfg(test)]
 mod shown_label_and_command_test;
@@ -37,5 +40,7 @@ pub(crate) use message_line::confirm_prompt;
 pub use message_line::{info, question};
 pub use notice_line::{error, warn};
 pub use run_count::RunCount;
+pub use run_line::run_line;
+pub(crate) use run_line::{run_column_list, run_lead, run_name};
 pub use summary_line::summary;
 pub use task_line::{task_finished, task_head, task_running};

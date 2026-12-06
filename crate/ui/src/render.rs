@@ -53,19 +53,20 @@ pub(crate) fn render_fragment(
 }
 
 fn render_span(span: Span, theme: &'static Theme, glyph: GlyphMode) -> Option<ShownSpan> {
-	let (style, text) = match span {
-		Span::Mark { style } => {
-			let text = mark_text(theme, &style, glyph).to_owned();
-			(style, text)
-		}
-		Span::Prefix { style } => {
-			let text = prefix_text(theme, &style, glyph);
-			(style, text)
-		}
-		Span::Text { style, text } => (style, text),
+	let (entry, text) = match span {
+		Span::Mark { style } => (
+			theme.entry(style.as_str()),
+			mark_text(theme, &style, glyph).to_owned(),
+		),
+		Span::Pad { style } => (None, padding(theme, &style, glyph)),
+		Span::Prefix { style } => (
+			theme.entry(style.as_str()),
+			prefix_text(theme, &style, glyph),
+		),
+		Span::Text { style, text } => (theme.entry(style.as_str()), text),
 	};
 	let shown = !text.is_empty();
-	shown.then_some(ShownSpan::new(theme.entry(style.as_str()), text))
+	shown.then_some(ShownSpan::new(entry, text))
 }
 
 fn mark_text<'key>(theme: &'static Theme, style: &'key StyleKey, glyph: GlyphMode) -> &'key str {

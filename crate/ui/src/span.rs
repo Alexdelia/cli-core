@@ -7,6 +7,7 @@ use crate::style_key::StyleKey;
 #[serde(rename_all = "snake_case")]
 pub enum Span {
 	Mark { style: StyleKey },
+	Pad { style: StyleKey },
 	Prefix { style: StyleKey },
 	Text { style: StyleKey, text: String },
 }
@@ -15,6 +16,7 @@ impl Span {
 	pub(crate) fn redacted(self) -> Self {
 		match self {
 			Self::Mark { style } => Self::Mark { style },
+			Self::Pad { style } => Self::Pad { style },
 			Self::Prefix { style } => Self::Prefix { style },
 			Self::Text {
 				style,

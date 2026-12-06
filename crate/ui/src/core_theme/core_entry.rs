@@ -1,7 +1,7 @@
 use super::feature_entry::FEATURE;
 use crate::resource::{
 	command, count, debug, duration, hinted_command, io_error, keyword, label, level, outcome,
-	path, pick, prompt, ready, separator, tally, word,
+	path, pick, prompt, ready, scope, separator, tally, word,
 };
 use crate::{Hue, Mark, Meaning, Theme, Weight, theme};
 
@@ -80,6 +80,7 @@ pub const THEME: Theme = theme![
 	),
 	(prompt::CARET, Hue::Default, Weight::Reverse, Meaning::Caret),
 	(label::NAME, Hue::Magenta, Weight::Bold, Meaning::Name),
+	(scope::LABEL, Hue::Magenta, Weight::Bold, Meaning::Name),
 	(path::FILE, Hue::Cyan, Weight::Regular, Meaning::Path),
 	(path::LOG, Hue::Cyan, Weight::Regular, Meaning::Path),
 	(ready::ROLE, Hue::Magenta, Weight::Regular, Meaning::Name),

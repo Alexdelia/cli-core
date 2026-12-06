@@ -2,6 +2,7 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
+use crate::event::{RunScope, TaskOutcome};
 #[cfg(feature = "notification")]
 use crate::resource::Outcome;
 #[cfg(feature = "config")]
@@ -10,7 +11,10 @@ use crate::resource::config;
 use crate::resource::tool::docker;
 #[cfg(feature = "git")]
 use crate::resource::tool::git;
-use crate::resource::{self, debug, keyword, outcome, path, pick, prompt, separator, tally, word};
+use crate::resource::{
+	self, debug, keyword, outcome, path, pick, prompt, scope, separator, tally, word,
+};
+use crate::run_dir::RunSummary;
 use crate::{Fragment, Level, label};
 
 const CORE_SAMPLE_LIST: &[(&str, Sample)] = &[
@@ -41,6 +45,7 @@ const CORE_SAMPLE_LIST: &[(&str, Sample)] = &[
 	}),
 	("elapsed", || resource::elapsed(Duration::from_millis(7900))),
 	("label", || resource::label(label!("test-preflight"))),
+	("scope.label", || scope::label("demo-1234")),
 	("path.file", || {
 		path::file(Path::new("/var/run/docker.sock"))
 	}),
@@ -58,6 +63,7 @@ const CORE_SAMPLE_LIST: &[(&str, Sample)] = &[
 		resource::io_error(&io::Error::from(io::ErrorKind::PermissionDenied))
 	}),
 	("pick.pointer", pick::pointer),
+	("pick.run", || pick::run(&pick_run_summary())),
 	("prompt.confirm_key", prompt::confirm_key),
 	("prompt.caret", || prompt::caret('q')),
 	("prompt.caret_bar", prompt::caret_bar),
@@ -156,4 +162,17 @@ fn built(maker_list: &[(&'static str, Sample)]) -> Vec<(&'static str, Fragment)>
 		.iter()
 		.map(|&(name, sample)| (name, sample()))
 		.collect()
+}
+
+fn pick_run_summary() -> RunSummary {
+	RunSummary {
+		duration_ms: Some(1250),
+		name: "2026-10-26T11:31:28+01:00_doctor_4242".to_owned(),
+		outcome: Some(TaskOutcome::Passed),
+		process: label!("doctor"),
+		scope: Some(RunScope {
+			label: "demo-123".to_owned(),
+			path: "/home/demo/dev/demo-123".to_owned(),
+		}),
+	}
 }

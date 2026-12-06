@@ -89,10 +89,15 @@ mod path_leaf;
 mod path_test;
 pub mod pick;
 mod pick_pointer;
+mod pick_run;
+#[cfg(test)]
+mod pick_run_test;
 pub mod prompt;
 pub mod ready;
 #[cfg(test)]
 mod ready_test;
+pub mod scope;
+mod scope_leaf;
 #[cfg(feature = "secret")]
 pub mod secret;
 #[cfg(feature = "secret")]
@@ -159,8 +164,10 @@ pub use one_time_code::{OneTimeCode, one_time_code};
 pub use outcome::Outcome;
 pub use path_leaf::{PathFile, PathLog};
 pub use pick_pointer::PickPointer;
+pub use pick_run::PickRun;
 pub use prompt::Prompt;
 pub use ready::{Ready, RolePort, ready};
+pub use scope_leaf::ScopeLabel;
 #[cfg(feature = "secret")]
 pub use secret::{Secret, secret};
 pub use separator::Separator;
