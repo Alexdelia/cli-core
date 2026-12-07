@@ -10,6 +10,7 @@ mod live_start_time_test;
 mod program;
 mod real;
 mod redaction;
+mod replay;
 mod runner;
 mod session;
 mod signal_pid;
@@ -27,6 +28,7 @@ pub use live_start_time::live_start_time;
 pub use program::{EnvSetting, Program, UninheritedEnv};
 pub use real::Real;
 pub use redaction::Redaction;
+pub use replay::{Replay, ReplayError};
 pub use runner::{
 	Child, ChildChunk, ChildEvent, LocalFuture, Runner, Signal, SpawnError, SpawnErrorKind,
 	spawn_refusal_prose,

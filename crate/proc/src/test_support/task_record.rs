@@ -1,5 +1,8 @@
 use ui::test_support::run_input::at;
-use ui::{Event, Record, RunHeader, TaskId, label};
+use ui::{
+	ChildExit, ChildLine, Event, Invocation, Record, RunHeader, Stream, TaskId, TaskOutcome,
+	TransformId, label,
+};
 
 pub(crate) fn run_started(schema: u32) -> Record {
 	Record {
@@ -16,6 +19,76 @@ pub(crate) fn run_started(schema: u32) -> Record {
 			size: None,
 			scope: None,
 		}),
+	}
+}
+
+pub(crate) fn task_started(task: u32, millisecond: i64, argv: &[&str], cwd: &str) -> Record {
+	let invocation = Invocation {
+		argv: argv.iter().map(|argument| (*argument).to_owned()).collect(),
+		cwd: cwd.to_owned(),
+		env: Vec::new(),
+		env_cleared: false,
+	};
+	started(task, millisecond, Some(invocation))
+}
+
+pub(crate) fn task_started_without_invocation(task: u32, millisecond: i64) -> Record {
+	started(task, millisecond, None)
+}
+
+pub(crate) fn task_output(task: u32, millisecond: i64, stream: Stream, text: &str) -> Record {
+	Record {
+		seq: 0,
+		at: at(millisecond),
+		task: Some(TaskId(task)),
+		event: Event::TaskOutput {
+			stream,
+			line: ChildLine::new(text),
+		},
+	}
+}
+
+pub(crate) fn task_partial(task: u32, millisecond: i64, stream: Stream, text: &str) -> Record {
+	Record {
+		seq: 0,
+		at: at(millisecond),
+		task: Some(TaskId(task)),
+		event: Event::TaskPartial {
+			stream,
+			line: ChildLine::new(text),
+		},
+	}
+}
+
+pub(crate) fn task_finished(
+	task: u32,
+	millisecond: i64,
+	duration_ms: u64,
+	exit: Option<ChildExit>,
+) -> Record {
+	Record {
+		seq: 0,
+		at: at(millisecond),
+		task: Some(TaskId(task)),
+		event: Event::TaskFinished {
+			outcome: TaskOutcome::Failed,
+			duration_ms,
+			exit,
+		},
+	}
+}
+
+fn started(task: u32, millisecond: i64, invocation: Option<Invocation>) -> Record {
+	Record {
+		seq: 0,
+		at: at(millisecond),
+		task: Some(TaskId(task)),
+		event: Event::TaskStarted {
+			label: label!("task"),
+			command: None,
+			transform: vec![TransformId::Default],
+			invocation,
+		},
 	}
 }
 

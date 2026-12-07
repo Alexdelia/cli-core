@@ -9,6 +9,8 @@ pub mod debug_record;
 #[cfg(test)]
 pub(crate) mod env_fate;
 #[cfg(test)]
+pub(crate) mod event_file;
+#[cfg(test)]
 pub(crate) mod event_kind;
 #[cfg(test)]
 pub(crate) mod flag;
