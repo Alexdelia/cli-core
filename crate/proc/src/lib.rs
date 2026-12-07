@@ -1,12 +1,16 @@
+mod cancel;
+mod diagnostic;
 mod error;
-#[cfg(test)]
+mod guard;
 mod journal;
 mod live_start_time;
 #[cfg(test)]
 mod live_start_time_test;
 mod program;
+mod real;
 mod redaction;
 mod runner;
+mod session;
 mod signal_pid;
 #[cfg(test)]
 mod signal_pid_test;
@@ -14,7 +18,9 @@ mod signal_source;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
 
+pub use diagnostic::{PreSessionBuffer, default_log_filter};
 pub use error::ProcError;
+pub use guard::Guard;
 pub use live_start_time::live_start_time;
 pub use program::{EnvSetting, Program, UninheritedEnv};
 pub use redaction::Redaction;
@@ -22,7 +28,12 @@ pub use runner::{
 	Child, ChildChunk, ChildEvent, LocalFuture, Runner, Signal, SpawnError, SpawnErrorKind,
 	spawn_refusal_prose,
 };
+pub use session::{
+	End, Finished, RunHook, Session, SessionEnd, SessionError, SessionSetup, TaskHandle,
+	TerminalInput, session,
+};
 pub use signal_pid::{terminate_group, terminate_pid};
 pub use signal_source::{
 	Interrupt, InterruptStream, ProcessSignal, SignalSource, WindowChangeStream,
 };
+pub use tracing_subscriber::filter::Targets;

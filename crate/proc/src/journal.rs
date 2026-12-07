@@ -23,6 +23,6 @@ mod sender_test;
 pub(crate) use closing::Closing;
 #[cfg(test)]
 pub(crate) use closing::LOG_THREAD_PANICKED;
-pub(crate) use log_thread::log_thread;
+pub(crate) use log_thread::{LogThread, log_thread};
 pub(crate) use queue_budget::{QUEUE_BYTE_LIMIT, QueuePermit};
 pub(crate) use sender::Journal;

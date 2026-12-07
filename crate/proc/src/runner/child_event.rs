@@ -7,7 +7,6 @@ pub struct ChildChunk {
 	pub stream: Stream,
 }
 
-#[cfg(test)]
 impl ChildChunk {
 	pub(crate) fn byte_len(&self) -> usize {
 		self.line_list

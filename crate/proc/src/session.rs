@@ -1,0 +1,73 @@
+#[cfg(test)]
+mod accepted_interrupt_test;
+#[cfg(test)]
+mod ask_test;
+#[cfg(test)]
+mod cancel_test;
+#[cfg(test)]
+mod close_test;
+#[cfg(test)]
+mod debug_test;
+mod drive;
+mod finished;
+mod group_probe;
+mod heartbeat;
+#[cfg(test)]
+mod heartbeat_test;
+mod held_count;
+mod held_live;
+mod held_terminal;
+mod hold;
+mod leader_follow;
+#[cfg(test)]
+mod leader_follow_test;
+mod leader_tail;
+mod lease_cell;
+mod log_drain;
+mod passthrough_terminal;
+#[cfg(test)]
+mod passthrough_terminal_test;
+#[cfg(test)]
+mod passthrough_test;
+mod pending_chunk;
+mod refusal;
+mod release_phase;
+#[cfg(test)]
+mod release_test;
+mod run_hook;
+mod run_task;
+#[cfg(test)]
+mod run_task_test;
+mod running_count;
+mod scope;
+#[cfg(test)]
+mod scope_test;
+mod session_end;
+mod session_error;
+mod session_handle;
+mod setup;
+mod silence;
+mod stdout_capture;
+mod task_echo;
+mod task_handle;
+mod task_outcome;
+mod terminal_access;
+mod terminal_input;
+#[cfg(test)]
+mod terminal_input_test;
+mod terminal_lease;
+mod window_change;
+#[cfg(test)]
+mod window_change_test;
+
+pub use finished::{End, Finished};
+pub use run_hook::RunHook;
+#[cfg(test)]
+pub(crate) use scope::bounded_session;
+pub use scope::session;
+pub use session_end::SessionEnd;
+pub use session_error::SessionError;
+pub use session_handle::Session;
+pub use setup::SessionSetup;
+pub use task_handle::TaskHandle;
+pub use terminal_input::TerminalInput;

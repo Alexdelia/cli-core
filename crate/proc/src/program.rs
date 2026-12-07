@@ -17,10 +17,8 @@ mod wiring;
 
 pub use builder::Program;
 pub use env_setting::EnvSetting;
-#[cfg(test)]
 pub(crate) use interrupt_scope::InterruptScope;
 pub use uninherited_env::UninheritedEnv;
 #[cfg(test)]
 pub(crate) use uninherited_env::uninherited_name_list;
-#[cfg(test)]
 pub(crate) use wiring::Wiring;

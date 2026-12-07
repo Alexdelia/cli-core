@@ -76,7 +76,6 @@ impl Program {
 		self
 	}
 
-	#[cfg(test)]
 	#[must_use]
 	pub(crate) const fn can_pass_through(&self) -> bool {
 		matches!(self.interaction, Interaction::Passthrough)
@@ -162,7 +161,7 @@ impl Program {
 	}
 
 	#[must_use]
-	pub const fn interactive(mut self, interactive: bool) -> Self {
+	pub(crate) const fn interactive(mut self, interactive: bool) -> Self {
 		if interactive && matches!(self.screen, Screen::Terminal) {
 			self.screen = Screen::Interactive;
 		}
@@ -181,7 +180,6 @@ impl Program {
 		self
 	}
 
-	#[cfg(test)]
 	#[must_use]
 	pub(crate) const fn interrupt_scope(&self) -> InterruptScope {
 		self.interrupt_scope
@@ -229,7 +227,7 @@ impl Program {
 	}
 
 	#[must_use]
-	pub const fn on_terminal(mut self, on_terminal: bool) -> Self {
+	pub(crate) const fn on_terminal(mut self, on_terminal: bool) -> Self {
 		self.screen = if on_terminal {
 			Screen::Terminal
 		} else {
