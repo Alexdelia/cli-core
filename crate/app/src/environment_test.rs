@@ -1,0 +1,177 @@
+use std::collections::HashMap;
+use std::env::{current_dir, var_os};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+use rustix::process::getuid;
+use ui::test_support::preset_mode::{PLAIN, TTY};
+use ui::{ColorEnv, GlyphMode, Mode, OutputOption, Terminal, TerminalSize, UiEnv, mode};
+
+use super::Environment;
+use crate::test_support::demo_app::DEMO;
+
+fn environment(variable_list: &[(&str, &str)]) -> Environment {
+	let variable_map: HashMap<String, OsString> = variable_list
+		.iter()
+		.map(|&(name, value)| (name.to_owned(), OsString::from(value)))
+		.collect();
+	Environment::from_lookup(
+		DEMO,
+		&|name| variable_map.get(name).cloned(),
+		1000,
+		Ok(PathBuf::from("/home")),
+	)
+}
+
+#[test]
+fn empty_process_env_has_no_value() {
+	let env = environment(&[]);
+	assert_eq!(env.app, DEMO);
+	assert_eq!(env.path, OsString::new());
+	assert_eq!(env.tmpdir, None);
+	assert_eq!(env.home, None);
+	assert_eq!(env.uid, 1000);
+	assert_eq!(env.cwd.unwrap(), Path::new("/home"));
+	assert_eq!(env.ui, UiEnv::default());
+	assert!(env.log_filter.warning().is_none());
+}
+
+#[test]
+fn process_env_feeds_each_field() {
+	let env = environment(&[
+		("PATH", "/bin"),
+		("TMPDIR", "/run/user/1000"),
+		("HOME", "/home/a"),
+		("DEMO_GLYPHS", "nerd"),
+		("TERM", "linux"),
+		("CLAUDECODE", "1"),
+		("NO_COLOR", "1"),
+		("DEMO_LOG", "a=b=c"),
+	]);
+	assert_eq!(env.path, OsString::from("/bin"));
+	assert!(env.log_filter.warning().is_some());
+	assert_eq!(env.tmpdir.as_deref(), Some(Path::new("/run/user/1000")));
+	assert_eq!(env.home.as_deref(), Some(Path::new("/home/a")));
+	assert_eq!(
+		env.ui,
+		UiEnv {
+			glyph: Some("nerd".to_owned()),
+			term: Some("linux".to_owned()),
+			claude_code: true,
+			color: ColorEnv {
+				no_color: true,
+				..ColorEnv::default()
+			},
+		}
+	);
+}
+
+#[test]
+fn glyph_variable_uses_the_app_prefix() {
+	assert_eq!(
+		environment(&[("DEMO_GLYPHS", "nerd")]).ui.glyph.as_deref(),
+		Some("nerd")
+	);
+	assert_eq!(environment(&[("OTHER_GLYPHS", "nerd")]).ui.glyph, None);
+}
+
+#[test]
+fn log_variable_uses_the_app_prefix() {
+	assert!(
+		environment(&[("DEMO_LOG", "alpha=loud")])
+			.log_filter
+			.warning()
+			.is_some()
+	);
+	assert!(
+		environment(&[("OTHER_LOG", "alpha=loud")])
+			.log_filter
+			.warning()
+			.is_none()
+	);
+}
+
+#[test]
+fn empty_home_counts_as_unset() {
+	assert_eq!(environment(&[("HOME", "")]).home, None);
+}
+
+#[test]
+fn empty_no_color_does_not_count() {
+	assert!(!environment(&[("NO_COLOR", "")]).ui.color.no_color);
+}
+
+#[test]
+fn clicolor_zero_sets_clicolor_off() {
+	assert!(environment(&[("CLICOLOR", "0")]).ui.color.clicolor_off);
+	assert!(!environment(&[("CLICOLOR", "1")]).ui.color.clicolor_off);
+	assert!(!environment(&[]).ui.color.clicolor_off);
+}
+
+#[test]
+fn clicolor_force_needs_a_value() {
+	assert!(
+		!environment(&[("CLICOLOR_FORCE", "")])
+			.ui
+			.color
+			.clicolor_force
+	);
+	assert!(
+		environment(&[("CLICOLOR_FORCE", "1")])
+			.ui
+			.color
+			.clicolor_force
+	);
+}
+
+#[test]
+fn clicolor_force_zero_does_not_force() {
+	assert!(
+		!environment(&[("CLICOLOR_FORCE", "0")])
+			.ui
+			.color
+			.clicolor_force
+	);
+}
+
+#[test]
+fn claude_code_env_forces_plain_on_a_terminal() {
+	let terminal = Terminal {
+		is_terminal: true,
+		stderr_is_terminal: true,
+		size: Some(TerminalSize { rows: 24, cols: 80 }),
+	};
+	let option = OutputOption::default();
+	assert_eq!(
+		mode(&option, &terminal, &environment(&[]).ui, &ui::THEME),
+		Mode {
+			glyph: GlyphMode::Ascii,
+			..TTY
+		}
+	);
+	assert_eq!(
+		mode(
+			&option,
+			&terminal,
+			&environment(&[("CLAUDECODE", "1")]).ui,
+			&ui::THEME
+		),
+		PLAIN
+	);
+}
+
+#[test]
+fn process_environment_reads_the_current_dir() {
+	assert_eq!(
+		Environment::from_process(DEMO).cwd.unwrap(),
+		current_dir().unwrap()
+	);
+}
+
+#[test]
+fn process_environment_reads_the_path_and_the_user() {
+	let env = Environment::from_process(DEMO);
+	assert_eq!(env.app, DEMO);
+	assert_eq!(env.path, var_os("PATH").unwrap_or_default());
+	assert_eq!(env.uid, getuid().as_raw());
+}

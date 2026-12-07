@@ -172,6 +172,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "cli-core-app"
+version = "0.1.0"
+dependencies = [
+ "cli-core-log-filter",
+ "cli-core-ui",
+ "rustix",
+]
+
+[[package]]
 name = "cli-core-clock"
 version = "0.1.0"
 dependencies = [
@@ -198,6 +207,15 @@ dependencies = [
  "rustix",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "cli-core-log-filter"
+version = "0.1.0"
+dependencies = [
+ "cli-core-proc",
+ "cli-core-ui",
+ "tracing",
 ]
 
 [[package]]

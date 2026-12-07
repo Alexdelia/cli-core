@@ -1,0 +1,19 @@
+[package]
+name = "cli-core-log-filter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "log_filter"
+
+[dependencies]
+proc.workspace = true
+ui = { workspace = true, features = ["env"] }
+
+[dev-dependencies]
+tracing.workspace = true
+
+[lints]
+workspace = true
