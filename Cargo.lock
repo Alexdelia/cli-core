@@ -176,6 +176,7 @@ name = "cli-core-app"
 version = "0.1.0"
 dependencies = [
  "cli-core-log-filter",
+ "cli-core-proc",
  "cli-core-ui",
  "rustix",
 ]

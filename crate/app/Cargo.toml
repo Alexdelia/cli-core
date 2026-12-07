@@ -13,6 +13,7 @@ name = "app"
 
 [dependencies]
 log_filter.workspace = true
+proc.workspace = true
 rustix = { workspace = true, features = ["process"] }
 ui.workspace = true
 
