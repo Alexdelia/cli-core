@@ -1,6 +1,9 @@
 mod app_id;
 #[cfg(test)]
 mod app_id_test;
+mod context;
+#[cfg(test)]
+mod context_test;
 mod environment;
 #[cfg(test)]
 mod environment_test;
@@ -13,15 +16,24 @@ mod fail_test;
 mod fail_without_cwd;
 #[cfg(test)]
 mod fail_without_cwd_test;
+mod opened_run;
 mod refusal;
 #[cfg(test)]
 mod refusal_test;
+mod run_setting;
+mod session_run;
+#[cfg(test)]
+mod session_run_test;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
 
 pub use app_id::AppId;
+pub use context::Context;
 pub use environment::Environment;
 pub use exit::Exit;
 pub use fail::{fail, fail_with_help};
 pub use fail_without_cwd::fail_without_cwd;
+pub use opened_run::OpenedRun;
 pub use refusal::Refusal;
+pub use run_setting::{DefaultRunSetting, RunSetting, RunSettingSource};
+pub use session_run::{not_listening, not_started, opened_session_run, session_run};
