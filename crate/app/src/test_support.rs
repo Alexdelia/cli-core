@@ -1,4 +1,9 @@
 pub mod demo_app;
+#[cfg(test)]
+pub mod demo_cli;
+pub mod help_check;
+#[cfg(test)]
+mod help_check_test;
 pub mod paused_runtime;
 pub mod sandbox;
 #[cfg(test)]

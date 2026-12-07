@@ -12,6 +12,7 @@ test-util = ["dep:tempfile", "proc/test-util", "tokio/test-util", "ui/test-util"
 name = "app"
 
 [dependencies]
+clap.workspace = true
 clock.workspace = true
 jiff.workspace = true
 log_filter.workspace = true

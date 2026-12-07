@@ -13,7 +13,7 @@ anstyle-parse = { version = "1", default-features = false, features = ["utf8"] }
 app = { package = "cli-core-app", path = "crate/app", version = "0.1.0" }
 assert_cmd = "2"
 base64 = "0.23"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "wrap_help"] }
 clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
 console = { version = "0.16", default-features = false, features = ["std"] }
 dialoguer = { version = "0.12", default-features = false, features = ["fuzzy-select"] }

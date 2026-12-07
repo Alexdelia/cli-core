@@ -1,0 +1,27 @@
+use std::ffi::OsString;
+
+use clap::{FromArgMatches as _, Parser};
+use ui::OutputOption;
+
+use crate::parse_error::{parse_error_color, write_parse_error};
+use crate::{Context, Exit, OutputArg, command};
+
+pub fn run<C, D>(argument_list: &[OsString], context: Context<'_>, dispatch: D) -> Exit
+where
+	C: Parser,
+	D: FnOnce(C, &[OsString], OutputOption, Context<'_>) -> Exit,
+{
+	let parsed = command::<C>(context.env.app)
+		.try_get_matches_from(argument_list)
+		.and_then(|matches| C::from_arg_matches(&matches).map(|cli| (cli, matches)))
+		.and_then(|(cli, matches)| {
+			OutputArg::from_arg_matches(&matches).map(|output| (cli, output.option()))
+		});
+	match parsed {
+		Ok((cli, option)) => dispatch(cli, argument_list, option, context),
+		Err(error) => {
+			let color = parse_error_color(&error, *context.stdio.terminal(), &context.env.ui);
+			write_parse_error(&error, context.stdio, color)
+		}
+	}
+}
