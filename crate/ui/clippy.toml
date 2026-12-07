@@ -20,6 +20,8 @@ disallowed-methods = [
 	{ path = "tokio::time::sleep", reason = "inject a clock instead", allow-invalid = true },
 	{ path = "tokio::time::sleep_until", reason = "inject a clock instead", allow-invalid = true },
 	{ path = "tokio::time::timeout", reason = "inject a clock instead", allow-invalid = true },
+	{ path = "tokio::signal::unix::signal", reason = "listen through the proc signal source", allow-invalid = true },
+	{ path = "tokio::signal::ctrl_c", reason = "listen through the proc signal source", allow-invalid = true },
 	{ path = "rustix::pty::openpt", reason = "open a pty through the proc runner", allow-invalid = true },
 	{ path = "rustix::process::kill_process_group", reason = "signal through the proc runner", allow-invalid = true },
 	{ path = "nix::sys::signal::kill", reason = "signal through the proc runner", allow-invalid = true },
@@ -51,5 +53,6 @@ disallowed-methods = [
 ]
 disallowed-types = [
 	{ path = "std::process::Command", reason = "inject a process runner instead" },
+	{ path = "tokio::process::Command", reason = "spawn through the proc runner", allow-invalid = true },
 	{ path = "console::Emoji", reason = "ui GlyphMode decides glyphs", allow-invalid = true },
 ]

@@ -1,0 +1,36 @@
+[package]
+name = "cli-core-proc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.clippy-subset]
+own = [
+	"tokio::process::Command",
+	"tokio::signal::unix::signal",
+	"rustix::pty::openpt",
+	"rustix::process::kill_process_group",
+	"std::io::stdin",
+]
+
+[features]
+test-util = []
+
+[lib]
+name = "proc"
+
+[dependencies]
+clock.workspace = true
+rustix = { workspace = true, features = ["fs", "process", "pty", "termios"] }
+tokio = { workspace = true, features = ["macros", "rt", "signal", "sync"] }
+ui.workspace = true
+
+[dev-dependencies]
+proc = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
