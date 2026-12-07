@@ -1,4 +1,6 @@
 mod error;
+#[cfg(test)]
+mod journal;
 mod live_start_time;
 #[cfg(test)]
 mod live_start_time_test;

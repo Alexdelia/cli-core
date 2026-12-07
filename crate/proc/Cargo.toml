@@ -27,9 +27,11 @@ tokio = { workspace = true, features = ["macros", "rt", "signal", "sync"] }
 ui.workspace = true
 
 [dev-dependencies]
+jiff.workspace = true
 proc = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "test-util"] }
+tokio-util.workspace = true
 ui = { workspace = true, features = ["test-util"] }
 
 [lints]

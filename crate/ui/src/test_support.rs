@@ -39,8 +39,7 @@ pub(crate) mod live_run;
 mod plain_key;
 pub mod polling_stdio;
 pub mod preset_mode;
-#[cfg(test)]
-pub(crate) mod private_root;
+pub mod private_root;
 #[cfg(test)]
 pub(crate) mod pseudo_terminal;
 pub mod recorded;

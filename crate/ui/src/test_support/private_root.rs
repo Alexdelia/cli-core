@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use tempfile::TempDir;
 
-pub(crate) fn private_root(tmp: &TempDir) -> io::Result<PathBuf> {
+pub fn private_root(tmp: &TempDir) -> io::Result<PathBuf> {
 	let root = tmp.path().join("demo-1").join("log");
 	DirBuilder::new()
 		.recursive(true)
