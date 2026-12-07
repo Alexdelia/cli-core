@@ -5,17 +5,32 @@ use clock::Clock;
 use ui::TerminalSize;
 
 use crate::program::{Program, UninheritedEnv};
-use crate::real::Real;
+use crate::real::directory_check::check_directory;
 use crate::real::pty_pair::{OutputProcessing, PtyPair};
 use crate::real::runner::spawn_child;
 use crate::runner::{Child, Runner, SpawnError};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PtyRefusingRunner;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PtyRefusingRunner {
+	uninherited: UninheritedEnv,
+}
+
+impl PtyRefusingRunner {
+	#[must_use]
+	pub const fn new(uninherited: UninheritedEnv) -> Self {
+		Self { uninherited }
+	}
+}
+
+impl Default for PtyRefusingRunner {
+	fn default() -> Self {
+		Self::new(UninheritedEnv::NONE)
+	}
+}
 
 impl Runner for PtyRefusingRunner {
 	fn check_directory(&self, cwd: &Path) -> io::Result<()> {
-		Real::new(UninheritedEnv::NONE).check_directory(cwd)
+		check_directory(cwd)
 	}
 
 	fn spawn<'clock>(
@@ -24,7 +39,7 @@ impl Runner for PtyRefusingRunner {
 		size: Option<TerminalSize>,
 		_clock: &'clock dyn Clock,
 	) -> Result<Box<dyn Child + 'clock>, SpawnError> {
-		spawn_child(program, UninheritedEnv::NONE, size, refuse_pty)
+		spawn_child(program, self.uninherited, size, refuse_pty)
 	}
 }
 

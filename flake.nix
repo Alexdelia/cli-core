@@ -65,6 +65,8 @@
           toolchain
           pkgs.cargo-llvm-cov
           pkgs.cargo-outdated
+          pkgs.procps
+          pkgs.util-linux
         ]
         ++ import ./dx/rust/wrapper { inherit pkgs; };
       };

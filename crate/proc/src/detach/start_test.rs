@@ -1,5 +1,5 @@
 use std::ffi::OsStr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::executable_lookup::launcher_on;
 use super::start::{detach, detach_with, launch_command};
@@ -39,12 +39,26 @@ fn none_removes_nothing_from_a_detached_child() {
 
 #[test]
 fn detaching_a_missing_program_is_refused() {
-	let error = detach(
+	let error = detach_with(
+		Ok(PathBuf::from("/demo/launcher")),
 		&Program::new("demo-no-such-program", "/"),
 		UninheritedEnv::NONE,
 	)
 	.unwrap_err();
 	assert_eq!(error.kind, SpawnErrorKind::NotFound);
+}
+
+#[test]
+fn detach_refuses_a_missing_program_whether_or_not_the_launcher_is_installed() {
+	let error = detach(
+		&Program::new("demo-no-such-program", "/"),
+		UninheritedEnv::NONE,
+	)
+	.unwrap_err();
+	assert!(matches!(
+		error.kind,
+		SpawnErrorKind::NotFound | SpawnErrorKind::LauncherMissing
+	));
 }
 
 #[test]

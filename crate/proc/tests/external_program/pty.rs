@@ -119,7 +119,7 @@ fn pty_leftover_group_member_is_stopped_after_exit() {
 
 #[test]
 fn pty_open_failure_falls_back_to_pipe_set() {
-	let run = real_terminal_session_on(&PtyRefusingRunner, None, async |session| {
+	let run = real_terminal_session_on(&PtyRefusingRunner::default(), None, async |session| {
 		let program = bash(PIPE_PROBE);
 		session.run(label!("bash"), None, program).await.unwrap()
 	});

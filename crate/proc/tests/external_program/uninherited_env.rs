@@ -3,7 +3,7 @@ use std::fs;
 use std::path::Path;
 
 use clock::SystemClock;
-use proc::{ChildEvent, Program, Real, Runner as _, UninheritedEnv};
+use proc::{ChildEvent, Program, Real, Runner, UninheritedEnv};
 use ui::{ChildLine, label};
 
 use crate::real_session::{
@@ -14,12 +14,16 @@ use crate::real_session::{
 const PROBE: &str = "echo \"home:${HOME-unset}\"";
 const UNSET: &str = "home:unset\n";
 
-fn listed() -> Real {
+pub(crate) fn listed_name() -> UninheritedEnv {
 	assert!(env::var_os("HOME").is_some(), "the parent must have HOME");
-	Real::new(UninheritedEnv::new(&["HOME"]))
+	UninheritedEnv::new(&["HOME"])
 }
 
-fn probed_line_list(runner: Real) -> Vec<ChildLine> {
+fn listed() -> Real {
+	Real::new(listed_name())
+}
+
+pub(crate) fn probed_line_list(runner: &dyn Runner) -> Vec<ChildLine> {
 	let runtime = current_thread_runtime();
 	let _entered = runtime.enter();
 	let clock = SystemClock::start();
@@ -45,14 +49,14 @@ fn marker_probe(marker: &Path) -> Program {
 #[test]
 fn real_runner_drops_a_listed_name_the_parent_has() {
 	assert_eq!(
-		probed_line_list(listed()),
+		probed_line_list(&listed()),
 		vec![ChildLine::new("home:unset")]
 	);
 }
 
 #[test]
 fn real_runner_without_a_list_keeps_the_parent_name() {
-	let line_list = probed_line_list(Real::new(UninheritedEnv::NONE));
+	let line_list = probed_line_list(&Real::new(UninheritedEnv::NONE));
 	let parent_home = env::var("HOME").unwrap_or_else(|_| "unset".to_owned());
 	assert_eq!(
 		line_list,

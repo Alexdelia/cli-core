@@ -34,12 +34,12 @@ impl Runner for Real {
 		check_directory(cwd)
 	}
 
-	fn spawn<'child>(
+	fn spawn<'clock>(
 		&self,
 		program: &Program,
 		size: Option<TerminalSize>,
-		_clock: &'child dyn Clock,
-	) -> Result<Box<dyn Child + 'child>, SpawnError> {
+		_clock: &'clock dyn Clock,
+	) -> Result<Box<dyn Child + 'clock>, SpawnError> {
 		spawn_child(program, self.uninherited, size, PtyPair::open)
 	}
 }

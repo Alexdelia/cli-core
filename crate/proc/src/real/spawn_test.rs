@@ -15,7 +15,7 @@ fn demo_list() -> UninheritedEnv {
 }
 
 fn launcher_path() -> PathBuf {
-	PathBuf::from("/usr/bin/setsid")
+	PathBuf::from("/demo/launcher")
 }
 
 fn missing_launcher() -> Result<PathBuf, SpawnError> {
@@ -94,7 +94,7 @@ fn launcher_wraps_the_program_after_the_end_of_options() {
 	let program = Program::new("env", "/").arg("one");
 	let launched = recorded_command(&program, UninheritedEnv::NONE, Ok(launcher_path())).unwrap();
 	let std_command = launched.as_std();
-	assert_eq!(std_command.get_program(), "/usr/bin/setsid");
+	assert_eq!(std_command.get_program(), "/demo/launcher");
 	let argument_list: Vec<_> = std_command.get_args().collect();
 	assert_eq!(argument_list, ["--wait", "--", "env", "one"]);
 }

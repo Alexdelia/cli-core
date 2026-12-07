@@ -9,9 +9,13 @@ mod early_signal;
 #[cfg(test)]
 mod env_clear;
 #[cfg(test)]
+mod live_terminal;
+#[cfg(test)]
 mod passthrough;
 #[cfg(test)]
 mod pty;
+#[cfg(test)]
+mod pty_refusing_runner;
 #[cfg(test)]
 mod real_session;
 #[cfg(test)]

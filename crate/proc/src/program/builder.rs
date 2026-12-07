@@ -10,9 +10,9 @@ use super::child_env::child_env_list;
 use super::env_base::EnvBase;
 use super::interaction::Interaction;
 use super::interrupt_scope::InterruptScope;
-use super::recorded_invocation;
 use super::screen::Screen;
 use super::wiring::Wiring;
+use super::{recorded_invocation, task_command};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Program {
@@ -127,7 +127,7 @@ impl Program {
 
 	#[must_use]
 	pub fn command(&self) -> Command {
-		recorded_invocation::command(self)
+		task_command::command(self)
 	}
 
 	#[must_use]

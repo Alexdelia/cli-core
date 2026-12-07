@@ -11,6 +11,7 @@ use ui::TerminalSize;
 
 use super::user_terminal::UserTerminal;
 use crate::program::{Program, argument_list, executable};
+use crate::real::process_pid::process_pid;
 use crate::real::pty_pair::{OutputProcessing, PtyPair};
 use crate::real::winsize::winsize;
 
@@ -46,11 +47,7 @@ impl LiveTerminal {
 	}
 
 	fn pid(&self) -> RustixResult<Pid> {
-		self.process
-			.id()
-			.and_then(|id| i32::try_from(id).ok())
-			.and_then(Pid::from_raw)
-			.ok_or(Errno::SRCH)
+		process_pid(&self.process).ok_or(Errno::SRCH)
 	}
 
 	pub fn press(&self, key: &[u8]) -> io::Result<()> {

@@ -13,6 +13,7 @@ mod screen;
 mod target;
 #[cfg(test)]
 mod target_test;
+mod task_command;
 mod uninherited_env;
 #[cfg(test)]
 mod uninherited_env_test;

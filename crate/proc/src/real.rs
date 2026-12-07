@@ -25,7 +25,7 @@ mod passthrough_child;
 mod process_child;
 #[cfg(test)]
 mod process_child_test;
-mod process_pid;
+pub(crate) mod process_pid;
 mod pty_child;
 pub(crate) mod pty_master;
 #[cfg(test)]

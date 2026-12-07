@@ -159,8 +159,7 @@ where
 		self.group
 			.ok_or(Errno::SRCH)
 			.and_then(|group| {
-				raw_signal(signal)
-					.and_then(|number| signal_group(group, number, self.reaped()))
+				signal_group(group, raw_signal(signal), self.reaped())
 					.map(|target| sent(signal, group, target))
 			})
 			.map_err(io::Error::from)
