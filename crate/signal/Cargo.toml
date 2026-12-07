@@ -1,0 +1,24 @@
+[package]
+name = "cli-core-signal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "signal"
+
+[dependencies]
+app.workspace = true
+clock.workspace = true
+proc.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+ui.workspace = true
+
+[dev-dependencies]
+app = { workspace = true, features = ["test-util"] }
+proc = { workspace = true, features = ["test-util"] }
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
