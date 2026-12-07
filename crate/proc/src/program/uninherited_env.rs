@@ -1,4 +1,3 @@
-#[cfg(test)]
 use super::Program;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,7 +17,6 @@ impl UninheritedEnv {
 	}
 }
 
-#[cfg(test)]
 pub(crate) fn uninherited_name_list(
 	uninherited: UninheritedEnv,
 	program: &Program,

@@ -42,6 +42,8 @@ mod running_count;
 mod scope;
 #[cfg(test)]
 mod scope_test;
+#[cfg(test)]
+mod secret_env_test;
 mod session_end;
 mod session_error;
 mod session_handle;

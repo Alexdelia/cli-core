@@ -1,4 +1,5 @@
 mod cancel;
+mod detach;
 mod diagnostic;
 mod error;
 mod guard;
@@ -18,11 +19,13 @@ mod signal_source;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
 
+pub use detach::{Launched, detach};
 pub use diagnostic::{PreSessionBuffer, default_log_filter};
 pub use error::ProcError;
 pub use guard::Guard;
 pub use live_start_time::live_start_time;
 pub use program::{EnvSetting, Program, UninheritedEnv};
+pub use real::Real;
 pub use redaction::Redaction;
 pub use runner::{
 	Child, ChildChunk, ChildEvent, LocalFuture, Runner, Signal, SpawnError, SpawnErrorKind,

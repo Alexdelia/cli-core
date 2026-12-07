@@ -1,35 +1,56 @@
-#[cfg(any(test, feature = "test-util"))]
+mod attached_child;
 pub(crate) mod directory_check;
+mod exit_status;
 #[cfg(test)]
+mod exit_status_test;
 mod group_signal;
 #[cfg(test)]
 mod group_signal_test;
-#[cfg(test)]
 mod hang_up;
 pub(crate) mod interrupt_rule;
 #[cfg(test)]
 mod interrupt_rule_test;
+mod leader_child;
+mod line_splitter;
 #[cfg(test)]
+mod line_splitter_test;
+mod output_decoder;
+#[cfg(test)]
+mod output_decoder_test;
+mod output_reader;
 pub(crate) mod output_source;
 #[cfg(test)]
 mod output_source_test;
+mod passthrough_child;
+mod process_child;
 #[cfg(test)]
+mod process_child_test;
+mod process_pid;
+mod pty_child;
 pub(crate) mod pty_master;
 #[cfg(test)]
 mod pty_master_test;
-#[cfg(test)]
 pub(crate) mod pty_pair;
 #[cfg(test)]
 mod pty_pair_test;
-#[cfg(test)]
 mod pty_resize;
 #[cfg(test)]
 mod pty_resize_test;
 pub(crate) mod raw_terminal;
 #[cfg(test)]
 mod raw_terminal_test;
+pub(crate) mod runner;
+#[cfg(test)]
+mod runner_test;
+mod signal_delivery;
+#[cfg(test)]
+mod signal_delivery_test;
+mod spawn;
+#[cfg(test)]
+mod spawn_test;
 pub(crate) mod stdin_forward;
 #[cfg(test)]
 mod stdin_forward_test;
-#[cfg(test)]
 pub(crate) mod winsize;
+
+pub use runner::Real;

@@ -38,6 +38,10 @@
       isSnapshot = path: _type: builtins.match ".*/crate/.*\\.snap" path != null;
       rustCheck = import ./dx/rust/check.nix {
         inherit pkgs craneLib;
+        buildArgument.nativeBuildInputs = [
+          pkgs.procps
+          pkgs.util-linux
+        ];
         src = pkgs.lib.cleanSourceWith {
           src = ./.;
           filter = path: type: (craneLib.filterCargoSources path type) || (isSnapshot path type);

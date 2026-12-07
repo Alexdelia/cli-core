@@ -7,6 +7,7 @@ use tokio::net::unix::pipe::Receiver;
 
 use super::output_source::OutputSource;
 
+#[derive(Debug)]
 pub(crate) struct PtyMaster {
 	receiver: Receiver,
 }

@@ -40,6 +40,11 @@ impl PtyPair {
 		})
 	}
 
+	pub(crate) fn into_parts(self) -> (PtyMaster, OwnedFd) {
+		(self.master, self.slave)
+	}
+
+	#[cfg(test)]
 	pub(crate) const fn master(&self) -> &PtyMaster {
 		&self.master
 	}
@@ -51,6 +56,7 @@ impl PtyPair {
 		open_terminal(size, processing).and_then(Self::from_terminal)
 	}
 
+	#[cfg(test)]
 	pub(crate) const fn slave(&self) -> &OwnedFd {
 		&self.slave
 	}

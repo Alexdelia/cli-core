@@ -10,6 +10,9 @@ mod interaction;
 mod interrupt_scope;
 mod recorded_invocation;
 mod screen;
+mod target;
+#[cfg(test)]
+mod target_test;
 mod uninherited_env;
 #[cfg(test)]
 mod uninherited_env_test;
@@ -18,7 +21,7 @@ mod wiring;
 pub use builder::Program;
 pub use env_setting::EnvSetting;
 pub(crate) use interrupt_scope::InterruptScope;
+pub(crate) use target::{argument_list, executable};
 pub use uninherited_env::UninheritedEnv;
-#[cfg(test)]
 pub(crate) use uninherited_env::uninherited_name_list;
 pub(crate) use wiring::Wiring;

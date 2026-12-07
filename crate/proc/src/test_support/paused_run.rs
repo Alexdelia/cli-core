@@ -10,7 +10,7 @@ use ui::test_support::private_root::private_root;
 use ui::test_support::recorded::recorded;
 use ui::test_support::run_input::at;
 use ui::test_support::shared_buffer::SharedBuffer;
-use ui::{EventLog, Mode, Record, Stdio};
+use ui::{EVENT_FILE_NAME, EventLog, Mode, Record, Stdio};
 
 use super::paused_input::{EventWriterOpener, PausedInput};
 use super::run_input::header;
@@ -18,6 +18,7 @@ use crate::session::{Session, SessionEnd, SessionError, SessionSetup, bounded_se
 
 pub(crate) struct PausedRun<T> {
 	pub end: SessionEnd<T>,
+	pub event_text: String,
 	pub record_list: Vec<Record>,
 }
 
@@ -39,10 +40,7 @@ pub(super) fn tty_run<T>(
 ) -> TtyRun<T> {
 	let (end, run_dir, _tmp) = run(input, body);
 	TtyRun {
-		run: PausedRun {
-			end: end.unwrap(),
-			record_list: recorded(&run_dir).unwrap(),
-		},
+		run: read_back(end.unwrap(), &run_dir),
 		screen: out.text().unwrap().into_bytes(),
 		run_log: fs::read_to_string(run_dir.join("run.log")).unwrap(),
 	}
@@ -53,9 +51,14 @@ pub(super) fn paused_run<T>(
 	body: impl AsyncFnOnce(&Session<'_>) -> T,
 ) -> PausedRun<T> {
 	let (end, run_dir, _tmp) = run(input, body);
+	read_back(end.unwrap(), &run_dir)
+}
+
+fn read_back<T>(end: SessionEnd<T>, run_dir: &Path) -> PausedRun<T> {
 	PausedRun {
-		end: end.unwrap(),
-		record_list: recorded(&run_dir).unwrap(),
+		end,
+		event_text: fs::read_to_string(run_dir.join(EVENT_FILE_NAME)).unwrap(),
+		record_list: recorded(run_dir).unwrap(),
 	}
 }
 

@@ -7,6 +7,8 @@ pub(crate) mod child_chunk;
 pub(crate) mod closed;
 pub mod debug_record;
 #[cfg(test)]
+pub(crate) mod env_fate;
+#[cfg(test)]
 pub(crate) mod event_kind;
 #[cfg(test)]
 pub(crate) mod flag;
@@ -27,6 +29,9 @@ mod interrupt_only_source_test;
 pub(crate) mod keyboard_session;
 #[cfg(test)]
 pub(crate) mod live_session;
+pub mod live_terminal;
+#[cfg(test)]
+mod live_terminal_test;
 #[cfg(test)]
 pub(crate) mod marking;
 #[cfg(test)]
@@ -41,6 +46,9 @@ pub(crate) mod paused_run;
 pub(crate) mod paused_session;
 #[cfg(test)]
 pub(crate) mod poll_once;
+pub mod pty_refusing_runner;
+#[cfg(test)]
+mod pty_refusing_runner_test;
 #[cfg(test)]
 pub(crate) mod raw_keyboard;
 pub mod refused_interrupt;
@@ -74,12 +82,18 @@ pub(crate) mod steady_window;
 pub(crate) mod summary_outcome;
 #[cfg(test)]
 pub(crate) mod task_record;
+pub mod terminal_program;
+#[cfg(test)]
+mod terminal_program_test;
 #[cfg(test)]
 pub(crate) mod test_guard;
 #[cfg(test)]
 pub(crate) mod trace_recorder;
 #[cfg(test)]
 pub(crate) mod until;
+pub mod user_terminal;
+#[cfg(test)]
+mod user_terminal_test;
 #[cfg(test)]
 pub(crate) mod window_changing_source;
 #[cfg(test)]
