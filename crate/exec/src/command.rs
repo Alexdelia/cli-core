@@ -1,8 +1,8 @@
 use std::ffi::OsString;
 
-use app::{Context, Exit, fail_without_cwd, session_run};
+use app::{Context, Environment, Exit, fail, fail_without_cwd, session_run};
 use proc::Program;
-use ui::{Label, OutputOption, label};
+use ui::{Label, OutputOption, Stdio, Theme, label, mode, prose};
 
 use crate::ExecTarget;
 use crate::label_from_program::label_from_program;
@@ -15,22 +15,28 @@ pub fn exec(
 	context: Context<'_>,
 ) -> Exit {
 	let env = context.env;
-	match env.cwd.as_ref() {
-		Ok(cwd) => {
-			target
-				.command
-				.split_first()
-				.map_or(Exit::Usage, |(name, name_argument_list)| {
-					let label = target
-						.label
-						.clone()
-						.unwrap_or_else(|| label_from_program(name));
-					let program = Program::new(name, cwd).arg_list(name_argument_list);
-					run_program(context, argument_list, option, label, program)
-				})
+	match (env.cwd.as_ref(), target.command.split_first()) {
+		(Ok(cwd), Some((name, name_argument_list))) => {
+			let label = target
+				.label
+				.clone()
+				.unwrap_or_else(|| label_from_program(name));
+			let program = Program::new(name, cwd).arg_list(name_argument_list);
+			run_program(context, argument_list, option, label, program)
 		}
-		Err(error) => fail_without_cwd(context.stdio, env, option, context.theme, error),
+		(Ok(_), None) => fail_without_command(context.stdio, env, option, context.theme),
+		(Err(error), _) => fail_without_cwd(context.stdio, env, option, context.theme, error),
 	}
+}
+
+fn fail_without_command(
+	stdio: &mut Stdio,
+	env: &Environment,
+	option: OutputOption,
+	theme: &'static Theme,
+) -> Exit {
+	let mode = mode(&option, stdio.terminal(), &env.ui, theme);
+	fail(stdio, mode, &prose!("no command to run"), Exit::Usage)
 }
 
 fn run_program(

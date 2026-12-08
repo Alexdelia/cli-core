@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::fs::File;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::slice;
 use std::time::Duration;
 
@@ -222,7 +222,7 @@ fn header_carries_the_app_version_and_cwd() {
 	assert_eq!(run_default(&sandbox).0, Exit::Code(5));
 	let [header] = header_list(&sandbox).try_into().unwrap();
 	assert_eq!(header.version, "1.2.3");
-	assert_eq!(header.cwd, "/home");
+	assert_eq!(Path::new(&header.cwd), sandbox.dir.path());
 	assert_eq!(header.process, label!("exec"));
 }
 

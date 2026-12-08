@@ -26,7 +26,6 @@ pub const NO_DETACH: &(dyn Fn(&Program) -> Result<Launched, SpawnError> + Sync) 
 	&|_| Ok(Launched::running());
 pub const NO_TERMINATE: &(dyn Fn(u32) -> io::Result<()> + Sync) = &|_| Ok(());
 const PRIVATE_MODE: u32 = 0o700;
-const HOME_CWD: &str = "/home";
 
 #[derive(Debug)]
 pub struct Sandbox {
@@ -66,7 +65,7 @@ impl Sandbox {
 	fn in_dir(dir: TempDir) -> Self {
 		let env = Environment {
 			app: DEMO,
-			cwd: Ok(PathBuf::from(HOME_CWD)),
+			cwd: Ok(dir.path().to_path_buf()),
 			home: None,
 			log_filter: LogFilter::default(),
 			path: OsString::new(),

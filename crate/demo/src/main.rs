@@ -5,7 +5,7 @@ mod hello;
 use std::process::ExitCode;
 
 use app::AppId;
-use proc::UninheritedEnv;
+use cli_core::proc::UninheritedEnv;
 
 use crate::cli::Cli;
 use crate::dispatch::dispatch;

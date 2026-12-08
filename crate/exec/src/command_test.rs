@@ -209,5 +209,6 @@ fn empty_command_is_usage_error() {
 		sandbox.context(&mut captured.stdio),
 	);
 	assert_eq!(exit, Exit::Usage);
+	assert_eq!(captured.err.text().unwrap(), "error: no command to run\n");
 	assert!(!sandbox.app_root().exists());
 }

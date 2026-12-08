@@ -1,5 +1,5 @@
 use ui::test_support::{
-	LEAF_PATH_LIST, PLAIN_KEY_LIST, sample_list, theme_coverage, theme_meaning,
+	LEAF_PATH_LIST, PLAIN_KEY_LIST, catalog, sample_list, theme_coverage, theme_meaning,
 };
 
 use crate::THEME;
@@ -25,4 +25,12 @@ fn theme_keeps_every_meaning_on_its_color() {
 #[test]
 fn theme_covers_every_core_sample() {
 	theme_coverage(&THEME, &sample_list(), PLAIN_KEY_LIST, LEAF_PATH_LIST);
+}
+
+#[test]
+fn catalog_renders_like_the_ui_theme() {
+	assert_eq!(
+		catalog(&THEME, &sample_list()),
+		catalog(&ui::THEME, &sample_list())
+	);
 }

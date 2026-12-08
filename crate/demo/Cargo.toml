@@ -13,8 +13,6 @@ path = "src/main.rs"
 app.workspace = true
 clap.workspace = true
 cli_core.workspace = true
-proc.workspace = true
-ui.workspace = true
 
 [dev-dependencies]
 assert_cmd.workspace = true

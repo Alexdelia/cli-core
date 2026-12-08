@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 
 use app::{Context, Exit};
-use ui::OutputOption;
+use cli_core::ui::OutputOption;
 
 use crate::cli::{Cli, Command};
 use crate::hello::hello;
