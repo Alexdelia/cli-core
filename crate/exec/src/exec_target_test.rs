@@ -1,27 +1,27 @@
 use std::ffi::OsString;
 
-use app::command;
 use app::test_support::demo_app::DEMO;
 use app::test_support::help_check::{
 	assert_every_argument_is_documented, assert_help_is_lowercase,
 };
+use app::{command, unaugmented};
 use clap::error::ErrorKind;
 use ui::{Label, label};
 
 use crate::test_support::exec_cli::ExecCli;
 
 fn try_parse(word_list: &[&str]) -> Result<clap::ArgMatches, clap::Error> {
-	command::<ExecCli>(DEMO).try_get_matches_from(word_list)
+	command::<ExecCli>(DEMO, unaugmented).try_get_matches_from(word_list)
 }
 
 #[test]
 fn exec_command_passes_clap_debug_assert() {
-	command::<ExecCli>(DEMO).debug_assert();
+	command::<ExecCli>(DEMO, unaugmented).debug_assert();
 }
 
 #[test]
 fn exec_help_is_documented_and_lowercase() {
-	let command = command::<ExecCli>(DEMO);
+	let command = command::<ExecCli>(DEMO, unaugmented);
 	assert_every_argument_is_documented(&command);
 	assert_help_is_lowercase(&command);
 }

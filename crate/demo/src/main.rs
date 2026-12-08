@@ -14,9 +14,16 @@ const APP: AppId = AppId {
 	about: "demo app mounting the cli-core commands",
 	env_prefix: "DEMO",
 	name: "demo",
+	scope: None,
 	version: env!("CARGO_PKG_VERSION"),
 };
 
 fn main() -> ExitCode {
-	app::main::<Cli, _>(APP, UninheritedEnv::NONE, &cli_core::THEME, dispatch)
+	app::main::<Cli, _>(
+		APP,
+		UninheritedEnv::NONE,
+		&cli_core::THEME,
+		app::unaugmented,
+		dispatch,
+	)
 }

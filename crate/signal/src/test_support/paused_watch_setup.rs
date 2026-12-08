@@ -5,7 +5,7 @@ use ui::test_support::run_input::START;
 
 use crate::SignalWatchSetup;
 
-pub(crate) fn paused_watch_setup(signal_source: &dyn SignalSource) -> SignalWatchSetup<'_> {
+pub fn paused_watch_setup(signal_source: &dyn SignalSource) -> SignalWatchSetup<'_> {
 	SignalWatchSetup {
 		clock: || SystemClock::at(START),
 		runtime: paused_runtime,

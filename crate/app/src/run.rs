@@ -4,14 +4,19 @@ use clap::{FromArgMatches as _, Parser};
 use ui::OutputOption;
 
 use crate::parse_error::{parse_error_color, write_parse_error};
-use crate::{Context, Exit, OutputArg, command};
+use crate::{Augment, Context, Exit, OutputArg, command};
 
-pub fn run<C, D>(argument_list: &[OsString], context: Context<'_>, dispatch: D) -> Exit
+pub fn run<C, D>(
+	argument_list: &[OsString],
+	context: Context<'_>,
+	augment: Augment,
+	dispatch: D,
+) -> Exit
 where
 	C: Parser,
 	D: FnOnce(C, &[OsString], OutputOption, Context<'_>) -> Exit,
 {
-	let parsed = command::<C>(context.env.app)
+	let parsed = command::<C>(context.env.app, augment)
 		.try_get_matches_from(argument_list)
 		.and_then(|matches| C::from_arg_matches(&matches).map(|cli| (cli, matches)))
 		.and_then(|(cli, matches)| {

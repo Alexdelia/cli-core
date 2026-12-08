@@ -16,6 +16,7 @@ const CLICOLOR_OFF: &str = "0";
 #[derive(Debug)]
 pub struct Environment {
 	pub app: AppId,
+	pub config_home: Option<PathBuf>,
 	pub cwd: io::Result<PathBuf>,
 	pub home: Option<PathBuf>,
 	pub log_filter: LogFilter,
@@ -42,6 +43,7 @@ impl Environment {
 		let log_value = text(&log_variable);
 		Self {
 			app,
+			config_home: path("XDG_CONFIG_HOME"),
 			cwd,
 			home: path("HOME"),
 			log_filter: LogFilter::parse(&log_variable, log_value.as_deref()),

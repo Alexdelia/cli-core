@@ -97,6 +97,21 @@ fn empty_home_counts_as_unset() {
 }
 
 #[test]
+fn config_home_comes_from_xdg_config_home() {
+	assert_eq!(
+		environment(&[("XDG_CONFIG_HOME", "/home/a/.config")])
+			.config_home
+			.as_deref(),
+		Some(Path::new("/home/a/.config"))
+	);
+}
+
+#[test]
+fn empty_xdg_config_home_is_unset() {
+	assert_eq!(environment(&[("XDG_CONFIG_HOME", "")]).config_home, None);
+}
+
+#[test]
 fn empty_no_color_does_not_count() {
 	assert!(!environment(&[("NO_COLOR", "")]).ui.color.no_color);
 }

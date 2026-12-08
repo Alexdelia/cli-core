@@ -7,10 +7,12 @@ use clock::Clock;
 use proc::test_support::interrupt_only_source::InterruptOnlySource;
 use proc::{Interrupt, InterruptStream, LocalFuture};
 
-pub(crate) struct PolledInterrupt(Vec<Poll<Option<Interrupt>>>);
+#[derive(Debug)]
+pub struct PolledInterrupt(Vec<Poll<Option<Interrupt>>>);
 
 impl PolledInterrupt {
-	pub(crate) const fn new(poll_list: Vec<Poll<Option<Interrupt>>>) -> Self {
+	#[must_use]
+	pub const fn new(poll_list: Vec<Poll<Option<Interrupt>>>) -> Self {
 		Self(poll_list)
 	}
 }

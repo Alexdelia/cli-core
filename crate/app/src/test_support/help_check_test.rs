@@ -5,9 +5,9 @@ use super::help_check::{
 	assert_every_argument_is_documented, assert_help_is_lowercase, is_lowercase_start, own_text,
 	undocumented,
 };
-use crate::command;
 use crate::test_support::demo_app::DEMO;
 use crate::test_support::demo_cli::DemoCli;
+use crate::{command, unaugmented};
 
 #[test]
 fn undocumented_names_each_argument_and_subcommand_without_help() {
@@ -63,7 +63,7 @@ fn own_text_gathers_every_help_field_but_the_help_subcommand_s() {
 
 #[test]
 fn demo_command_passes_both_checks() {
-	let demo = command::<DemoCli>(DEMO);
+	let demo = command::<DemoCli>(DEMO, unaugmented);
 	assert_help_is_lowercase(&demo);
 	assert_every_argument_is_documented(&demo);
 }

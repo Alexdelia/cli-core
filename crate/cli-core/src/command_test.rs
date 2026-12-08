@@ -1,17 +1,17 @@
 use std::ffi::OsString;
 
-use app::command;
 use app::test_support::demo_app::DEMO;
 use app::test_support::help_check::{
 	assert_every_argument_is_documented, assert_help_is_lowercase,
 };
+use app::{command, unaugmented};
 use clap::FromArgMatches as _;
 
 use crate::Command;
 use crate::test_support::mounting_cli::{MountingCli, MountingCommand};
 
 fn parsed(word_list: &[&str]) -> MountingCli {
-	let matches = command::<MountingCli>(DEMO)
+	let matches = command::<MountingCli>(DEMO, unaugmented)
 		.try_get_matches_from(word_list)
 		.unwrap();
 	MountingCli::from_arg_matches(&matches).unwrap()
@@ -37,12 +37,12 @@ fn app_variants_stay_beside_the_core_ones() {
 
 #[test]
 fn mounted_command_passes_clap_debug_assert() {
-	command::<MountingCli>(DEMO).debug_assert();
+	command::<MountingCli>(DEMO, unaugmented).debug_assert();
 }
 
 #[test]
 fn mounted_help_is_documented_and_lowercase() {
-	let command = command::<MountingCli>(DEMO);
+	let command = command::<MountingCli>(DEMO, unaugmented);
 	assert_every_argument_is_documented(&command);
 	assert_help_is_lowercase(&command);
 }

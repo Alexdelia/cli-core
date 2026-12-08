@@ -16,8 +16,9 @@ use ui::test_support::run_input::START;
 use ui::{EVENT_FILE_NAME, Stdio, THEME, UiEnv};
 
 use super::demo_app::DEMO;
+use super::fixed_run_setting::FixedRunSetting;
 use super::paused_runtime::paused_runtime;
-use crate::{Context, DefaultRunSetting, Environment};
+use crate::{Context, Environment, RunSetting};
 
 pub const UID: u32 = 1000;
 pub const BINARY: &str = "/app/demo";
@@ -32,7 +33,7 @@ pub struct Sandbox {
 	pub dir: TempDir,
 	pub env: Environment,
 	pub pre_session: PreSessionBuffer,
-	pub run_setting: DefaultRunSetting,
+	pub run_setting: FixedRunSetting,
 	pub runner: Replay,
 	pub runtime: fn() -> io::Result<Runtime>,
 	pub signal_source: ScriptedInterrupt,
@@ -65,6 +66,7 @@ impl Sandbox {
 	fn in_dir(dir: TempDir) -> Self {
 		let env = Environment {
 			app: DEMO,
+			config_home: None,
 			cwd: Ok(dir.path().to_path_buf()),
 			home: None,
 			log_filter: LogFilter::default(),
@@ -77,7 +79,7 @@ impl Sandbox {
 			dir,
 			env,
 			pre_session: PreSessionBuffer::default(),
-			run_setting: DefaultRunSetting,
+			run_setting: FixedRunSetting(RunSetting::DEFAULT),
 			runner: Replay::empty(),
 			runtime: paused_runtime,
 			signal_source: ScriptedInterrupt::new(Vec::new()),
@@ -112,6 +114,12 @@ impl Sandbox {
 			.create(&run_dir)
 			.and_then(|()| fs::write(run_dir.join(EVENT_FILE_NAME), event_text))
 			.map(|()| run_dir)
+	}
+
+	#[must_use]
+	pub fn with_run_setting(mut self, run_setting: RunSetting) -> Self {
+		self.run_setting = FixedRunSetting(run_setting);
+		self
 	}
 
 	#[must_use]

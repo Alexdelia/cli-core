@@ -13,8 +13,8 @@ mod signal_watch_setup;
 mod signal_watch_setup_test;
 #[cfg(test)]
 mod signal_watch_test;
-#[cfg(test)]
-mod test_support;
+#[cfg(any(test, feature = "test-util"))]
+pub mod test_support;
 
 pub use held_guard::HeldGuard;
 pub use held_interrupt_source::HeldInterruptSource;

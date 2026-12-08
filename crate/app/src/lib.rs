@@ -1,6 +1,9 @@
 mod app_id;
 #[cfg(test)]
 mod app_id_test;
+mod augment;
+#[cfg(test)]
+mod augment_test;
 mod command;
 #[cfg(test)]
 mod command_test;
@@ -43,6 +46,7 @@ mod session_run_test;
 pub mod test_support;
 
 pub use app_id::AppId;
+pub use augment::{Augment, unaugmented};
 pub use command::command;
 pub use context::Context;
 pub use environment::Environment;

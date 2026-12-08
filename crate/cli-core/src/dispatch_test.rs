@@ -2,7 +2,7 @@ use std::ffi::OsString;
 use std::time::Duration;
 
 use app::test_support::sandbox::Sandbox;
-use app::{Context, Exit, run};
+use app::{Context, Exit, run, unaugmented};
 use proc::test_support::scripted_child::ScriptedChild;
 use proc::test_support::scripted_runner::ScriptedRunner;
 use ui::test_support::captured_on::captured_on;
@@ -21,7 +21,7 @@ fn run_mounted(runner: &ScriptedRunner, word_list: &[&str]) -> (Exit, String) {
 	};
 	let argument_list: Vec<OsString> = word_list.iter().map(OsString::from).collect();
 	let dispatch: Dispatch = mounted_dispatch;
-	let exit = run::<MountingCli, Dispatch>(&argument_list, context, dispatch);
+	let exit = run::<MountingCli, Dispatch>(&argument_list, context, unaugmented, dispatch);
 	(exit, captured.out.text().unwrap())
 }
 

@@ -4,7 +4,7 @@ use std::io;
 use std::time::Duration;
 
 use app::test_support::sandbox::Sandbox;
-use app::{Context, Exit, run};
+use app::{Context, Exit, run, unaugmented};
 use proc::test_support::scripted_child::ScriptedChild;
 use proc::test_support::scripted_runner::ScriptedRunner;
 use proc::{Interrupt, Runner};
@@ -41,7 +41,7 @@ fn run_exec(sandbox: &Sandbox, runner: &dyn Runner, word_list: &[&str]) -> Outco
 	};
 	let argument_list: Vec<OsString> = word_list.iter().map(OsString::from).collect();
 	let dispatch: Dispatch = dispatch;
-	let exit = run::<ExecCli, Dispatch>(&argument_list, context, dispatch);
+	let exit = run::<ExecCli, Dispatch>(&argument_list, context, unaugmented, dispatch);
 	Outcome {
 		err: captured.err.text().unwrap(),
 		exit,

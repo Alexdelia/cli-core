@@ -4,7 +4,7 @@ use ui::{GlyphMode, LiveChoice, OutputOption};
 
 use crate::test_support::demo_app::DEMO;
 use crate::test_support::demo_cli::DemoCli;
-use crate::{OutputArg, command};
+use crate::{OutputArg, command, unaugmented};
 
 #[derive(Debug, Parser)]
 struct MountsOutputArg {
@@ -13,7 +13,7 @@ struct MountsOutputArg {
 }
 
 fn option_of(argument_list: &[&str]) -> OutputOption {
-	let matches = command::<DemoCli>(DEMO)
+	let matches = command::<DemoCli>(DEMO, unaugmented)
 		.try_get_matches_from(argument_list)
 		.unwrap();
 	OutputArg::from_arg_matches(&matches).unwrap().option()
@@ -52,7 +52,7 @@ fn global_flags_are_accepted_after_the_subcommand() {
 
 #[test]
 fn output_option_group_has_its_own_heading() {
-	let command = command::<DemoCli>(DEMO);
+	let command = command::<DemoCli>(DEMO, unaugmented);
 	for id in ["color", "live", "markup", "glyph"] {
 		let argument = command.get_arguments().find(|arg| arg.get_id() == id);
 		assert_eq!(
@@ -65,7 +65,7 @@ fn output_option_group_has_its_own_heading() {
 
 #[test]
 fn live_conflicts_with_markup() {
-	let error = command::<DemoCli>(DEMO)
+	let error = command::<DemoCli>(DEMO, unaugmented)
 		.try_get_matches_from(["demo", "--live=always", "--markup", "hello"])
 		.unwrap_err();
 	assert_eq!(error.kind(), ErrorKind::ArgumentConflict);
@@ -73,7 +73,7 @@ fn live_conflicts_with_markup() {
 
 #[test]
 fn live_and_color_take_when_value() {
-	let matches = command::<DemoCli>(DEMO)
+	let matches = command::<DemoCli>(DEMO, unaugmented)
 		.try_get_matches_from(["demo", "--live=never", "--color=always", "hello"])
 		.unwrap();
 	assert_eq!(
@@ -88,7 +88,7 @@ fn live_and_color_take_when_value() {
 
 #[test]
 fn help_and_version_flag_pair_is_ours() {
-	let command = command::<DemoCli>(DEMO);
+	let command = command::<DemoCli>(DEMO, unaugmented);
 	let help_of = |id: &str| {
 		command
 			.get_arguments()
@@ -102,7 +102,9 @@ fn help_and_version_flag_pair_is_ours() {
 
 #[test]
 fn help_lists_the_flags_in_a_fixed_order() {
-	let help = command::<DemoCli>(DEMO).render_help().to_string();
+	let help = command::<DemoCli>(DEMO, unaugmented)
+		.render_help()
+		.to_string();
 	let position = |flag: &str| help.find(flag).unwrap();
 	let order = [
 		"--help",
@@ -119,5 +121,5 @@ fn help_lists_the_flags_in_a_fixed_order() {
 #[test]
 #[should_panic(expected = "Argument names must be unique")]
 fn mounting_output_arg_in_the_app_cli_is_a_duplicate() {
-	command::<MountsOutputArg>(DEMO).debug_assert();
+	command::<MountsOutputArg>(DEMO, unaugmented).debug_assert();
 }

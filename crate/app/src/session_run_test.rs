@@ -19,21 +19,11 @@ use ui::{Event, Notice, OutputOption, RunScope, TaskOutcome, Terminal, label, pr
 
 use crate::session_run::session_exit;
 use crate::test_support::demo_app::DEMO;
+use crate::test_support::fixed_run_setting::FixedRunSetting;
 use crate::test_support::sandbox::Sandbox;
-use crate::{
-	AppId, Context, Environment, Exit, RunSetting, RunSettingSource, opened_session_run,
-	session_run,
-};
+use crate::{AppId, Context, Exit, RunSetting, RunSettingSource, opened_session_run, session_run};
 
 const BODY_EXIT: Exit = Exit::Code(5);
-
-struct ScriptedRunSetting(RunSetting);
-
-impl RunSettingSource for ScriptedRunSetting {
-	fn run_setting(&self, _env: &Environment) -> RunSetting {
-		self.0.clone()
-	}
-}
 
 fn end(value: Exit, outcome: TaskOutcome, interrupt: Option<Interrupt>) -> SessionEnd<Exit> {
 	SessionEnd {
@@ -80,12 +70,9 @@ fn run_failing(
 }
 
 fn run_with_setting(sandbox: &Sandbox, setting: RunSetting) -> (Exit, String, String) {
-	run_adjusted(
-		sandbox,
-		&ScriptedRunSetting(setting),
-		BODY_EXIT,
-		|context| context,
-	)
+	run_adjusted(sandbox, &FixedRunSetting(setting), BODY_EXIT, |context| {
+		context
+	})
 }
 
 fn emit_probe() {
@@ -261,19 +248,16 @@ fn run_without_a_run_setting_records_no_scope_quietly() {
 }
 
 #[test]
-fn run_setting_scope_reaches_the_header() {
-	let sandbox = Sandbox::new().unwrap();
+fn fixed_run_setting_scope_reaches_the_header() {
 	let scope = RunScope {
 		label: "demo-1".to_owned(),
 		path: "/work/one".to_owned(),
 	};
-	let (_, _, err) = run_with_setting(
-		&sandbox,
-		RunSetting {
-			scope: Some(scope.clone()),
-			..RunSetting::DEFAULT
-		},
-	);
+	let sandbox = Sandbox::new().unwrap().with_run_setting(RunSetting {
+		scope: Some(scope.clone()),
+		..RunSetting::DEFAULT
+	});
+	let (_, _, err) = run_default(&sandbox);
 	assert!(err.is_empty(), "{err}");
 	let [header] = header_list(&sandbox).try_into().unwrap();
 	assert_eq!(header.scope, Some(scope));

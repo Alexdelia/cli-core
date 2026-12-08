@@ -1,6 +1,7 @@
 pub mod demo_app;
 #[cfg(test)]
 pub mod demo_cli;
+pub mod fixed_run_setting;
 pub mod help_check;
 #[cfg(test)]
 mod help_check_test;

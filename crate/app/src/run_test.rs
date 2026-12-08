@@ -6,7 +6,7 @@ use ui::{OutputOption, Terminal};
 
 use crate::test_support::demo_cli::{DemoCli, DemoCommand};
 use crate::test_support::sandbox::Sandbox;
-use crate::{Context, Exit, run};
+use crate::{Context, Exit, run, unaugmented};
 
 const DISPATCHED: Exit = Exit::Code(9);
 const TERMINAL: Terminal = Terminal {
@@ -46,7 +46,12 @@ fn run_demo(terminal: Terminal, argument_list: &[&str]) -> Outcome {
 	let mut captured = captured_on(terminal);
 	let os_list: Vec<OsString> = argument_list.iter().map(OsString::from).collect();
 	let dispatch: Dispatch = echo;
-	let exit = run::<DemoCli, Dispatch>(&os_list, sandbox.context(&mut captured.stdio), dispatch);
+	let exit = run::<DemoCli, Dispatch>(
+		&os_list,
+		sandbox.context(&mut captured.stdio),
+		unaugmented,
+		dispatch,
+	);
 	Outcome {
 		err: captured.err,
 		exit,

@@ -6,7 +6,7 @@ use ui::{Terminal, UiEnv};
 use crate::parse_error::{parse_error_color, write_parse_error};
 use crate::test_support::demo_app::DEMO;
 use crate::test_support::demo_cli::DemoCli;
-use crate::{Exit, command};
+use crate::{Exit, command, unaugmented};
 
 const STDOUT_ONLY: Terminal = Terminal {
 	is_terminal: true,
@@ -20,7 +20,7 @@ const STDERR_ONLY: Terminal = Terminal {
 };
 
 fn parse_error(argument_list: &[&str]) -> clap::Error {
-	command::<DemoCli>(DEMO)
+	command::<DemoCli>(DEMO, unaugmented)
 		.try_get_matches_from(argument_list)
 		.expect_err("argument must fail to parse")
 }
