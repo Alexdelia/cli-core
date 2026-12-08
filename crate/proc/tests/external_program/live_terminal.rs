@@ -1,3 +1,5 @@
+use std::env;
+
 use proc::Program;
 use proc::test_support::live_terminal::LiveTerminal;
 use ui::TerminalSize;
@@ -9,7 +11,9 @@ const RESIZED: TerminalSize = TerminalSize {
 };
 
 fn bash(script: &str) -> Program {
-	Program::new("bash", "/").arg_list(["-c", script])
+	Program::new("bash", "/")
+		.arg_list(["-c", script])
+		.env("PATH", env::var_os("PATH").unwrap_or_default())
 }
 
 fn shown(screen: &[u8], text: &str) -> bool {
