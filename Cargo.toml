@@ -16,6 +16,7 @@ base64 = "0.23"
 clap = { version = "4", features = ["derive", "wrap_help"] }
 cli_core = { package = "cli-core", path = "crate/cli-core", version = "0.1.0" }
 clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
+config = { package = "cli-core-config", path = "crate/config", version = "0.1.0" }
 console = { version = "0.16", default-features = false, features = ["std"] }
 dialoguer = { version = "0.12", default-features = false, features = ["fuzzy-select"] }
 exec = { package = "cli-core-exec", path = "crate/exec", version = "0.1.0" }
@@ -36,6 +37,7 @@ signal = { package = "cli-core-signal", path = "crate/signal", version = "0.1.0"
 tempfile = "3"
 tokio = { version = "1", default-features = false }
 tokio-util = "0.7"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 ui = { package = "cli-core-ui", path = "crate/ui", version = "0.1.0" }
