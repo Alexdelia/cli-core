@@ -1,0 +1,24 @@
+[package]
+name = "cli-core-exec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "exec"
+
+[dependencies]
+app.workspace = true
+clap.workspace = true
+clock.workspace = true
+proc.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+app = { workspace = true, features = ["test-util"] }
+proc = { workspace = true, features = ["test-util"] }
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

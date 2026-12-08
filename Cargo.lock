@@ -173,6 +173,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "cli-core"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "cli-core-app",
+ "cli-core-exec",
+ "cli-core-log-filter",
+ "cli-core-proc",
+ "cli-core-signal",
+ "cli-core-ui",
+]
+
+[[package]]
 name = "cli-core-app"
 version = "0.1.0"
 dependencies = [
@@ -195,6 +208,17 @@ version = "0.1.0"
 dependencies = [
  "jiff",
  "tokio",
+]
+
+[[package]]
+name = "cli-core-exec"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "cli-core-app",
+ "cli-core-clock",
+ "cli-core-proc",
+ "cli-core-ui",
 ]
 
 [[package]]
