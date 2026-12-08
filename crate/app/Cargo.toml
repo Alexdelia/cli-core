@@ -20,12 +20,12 @@ proc.workspace = true
 rustix = { workspace = true, features = ["process"] }
 tempfile = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["rt"] }
+tracing.workspace = true
 ui.workspace = true
 
 [dev-dependencies]
 app = { workspace = true, features = ["test-util"] }
 tempfile.workspace = true
-tracing.workspace = true
 
 [lints]
 workspace = true

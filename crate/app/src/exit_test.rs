@@ -1,5 +1,6 @@
 use std::io;
 use std::path::PathBuf;
+use std::process::ExitCode;
 use std::sync::Arc;
 
 use proc::{End, Interrupt, ProcError, SpawnErrorKind};
@@ -173,4 +174,11 @@ fn end_follows_the_shell_convention() {
 	for (end, expected) in case_list {
 		assert_eq!(Exit::from(end), expected, "{end:?}");
 	}
+}
+
+#[test]
+fn exit_maps_to_the_process_exit_code() {
+	let code_list = [Exit::Ok, Exit::Usage, Exit::Code(130), Exit::Code(255)].map(ExitCode::from);
+	let expected = [0_u8, 64, 130, 255].map(ExitCode::from);
+	assert_eq!(code_list, expected);
 }

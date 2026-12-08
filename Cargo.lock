@@ -211,6 +211,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "cli-core-demo"
+version = "0.1.0"
+dependencies = [
+ "assert_cmd",
+ "clap",
+ "cli-core",
+ "cli-core-app",
+ "cli-core-proc",
+ "cli-core-ui",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "cli-core-exec"
 version = "0.1.0"
 dependencies = [

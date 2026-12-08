@@ -1,3 +1,5 @@
+use std::process::ExitCode;
+
 use proc::{End, Interrupt, ProcError, SpawnErrorKind};
 use ui::run_dir::ResolveError;
 use ui::{ChildExit, LogError, RenderError};
@@ -24,20 +26,10 @@ pub enum Exit {
 }
 
 impl Exit {
-	#[must_use]
-	pub fn child(code: i32) -> Self {
-		match u8::try_from(code) {
-			Ok(0) => Self::Ok,
-			Ok(exit_code) => Self::Code(exit_code),
-			Err(_) => Self::OsError,
-		}
-	}
-
-	#[must_use]
-	pub fn code(self) -> i32 {
+	const fn byte(self) -> u8 {
 		match self {
 			Self::CantCreate => 73,
-			Self::Code(code) => i32::from(code),
+			Self::Code(code) => code,
 			Self::Config => 78,
 			Self::DataError => 65,
 			Self::IoError => 74,
@@ -49,6 +41,20 @@ impl Exit {
 			Self::Unavailable => 69,
 			Self::Usage => 64,
 		}
+	}
+
+	#[must_use]
+	pub fn child(code: i32) -> Self {
+		match u8::try_from(code) {
+			Ok(0) => Self::Ok,
+			Ok(exit_code) => Self::Code(exit_code),
+			Err(_) => Self::OsError,
+		}
+	}
+
+	#[must_use]
+	pub fn code(self) -> i32 {
+		i32::from(self.byte())
 	}
 
 	#[must_use]
@@ -148,5 +154,11 @@ impl From<End> for Exit {
 				| SpawnErrorKind::Unrecorded,
 			) => Self::Code(NOT_EXECUTABLE),
 		}
+	}
+}
+
+impl From<Exit> for ExitCode {
+	fn from(exit: Exit) -> Self {
+		Self::from(exit.byte())
 	}
 }

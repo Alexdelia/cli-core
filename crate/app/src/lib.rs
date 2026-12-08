@@ -19,6 +19,9 @@ mod fail_test;
 mod fail_without_cwd;
 #[cfg(test)]
 mod fail_without_cwd_test;
+mod main_entry;
+#[cfg(test)]
+mod main_entry_test;
 mod opened_run;
 mod output_arg;
 #[cfg(test)]
@@ -46,6 +49,7 @@ pub use environment::Environment;
 pub use exit::Exit;
 pub use fail::{fail, fail_with_help};
 pub use fail_without_cwd::fail_without_cwd;
+pub use main_entry::{main, main_with};
 pub use opened_run::OpenedRun;
 pub use output_arg::OutputArg;
 pub use refusal::Refusal;

@@ -1,0 +1,27 @@
+[package]
+name = "cli-core-demo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "demo"
+path = "src/main.rs"
+
+[dependencies]
+app.workspace = true
+clap.workspace = true
+cli_core.workspace = true
+proc.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+proc = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
