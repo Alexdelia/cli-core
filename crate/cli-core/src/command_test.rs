@@ -6,6 +6,7 @@ use app::test_support::help_check::{
 };
 use app::{command, unaugmented};
 use clap::FromArgMatches as _;
+use config::ConfigCommand;
 
 use crate::Command;
 use crate::test_support::mounting_cli::{MountingCli, MountingCommand};
@@ -45,4 +46,16 @@ fn mounted_help_is_documented_and_lowercase() {
 	let command = command::<MountingCli>(DEMO, unaugmented);
 	assert_every_argument_is_documented(&command);
 	assert_help_is_lowercase(&command);
+}
+
+#[test]
+fn app_mounts_config_as_a_nested_subcommand() {
+	assert!(matches!(
+		parsed(&["demo", "config", "show"]).into_command(),
+		MountingCommand::Core(Command::Config(ConfigCommand::Show))
+	));
+	assert!(matches!(
+		parsed(&["demo", "config", "init"]).into_command(),
+		MountingCommand::Core(Command::Config(ConfigCommand::Init))
+	));
 }

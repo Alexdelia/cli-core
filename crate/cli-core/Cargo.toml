@@ -6,7 +6,8 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["exec"]
+default = ["config", "exec"]
+config = ["dep:config"]
 exec = ["dep:exec"]
 signal = ["dep:signal"]
 
@@ -16,6 +17,7 @@ name = "cli_core"
 [dependencies]
 app.workspace = true
 clap.workspace = true
+config = { workspace = true, optional = true }
 exec = { workspace = true, optional = true }
 log_filter.workspace = true
 proc.workspace = true
@@ -24,6 +26,7 @@ ui.workspace = true
 
 [dev-dependencies]
 app = { workspace = true, features = ["test-util"] }
+config = { workspace = true, features = ["test-util"] }
 proc = { workspace = true, features = ["test-util"] }
 ui = { workspace = true, features = ["test-util"] }
 

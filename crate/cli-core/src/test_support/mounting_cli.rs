@@ -4,7 +4,7 @@ use app::{Context, Exit};
 use clap::{Parser, Subcommand};
 use ui::OutputOption;
 
-use crate::{Command, dispatch};
+use crate::{Command, Mount, dispatch};
 
 pub(crate) const HELLO_EXIT: Exit = Exit::Code(9);
 
@@ -28,14 +28,11 @@ pub(crate) enum MountingCommand {
 	Hello,
 }
 
-pub(crate) fn mounted_dispatch(
-	cli: MountingCli,
-	argument_list: &[OsString],
-	option: OutputOption,
-	context: Context<'_>,
-) -> Exit {
-	match cli.command {
-		MountingCommand::Core(core) => dispatch(&core, argument_list, option, context),
+pub(crate) fn mounted_dispatch<'mount>(
+	mount: &'mount Mount<'mount>,
+) -> impl FnOnce(MountingCli, &[OsString], OutputOption, Context<'_>) -> Exit + 'mount {
+	move |cli, argument_list, option, context| match cli.command {
+		MountingCommand::Core(core) => dispatch(&core, argument_list, option, mount, context),
 		MountingCommand::Hello => HELLO_EXIT,
 	}
 }

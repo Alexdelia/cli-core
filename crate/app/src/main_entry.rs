@@ -13,30 +13,9 @@ use tokio::runtime::{Builder, Runtime};
 use tracing::subscriber::set_global_default;
 use ui::{OutputOption, Stdio, Theme};
 
-use crate::{AppId, Augment, Context, DefaultRunSetting, Environment, Exit, RunSettingSource, run};
+use crate::{AppId, Augment, Context, Environment, Exit, RunSettingSource, run};
 
 pub fn main<C, D>(
-	app: AppId,
-	uninherited: UninheritedEnv,
-	theme: &'static Theme,
-	augment: Augment,
-	dispatch: D,
-) -> ExitCode
-where
-	C: Parser,
-	D: FnOnce(C, &[OsString], OutputOption, Context<'_>) -> Exit,
-{
-	main_with::<C, D>(
-		app,
-		uninherited,
-		theme,
-		&DefaultRunSetting,
-		augment,
-		dispatch,
-	)
-}
-
-pub fn main_with<C, D>(
 	app: AppId,
 	uninherited: UninheritedEnv,
 	theme: &'static Theme,

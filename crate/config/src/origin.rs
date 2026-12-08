@@ -7,6 +7,13 @@ pub enum Origin {
 }
 
 impl Origin {
+	pub(crate) const fn marker(self) -> &'static str {
+		match self {
+			Self::Default => "default",
+			Self::File => "file",
+		}
+	}
+
 	pub(crate) fn of(key: &str, table: &Table) -> Self {
 		if is_present(key, table) {
 			Self::File

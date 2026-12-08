@@ -38,6 +38,8 @@ mod refusal_test;
 mod run;
 mod run_setting;
 #[cfg(test)]
+mod run_setting_test;
+#[cfg(test)]
 mod run_test;
 mod session_run;
 #[cfg(test)]
@@ -53,7 +55,7 @@ pub use environment::Environment;
 pub use exit::Exit;
 pub use fail::{fail, fail_with_help};
 pub use fail_without_cwd::fail_without_cwd;
-pub use main_entry::{main, main_with};
+pub use main_entry::main;
 pub use opened_run::OpenedRun;
 pub use output_arg::OutputArg;
 pub use refusal::Refusal;

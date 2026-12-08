@@ -37,7 +37,7 @@ signal = { package = "cli-core-signal", path = "crate/signal", version = "0.1.0"
 tempfile = "3"
 tokio = { version = "1", default-features = false }
 tokio-util = "0.7"
-toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+toml = { version = "1", default-features = false, features = ["display", "parse", "serde", "std"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
 ui = { package = "cli-core-ui", path = "crate/ui", version = "0.1.0" }

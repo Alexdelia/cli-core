@@ -13,6 +13,7 @@ name = "config"
 
 [dependencies]
 app.workspace = true
+clap.workspace = true
 serde.workspace = true
 tempfile = { workspace = true, optional = true }
 toml.workspace = true
@@ -21,6 +22,7 @@ ui = { workspace = true, features = ["config", "env"] }
 [dev-dependencies]
 app = { workspace = true, features = ["test-util"] }
 config = { workspace = true, features = ["test-util"] }
+ui = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true
