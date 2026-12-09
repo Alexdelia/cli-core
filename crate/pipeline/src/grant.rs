@@ -1,8 +1,10 @@
 use std::any::Any;
 
+use crate::slot_release::announce_release;
+
 #[derive(Debug)]
 pub struct Grant {
-	_guard: Box<dyn Any>,
+	guard: Option<Box<dyn Any>>,
 	held: u32,
 }
 
@@ -26,8 +28,17 @@ impl Grant {
 		Guard: Any,
 	{
 		Self {
-			_guard: Box::new(guard),
+			guard: Some(Box::new(guard)),
 			held,
+		}
+	}
+}
+
+impl Drop for Grant {
+	fn drop(&mut self) {
+		drop(self.guard.take());
+		if self.held > 0 {
+			announce_release();
 		}
 	}
 }

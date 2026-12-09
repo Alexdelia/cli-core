@@ -1,8 +1,9 @@
 mod budget;
+#[cfg(test)]
+mod budget_test;
 mod duration_history;
 #[cfg(test)]
 mod duration_history_test;
-mod elastic_wave;
 mod estimate;
 mod estimate_from;
 #[cfg(test)]
@@ -32,6 +33,9 @@ mod run_graph;
 mod run_graph_test;
 mod running_task;
 mod scheduler;
+mod slot_release;
+#[cfg(test)]
+mod slot_release_test;
 mod stop_signal;
 #[cfg(test)]
 mod stop_signal_test;

@@ -10,38 +10,18 @@ use crate::{Estimate, Job, StopSignal, TaskId, WorkEnd};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Script {
-	cached: bool,
-	elastic: bool,
 	end: WorkEnd,
 	estimate: Estimate,
 	followed: bool,
-	probe: Duration,
 	work: Duration,
 }
 
 impl Script {
-	pub(crate) fn cached(self) -> Self {
-		Self {
-			cached: true,
-			..self
-		}
-	}
-
-	pub(crate) fn elastic(self) -> Self {
-		Self {
-			elastic: true,
-			..self
-		}
-	}
-
 	fn ending(work_second: u64, end: WorkEnd) -> Self {
 		Self {
-			cached: false,
-			elastic: false,
 			end,
 			estimate: Estimate::Unknown,
 			followed: false,
-			probe: Duration::ZERO,
 			work: Duration::from_secs(work_second),
 		}
 	}
@@ -63,13 +43,6 @@ impl Script {
 
 	pub(crate) fn passes(work_second: u64) -> Self {
 		Self::ending(work_second, WorkEnd::Passed)
-	}
-
-	pub(crate) fn probing(self, probe_second: u64) -> Self {
-		Self {
-			probe: Duration::from_secs(probe_second),
-			..self
-		}
 	}
 }
 
@@ -123,20 +96,8 @@ impl Job for FakeJob {
 		self.script[id].estimate
 	}
 
-	fn is_elastic(&self, id: &TaskId) -> bool {
-		self.script.get(id).is_some_and(|script| script.elastic)
-	}
-
 	fn is_followed(&self, id: &TaskId) -> bool {
 		self.script[id].followed
-	}
-
-	fn needs_slots(&self, id: &TaskId) -> LocalBoxFuture<'_, bool> {
-		let script = self.script[id];
-		Box::pin(async move {
-			self.clock.sleep(script.probe).await;
-			!script.cached
-		})
 	}
 
 	fn run(&self, id: &TaskId, stop: StopSignal, held: u32) -> LocalBoxFuture<'_, WorkEnd> {

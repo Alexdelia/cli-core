@@ -2,13 +2,15 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::pin::pin;
 use std::sync::Arc;
 
 use clock::{Clock, SystemClock};
-use futures::future::LocalBoxFuture;
+use futures::future::{Either, LocalBoxFuture, select};
 use lockfile::LockFile;
 
 use crate::retry_backoff::RetryBackoff;
+use crate::slot_release::next_release;
 use crate::{Budget, Grant};
 
 const SLOT_DIR: &str = "budget";
@@ -47,11 +49,16 @@ impl MachineBudget {
 			fs::create_dir_all(&self.slot_dir)?;
 			let mut backoff = RetryBackoff::new();
 			loop {
+				let mut released = pin!(next_release());
+				let _: bool = released.as_mut().enable();
 				if let Some(held) = self.try_take_all(min, limit())? {
 					let held_count = u32::try_from(held.len()).unwrap_or(u32::MAX);
 					return Ok(Grant::holding_slots(held, held_count));
 				}
-				self.clock.sleep(backoff.next_delay()).await;
+				if let Either::Right(_) = select(released, self.clock.sleep(backoff.delay())).await
+				{
+					backoff.advance();
+				}
 			}
 		})
 	}
