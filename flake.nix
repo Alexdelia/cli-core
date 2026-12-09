@@ -36,6 +36,7 @@
       toolchain = rustBin.fromRustupToolchainFile ./dx/rust/rust-toolchain.toml;
       craneLib = (crane.mkLib pkgs).overrideToolchain (_: toolchain);
       isSnapshot = path: _type: builtins.match ".*/crate/.*\\.snap" path != null;
+      isBashSnippet = path: _type: builtins.match ".*/crate/.*\\.bash" path != null;
       rustCheck = import ./dx/rust/check.nix {
         inherit pkgs craneLib;
         buildArgument.nativeBuildInputs = [
@@ -44,7 +45,9 @@
         ];
         src = pkgs.lib.cleanSourceWith {
           src = ./.;
-          filter = path: type: (craneLib.filterCargoSources path type) || (isSnapshot path type);
+          filter =
+            path: type:
+            (craneLib.filterCargoSources path type) || (isSnapshot path type) || (isBashSnippet path type);
           name = "source";
         };
       };

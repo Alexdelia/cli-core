@@ -15,6 +15,9 @@ use ui::{ChildExit, Terminal, label, prose};
 use crate::Mount;
 use crate::test_support::mounting_cli::{HELLO_EXIT, mounted_dispatch};
 
+const SHELL_EXTRA: &str = "demo_extra() {\n\t:\n}\n";
+const SHELL_INIT: [&str; 6] = ["demo", "shell", "init", "bash", "--complete-alias", "/x"];
+
 fn run_mounted(
 	sandbox: &Sandbox,
 	runner: &ScriptedRunner,
@@ -128,4 +131,34 @@ fn default_mount_has_no_probe() {
 	);
 	assert_eq!(exit, Exit::Ok);
 	assert_eq!(out, "OK 0|0/0 0ms\n");
+}
+
+#[test]
+fn mounted_shell_init_writes_the_extra_snippets() {
+	let mount = Mount {
+		shell_extra: &[SHELL_EXTRA],
+		..Mount::DEFAULT
+	};
+	let (exit, out) = run_mounted(
+		&Sandbox::new().unwrap(),
+		&ScriptedRunner::default(),
+		&mount,
+		&SHELL_INIT,
+	);
+	assert_eq!(exit, Exit::Ok);
+	assert!(out.contains("demo_register_alias_completion() {"), "{out}");
+	assert!(out.ends_with(SHELL_EXTRA), "{out}");
+}
+
+#[test]
+fn default_mount_has_no_extra_snippet() {
+	let (exit, out) = run_mounted(
+		&Sandbox::new().unwrap(),
+		&ScriptedRunner::default(),
+		&Mount::DEFAULT,
+		&SHELL_INIT,
+	);
+	assert_eq!(exit, Exit::Ok);
+	assert!(out.ends_with("}\n"), "{out}");
+	assert!(!out.contains("demo_extra"), "{out}");
 }

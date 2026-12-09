@@ -14,8 +14,10 @@ app = { package = "cli-core-app", path = "crate/app", version = "0.1.0" }
 assert_cmd = "2"
 base64 = "0.23"
 clap = { version = "4", features = ["derive", "wrap_help"] }
+clap_complete = { version = "4", features = ["unstable-dynamic"] }
 cli_core = { package = "cli-core", path = "crate/cli-core", version = "0.1.0" }
 clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
+completion = { package = "cli-core-completion", path = "crate/completion", version = "0.1.0" }
 config = { package = "cli-core-config", path = "crate/config", version = "0.1.0" }
 console = { version = "0.16", default-features = false, features = ["std"] }
 dialoguer = { version = "0.12", default-features = false, features = ["fuzzy-select"] }

@@ -1,0 +1,25 @@
+[package]
+name = "cli-core-completion"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "completion"
+
+[dependencies]
+app.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+app = { workspace = true, features = ["test-util"] }
+insta.workspace = true
+log_filter.workspace = true
+tempfile.workspace = true
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

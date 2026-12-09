@@ -1,4 +1,5 @@
 use std::ffi::OsString;
+use std::path::Path;
 
 use app::test_support::demo_app::DEMO;
 use app::test_support::help_check::{
@@ -6,10 +7,12 @@ use app::test_support::help_check::{
 };
 use app::{command, unaugmented};
 use clap::FromArgMatches as _;
+use clap_complete::engine::complete;
+use completion::{ShellCommand, ShellKind};
 use config::ConfigCommand;
 
-use crate::Command;
 use crate::test_support::mounting_cli::{MountingCli, MountingCommand};
+use crate::{Command, augment};
 
 fn parsed(word_list: &[&str]) -> MountingCli {
 	let matches = command::<MountingCli>(DEMO, unaugmented)
@@ -66,4 +69,35 @@ fn app_mounts_doctor_as_a_subcommand() {
 		parsed(&["demo", "doctor"]).into_command(),
 		MountingCommand::Core(Command::Doctor)
 	));
+}
+
+#[test]
+fn app_mounts_shell_as_a_nested_subcommand() {
+	let cli = parsed(&["demo", "shell", "init", "bash", "--complete-alias", "/x"]);
+	assert!(matches!(
+		cli.into_command(),
+		MountingCommand::Core(Command::Shell(ShellCommand::Init { complete_alias, shell: ShellKind::Bash }))
+			if complete_alias == Path::new("/x")
+	));
+}
+
+#[test]
+fn completion_offers_each_core_subcommand() {
+	let offered = complete(
+		&mut command::<MountingCli>(DEMO, augment),
+		vec!["demo".into(), "".into()],
+		1,
+		None,
+	)
+	.unwrap();
+	let offered_name_list: Vec<String> = offered
+		.iter()
+		.map(|candidate| candidate.get_value().to_string_lossy().into_owned())
+		.collect();
+	for name in ["config", "doctor", "exec", "shell", "hello"] {
+		assert!(
+			offered_name_list.contains(&name.to_owned()),
+			"{offered_name_list:?}"
+		);
+	}
 }

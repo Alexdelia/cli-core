@@ -13,13 +13,15 @@ pub fn dispatch(
 	mount: &Mount<'_>,
 	context: Context<'_>,
 ) -> Exit {
-	#[cfg(feature = "exec")]
+	#[cfg(any(feature = "exec", feature = "shell"))]
 	let owned = command.clone();
-	#[cfg(not(feature = "exec"))]
+	#[cfg(not(any(feature = "exec", feature = "shell")))]
 	let owned = *command;
 	#[cfg(not(any(feature = "exec", feature = "doctor")))]
 	let _: &[OsString] = argument_list;
-	#[cfg(not(any(feature = "config", feature = "doctor")))]
+	#[cfg(not(any(feature = "config", feature = "doctor", feature = "exec")))]
+	let _: OutputOption = option;
+	#[cfg(not(any(feature = "config", feature = "doctor", feature = "shell")))]
 	let _: &Mount<'_> = mount;
 	match owned {
 		#[cfg(feature = "config")]
@@ -30,5 +32,9 @@ pub fn dispatch(
 		Command::Doctor => doctor::doctor(mount.probe_list, argument_list, option, context),
 		#[cfg(feature = "exec")]
 		Command::Exec(target) => exec::exec(&target, argument_list, option, context),
+		#[cfg(feature = "shell")]
+		Command::Shell(shell_command) => {
+			completion::shell_command(shell_command, mount.shell_extra, context)
+		}
 	}
 }

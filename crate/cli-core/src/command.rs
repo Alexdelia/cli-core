@@ -1,11 +1,13 @@
 use clap::Subcommand;
+#[cfg(feature = "shell")]
+use completion::ShellCommand;
 #[cfg(feature = "config")]
 use config::ConfigCommand;
 #[cfg(feature = "exec")]
 use exec::ExecTarget;
 
 #[derive(Clone, Debug, Subcommand)]
-#[cfg_attr(not(feature = "exec"), derive(Copy))]
+#[cfg_attr(not(any(feature = "exec", feature = "shell")), derive(Copy))]
 pub enum Command {
 	#[cfg(feature = "config")]
 	#[command(subcommand, about = "user config file")]
@@ -16,4 +18,7 @@ pub enum Command {
 	#[cfg(feature = "exec")]
 	#[command(about = "run a program as one logged task")]
 	Exec(ExecTarget),
+	#[cfg(feature = "shell")]
+	#[command(subcommand, about = "shell integration")]
+	Shell(ShellCommand),
 }

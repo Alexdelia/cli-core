@@ -1,9 +1,13 @@
+mod augment;
+#[cfg(test)]
+mod augment_test;
 mod command;
 #[cfg(test)]
 mod command_test;
 mod dispatch;
 #[cfg(test)]
 mod dispatch_test;
+mod main_entry;
 mod mount;
 #[cfg(test)]
 mod mount_test;
@@ -13,12 +17,16 @@ mod theme;
 #[cfg(test)]
 mod theme_test;
 
+pub use augment::augment;
 pub use command::Command;
 pub use dispatch::dispatch;
+pub use main_entry::main;
 pub use mount::Mount;
 pub use theme::THEME;
 
 pub use app;
+#[cfg(feature = "shell")]
+pub use completion;
 #[cfg(feature = "config")]
 pub use config;
 #[cfg(feature = "doctor")]

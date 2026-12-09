@@ -38,13 +38,13 @@ fn main() -> ExitCode {
 	let mount = Mount {
 		config: &SchemaView::<DemoSchema>::new(()),
 		probe_list: &[&bash],
+		shell_extra: &[],
 	};
-	app::main::<Cli, _>(
+	cli_core::main::<Cli, _>(
 		APP,
 		UninheritedEnv::NONE,
 		&cli_core::THEME,
 		&DemoRunSetting,
-		app::unaugmented,
 		|cli, argument_list, option, context| dispatch(cli, argument_list, option, &mount, context),
 	)
 }
