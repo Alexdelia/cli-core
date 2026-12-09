@@ -6,6 +6,7 @@ use clock::{Clock as _, SystemClock};
 use futures::FutureExt as _;
 use lockfile::LockFile;
 use tempfile::TempDir;
+use tokio::time::advance;
 
 use crate::{Budget as _, MachineBudget};
 
@@ -204,4 +205,65 @@ fn debug_shows_slot_count_and_slot_dir() {
 	assert!(shown.contains("slot_count: 3"));
 	let slot_dir = format!("{:?}", root.path().join("budget"));
 	assert!(shown.contains(&slot_dir));
+}
+
+#[tokio::test(start_paused = true)]
+async fn same_process_release_wakes_a_waiter_without_the_clock_moving() {
+	let root = tempfile::tempdir().unwrap();
+	let budget = MachineBudget::open(root.path(), 1);
+	let held = budget.acquire(1).await.unwrap();
+	let mut waiting = budget.acquire(1);
+	assert!((&mut waiting).now_or_never().is_none());
+	drop(held);
+	let grant = waiting.now_or_never().unwrap().unwrap();
+	assert!(slot_is_held(&root, 0));
+	drop(grant);
+}
+
+#[tokio::test(start_paused = true)]
+async fn waiter_woken_by_an_unrelated_release_keeps_waiting() {
+	let root = tempfile::tempdir().unwrap();
+	let budget = MachineBudget::open(root.path(), 2);
+	let first = budget.acquire(1).await.unwrap();
+	let second = budget.acquire(1).await.unwrap();
+	let mut waiting = budget.acquire(2);
+	assert!((&mut waiting).now_or_never().is_none());
+	drop(first);
+	assert!((&mut waiting).now_or_never().is_none());
+	drop(second);
+	assert_eq!(waiting.now_or_never().unwrap().unwrap().held(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn unrelated_same_process_wakes_leave_the_backoff_where_it_was() {
+	let root = tempfile::tempdir().unwrap();
+	let budget = MachineBudget::open(root.path(), 2);
+	fs::create_dir_all(root.path().join("budget")).unwrap();
+	let other_process = LockFile::try_exclusive(&slot_path(&root, 0))
+		.unwrap()
+		.unwrap();
+	let mut waiting = budget.acquire(2);
+	assert!((&mut waiting).now_or_never().is_none());
+	for _ in 0_u8..4 {
+		drop(budget.acquire(1).await.unwrap());
+		assert!((&mut waiting).now_or_never().is_none());
+	}
+	drop(other_process);
+	advance(Duration::from_millis(10)).await;
+	assert!((&mut waiting).now_or_never().is_some());
+}
+
+#[tokio::test(start_paused = true)]
+async fn grant_holding_no_slot_wakes_nobody() {
+	let root = tempfile::tempdir().unwrap();
+	let budget = MachineBudget::open(root.path(), 1);
+	fs::create_dir_all(root.path().join("budget")).unwrap();
+	let other_process = LockFile::try_exclusive(&slot_path(&root, 0))
+		.unwrap()
+		.unwrap();
+	let mut waiting = budget.acquire(1);
+	assert!((&mut waiting).now_or_never().is_none());
+	drop(other_process);
+	drop(budget.acquire(0).await.unwrap());
+	assert!((&mut waiting).now_or_never().is_none());
 }

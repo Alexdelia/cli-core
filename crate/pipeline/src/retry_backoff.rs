@@ -8,13 +8,15 @@ pub(crate) struct RetryBackoff {
 }
 
 impl RetryBackoff {
-	pub(crate) const fn new() -> Self {
-		Self { next: START }
+	pub(crate) fn advance(&mut self) {
+		self.next = self.next.saturating_mul(2).min(CAP);
 	}
 
-	pub(crate) fn next_delay(&mut self) -> Duration {
-		let delay = self.next;
-		self.next = delay.saturating_mul(2).min(CAP);
-		delay
+	pub(crate) const fn delay(&self) -> Duration {
+		self.next
+	}
+
+	pub(crate) const fn new() -> Self {
+		Self { next: START }
 	}
 }

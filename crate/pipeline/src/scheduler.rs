@@ -1,8 +1,6 @@
-use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::poll_fn;
 use std::io;
-use std::rc::Rc;
 use std::task::{Context, Poll};
 use std::time::Duration;
 
@@ -11,7 +9,6 @@ use futures::StreamExt as _;
 use futures::future::LocalBoxFuture;
 use futures::stream::FuturesUnordered;
 
-use crate::elastic_wave::{Granting, elastic_wave};
 use crate::event::Event;
 use crate::running_task::RunningTask;
 use crate::unstarted_end::settle_unstarted;
@@ -20,13 +17,13 @@ use crate::{
 	WorkEnd, keeps_running,
 };
 
+type Granting<'this> = LocalBoxFuture<'this, (TaskId, io::Result<Grant>)>;
 type Waiting<'this> = FuturesUnordered<Granting<'this>>;
 type Running<'this> = FuturesUnordered<LocalBoxFuture<'this, (TaskId, WorkEnd)>>;
 
 pub(crate) struct Scheduler<'this> {
 	budget: &'this dyn Budget,
 	clock: &'this dyn Clock,
-	elastic_waiting: Rc<Cell<u32>>,
 	end_map: BTreeMap<TaskId, TaskEnd>,
 	failed_fast: bool,
 	graph: &'this Graph,
@@ -76,7 +73,7 @@ impl<'this> Scheduler<'this> {
 		self.end_map
 	}
 
-	fn launch_fixed(&self, spec: &TaskSpec) {
+	fn launch(&self, spec: &TaskSpec) {
 		let id = spec.id.clone();
 		let weight = spec.weight;
 		let budget = self.budget;
@@ -102,7 +99,6 @@ impl<'this> Scheduler<'this> {
 		Self {
 			budget,
 			clock,
-			elastic_waiting: Rc::new(Cell::new(0)),
 			end_map: BTreeMap::new(),
 			failed_fast: false,
 			graph,
@@ -163,19 +159,8 @@ impl<'this> Scheduler<'this> {
 			.collect();
 		self.launched
 			.extend(ready_list.iter().map(|spec| spec.id.clone()));
-		let (elastic_list, fixed_list): (Vec<&TaskSpec>, Vec<&TaskSpec>) = ready_list
-			.into_iter()
-			.partition(|spec| self.job.is_elastic(&spec.id));
-		for spec in fixed_list {
-			self.launch_fixed(spec);
-		}
-		if !elastic_list.is_empty() {
-			let wave = elastic_wave(
-				(self.job, self.budget),
-				&self.elastic_waiting,
-				&elastic_list,
-			);
-			self.waiting.extend(wave);
+		for spec in ready_list {
+			self.launch(spec);
 		}
 	}
 
