@@ -1,5 +1,5 @@
 use jiff::Timestamp;
-use ui::{EventLog, Fragment, Level, Notice, TaskEnd, TaskId, TaskStart};
+use ui::{EventLog, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
 
 use super::backlog::Backlog;
 use super::latch::Latch;
@@ -33,6 +33,11 @@ pub(super) enum Entry {
 	Info {
 		at: Timestamp,
 		fragment_list: Vec<Fragment>,
+		task: Option<TaskId>,
+	},
+	LogPointer {
+		at: Timestamp,
+		label: Label,
 		task: Option<TaskId>,
 	},
 	Output {
@@ -100,6 +105,9 @@ impl Entry {
 				task,
 				fragment_list,
 			} => latch.observe(log.info(at, task, fragment_list)),
+			Self::LogPointer { at, label, task } => {
+				latch.observe(log.log_pointer(at, task, &label));
+			}
 			Self::Warn { at, task, notice } => latch.observe(log.warn(at, task, notice)),
 			Self::Error { at, task, notice } => latch.observe(log.error(at, task, notice)),
 			Self::Debug {

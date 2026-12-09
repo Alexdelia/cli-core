@@ -7,7 +7,7 @@ use jiff::Timestamp;
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
-use ui::{AskError, Fragment, Level, Notice, TaskEnd, TaskId, TaskStart};
+use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
 
 use super::ask_request::AskRequest;
 use super::entry::Entry;
@@ -117,6 +117,10 @@ impl Journal {
 			fragment_list,
 			task,
 		});
+	}
+
+	pub(crate) fn log_pointer(&self, at: Timestamp, task: Option<TaskId>, label: Label) {
+		self.send(Entry::LogPointer { at, label, task });
 	}
 
 	pub(super) fn new(

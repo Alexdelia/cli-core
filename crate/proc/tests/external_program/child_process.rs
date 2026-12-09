@@ -72,6 +72,18 @@ fn captured_program_streams_stdout_and_stderr_apart() {
 }
 
 #[test]
+fn stderr_apart_is_returned_beside_stdout() {
+	let run = real_session(async |session| {
+		let program = bash("echo out; echo err >&2")
+			.capture_stdout()
+			.capture_stderr_apart();
+		session.run(label!("bash"), None, program).await.unwrap()
+	});
+	assert_eq!(run.value.stdout, b"out\n");
+	assert_eq!(run.value.stderr, b"err\n");
+}
+
+#[test]
 fn unterminated_last_line_is_flushed_at_eof() {
 	let run = real_session(async |session| {
 		let program = bash("printf 'a\\rb\\rc'").capture_stdout();

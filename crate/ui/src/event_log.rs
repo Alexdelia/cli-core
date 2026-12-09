@@ -30,6 +30,7 @@ mod live_follow;
 mod live_output;
 mod lock_wait;
 mod log_error;
+mod log_pointer;
 mod newer_schema_wait;
 mod ready_slot;
 mod record_append;

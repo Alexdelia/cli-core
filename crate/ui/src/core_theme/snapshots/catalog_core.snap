@@ -202,6 +202,11 @@ child_tail
   ascii ansi  |Error response from daemon:\u{1b}[2m | \u{1b}[0mNo such image|
   plain       |Error response from daemon: | No such image|
   markup      |{child_tail}Error response from daemon: | No such image{/}|
+version
+  nerd ansi   |1.98.0|
+  ascii ansi  |1.98.0|
+  plain       |1.98.0|
+  markup      |{version}1.98.0{/}|
 word
   nerd ansi   |more|
   ascii ansi  |more|

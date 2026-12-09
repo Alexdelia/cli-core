@@ -11,6 +11,7 @@ use super::env_base::EnvBase;
 use super::interaction::Interaction;
 use super::interrupt_scope::InterruptScope;
 use super::screen::Screen;
+use super::stderr_capture::StderrCapture;
 use super::wiring::Wiring;
 use super::{recorded_invocation, task_command};
 
@@ -18,7 +19,6 @@ use super::{recorded_invocation, task_command};
 pub struct Program {
 	accepted_exit_list: Vec<RangeInclusive<i32>>,
 	argv: Vec<OsString>,
-	capture_stderr: bool,
 	capture_stdout: bool,
 	cwd: PathBuf,
 	env_base: EnvBase,
@@ -27,6 +27,7 @@ pub struct Program {
 	interaction: Interaction,
 	interrupt_scope: InterruptScope,
 	screen: Screen,
+	stderr_capture: StderrCapture,
 }
 
 impl Program {
@@ -83,9 +84,8 @@ impl Program {
 	}
 
 	#[must_use]
-	pub const fn capture_stderr(mut self) -> Self {
-		self.capture_stdout = true;
-		self.capture_stderr = true;
+	pub const fn capture_stderr_apart(mut self) -> Self {
+		self.stderr_capture = StderrCapture::Apart;
 		self
 	}
 
@@ -106,8 +106,8 @@ impl Program {
 	}
 
 	#[must_use]
-	pub const fn captures_stderr(&self) -> bool {
-		self.capture_stderr
+	pub const fn captures_stderr_apart(&self) -> bool {
+		matches!(self.stderr_capture, StderrCapture::Apart)
 	}
 
 	#[must_use]
@@ -214,7 +214,6 @@ impl Program {
 		Self {
 			accepted_exit_list: Vec::new(),
 			argv: vec![program.into()],
-			capture_stderr: false,
 			capture_stdout: false,
 			cwd: cwd.into(),
 			env_base: EnvBase::Inherited,
@@ -223,6 +222,7 @@ impl Program {
 			interaction: Interaction::Recorded,
 			interrupt_scope: InterruptScope::Group,
 			screen: Screen::Pipe,
+			stderr_capture: StderrCapture::Discarded,
 		}
 	}
 

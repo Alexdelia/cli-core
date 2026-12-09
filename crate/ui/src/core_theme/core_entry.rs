@@ -1,7 +1,7 @@
 use super::feature_entry::FEATURE;
 use crate::resource::{
 	command, count, debug, duration, hinted_command, io_error, keyword, label, level, outcome,
-	path, pick, prompt, ready, scope, separator, tally, word,
+	path, pick, prompt, ready, scope, separator, tally, version, word,
 };
 use crate::{Hue, Mark, Meaning, Theme, Weight, theme};
 
@@ -132,6 +132,12 @@ pub const THEME: Theme = theme![
 		Meaning::HintedCommand
 	),
 	(io_error::MESSAGE, Hue::Red, Weight::Italic, Meaning::Failed),
+	(
+		version::TEXT,
+		Hue::Default,
+		Weight::Regular,
+		Meaning::Neutral
+	),
 	(
 		word::PHRASE,
 		Hue::Default,

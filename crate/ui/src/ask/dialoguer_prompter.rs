@@ -17,8 +17,6 @@ use crate::console::Mode;
 use crate::fragment::Fragment;
 use crate::terminal_escape::AUTOWRAP_OFF;
 
-const PICK_ROW_LIMIT: usize = 10;
-
 pub(crate) struct DialoguerPrompter<D: PromptDevice> {
 	abandoned: AbandonedTermios<D::Input>,
 	device: D,
@@ -113,7 +111,6 @@ fn picked(term: &Term, item_list: &[Fragment], mode: Mode) -> io::Result<Option<
 	FuzzySelect::with_theme(&theme)
 		.items(theme.key_list())
 		.default(0)
-		.max_length(PICK_ROW_LIMIT)
 		.report(false)
 		.clear(true)
 		.interact_on_opt(term)

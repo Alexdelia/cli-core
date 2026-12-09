@@ -160,18 +160,34 @@ fn capture_returns_each_stdout_line_with_newline() {
 }
 
 #[test]
-fn stderr_capture_returns_both_streams_in_arrival_order() {
+fn separate_stderr_capture_keeps_the_streams_apart() {
 	let script = ScriptedChild::default()
 		.chunk(millisecond(0), Stream::Stdout, &["a"])
 		.chunk(millisecond(10), Stream::Stderr, &["e1", "e2"])
 		.chunk(millisecond(20), Stream::Stdout, &["c"])
 		.exit(millisecond(30), Some(ChildExit::Code(0)));
-	let runner = ScriptedRunner::default().child(&["flutter", "build"], script);
+	let runner = ScriptedRunner::default().child(&["rustfmt", "--check"], script);
 	let run = paused_session(&runner, async |session| {
-		let merged = program(&["flutter", "build"]).capture_stderr();
-		session.run(label!("build"), None, merged).await.unwrap()
+		let apart = program(&["rustfmt", "--check"])
+			.capture_stdout()
+			.capture_stderr_apart();
+		session.run(label!("rustfmt"), None, apart).await.unwrap()
 	});
-	assert_eq!(run.end.value.stdout, b"a\ne1\ne2\nc\n");
+	assert_eq!(run.end.value.stdout, b"a\nc\n");
+	assert_eq!(run.end.value.stderr, b"e1\ne2\n");
+}
+
+#[test]
+fn stderr_is_not_kept_unless_asked_apart() {
+	let script = ScriptedChild::default()
+		.chunk(millisecond(0), Stream::Stderr, &["warning"])
+		.exit(millisecond(10), Some(ChildExit::Code(0)));
+	let runner = ScriptedRunner::default().child(&["cargo", "build"], script);
+	let run = paused_session(&runner, async |session| {
+		let plain = program(&["cargo", "build"]).capture_stdout();
+		session.run(label!("cargo"), None, plain).await.unwrap()
+	});
+	assert_eq!(run.end.value.stderr, Vec::<u8>::new());
 }
 
 #[test]
@@ -343,6 +359,7 @@ fn spawn_failure_records_error_and_failed_task() {
 			id: ui::TaskId(0),
 			outcome: TaskOutcome::Failed,
 			end: End::SpawnFailed(SpawnErrorKind::NotFound),
+			stderr: Vec::new(),
 			stdout: Vec::new(),
 		}
 	);

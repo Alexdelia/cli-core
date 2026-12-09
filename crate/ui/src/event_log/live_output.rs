@@ -5,7 +5,7 @@ use super::sink_writer::SinkWriter;
 use crate::console::{Mode, Stdio};
 use crate::event::{Record, TerminalSize};
 use crate::layout::LineShape;
-use crate::projection::{Append, Projector, Sink, TaskLog, mode_projection};
+use crate::projection::{Append, Projector, RunState, Sink, TaskLog, mode_projection};
 use crate::serializer::Plain;
 
 pub(super) struct LiveOutput<'stdio> {
@@ -77,6 +77,10 @@ impl<'stdio> LiveOutput<'stdio> {
 
 	pub(super) fn size(&self) -> Option<TerminalSize> {
 		self.sink.size()
+	}
+
+	pub(super) const fn state(&self) -> &RunState {
+		self.projector.state()
 	}
 
 	pub(super) const fn stdio(&mut self) -> &mut Stdio {

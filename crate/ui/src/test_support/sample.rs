@@ -80,6 +80,7 @@ const CORE_SAMPLE_LIST: &[(&str, Sample)] = &[
 			"No such image".to_owned(),
 		])
 	}),
+	("version", || resource::version("1.98.0")),
 	("word", word::more),
 	("level", || debug::level(Level::Warn)),
 	("level.quiet", || debug::level(Level::Info)),

@@ -9,6 +9,7 @@ mod hand_over;
 mod held_live;
 mod liveness;
 mod log_error;
+mod log_pointer;
 mod open;
 mod pick;
 mod plain_log;

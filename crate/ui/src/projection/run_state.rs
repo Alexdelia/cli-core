@@ -88,6 +88,15 @@ impl RunState {
 	}
 
 	#[must_use]
+	pub fn logged_path(&self, label: &Label) -> Option<&Path> {
+		self.task_map
+			.iter()
+			.filter(|&(_, task)| task.label() == label && task.line_count() > 0)
+			.min_by_key(|&(id, _)| id.0)
+			.map(|(_, task)| task.log_path())
+	}
+
+	#[must_use]
 	pub fn new(run_dir: PathBuf) -> Self {
 		Self {
 			failed_count: 0,
