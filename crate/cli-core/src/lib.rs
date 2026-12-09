@@ -11,6 +11,8 @@ mod main_entry;
 mod mount;
 #[cfg(test)]
 mod mount_test;
+#[cfg(feature = "replay")]
+mod run_view_arg;
 #[cfg(test)]
 mod test_support;
 mod theme;
@@ -35,6 +37,8 @@ pub use doctor;
 pub use exec;
 pub use log_filter;
 pub use proc;
+#[cfg(feature = "replay")]
+pub use replay;
 #[cfg(feature = "signal")]
 pub use signal;
 pub use ui;

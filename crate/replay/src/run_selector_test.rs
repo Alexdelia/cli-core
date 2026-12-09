@@ -2,7 +2,7 @@ use clap::error::ErrorKind;
 use clap::{Args as _, Command, FromArgMatches as _};
 use ui::label;
 
-use crate::{RunChoice, RunSelector};
+use crate::{ANY_SCOPE_ARG_ID, RUN_ARG_ID, RunChoice, RunSelector};
 
 fn selector_command() -> Command {
 	RunSelector::augment_args(Command::new("report"))
@@ -67,4 +67,17 @@ fn selector_neither_run_nor_tool_is_usage_error() {
 #[test]
 fn selector_passes_clap_debug_assert() {
 	selector_command().debug_assert();
+}
+
+#[test]
+fn exported_arg_ids_name_the_selector_args() {
+	let id_list: Vec<String> = selector_command()
+		.get_arguments()
+		.map(|argument| argument.get_id().to_string())
+		.collect();
+	assert!(
+		id_list.contains(&ANY_SCOPE_ARG_ID.to_owned()),
+		"{id_list:?}"
+	);
+	assert!(id_list.contains(&RUN_ARG_ID.to_owned()), "{id_list:?}");
 }

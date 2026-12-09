@@ -6,10 +6,11 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-default = ["config", "doctor", "exec", "shell"]
+default = ["config", "doctor", "exec", "replay", "shell"]
 config = ["dep:config"]
 doctor = ["dep:doctor"]
 exec = ["dep:exec"]
+replay = ["dep:replay"]
 shell = ["dep:clap_complete", "dep:completion"]
 signal = ["dep:signal"]
 
@@ -26,6 +27,7 @@ doctor = { workspace = true, optional = true }
 exec = { workspace = true, optional = true }
 log_filter.workspace = true
 proc.workspace = true
+replay = { workspace = true, optional = true }
 signal = { workspace = true, optional = true }
 ui.workspace = true
 
@@ -34,7 +36,6 @@ app = { workspace = true, features = ["test-util"] }
 clap_complete.workspace = true
 config = { workspace = true, features = ["test-util"] }
 proc = { workspace = true, features = ["test-util"] }
-replay.workspace = true
 ui = { workspace = true, features = ["test-util"] }
 
 [lints]

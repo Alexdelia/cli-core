@@ -10,6 +10,8 @@ use clap::FromArgMatches as _;
 use clap_complete::engine::complete;
 use completion::{ShellCommand, ShellKind};
 use config::ConfigCommand;
+use replay::RunChoice;
+use ui::label;
 
 use crate::test_support::mounting_cli::{MountingCli, MountingCommand};
 use crate::{Command, augment};
@@ -94,10 +96,26 @@ fn completion_offers_each_core_subcommand() {
 		.iter()
 		.map(|candidate| candidate.get_value().to_string_lossy().into_owned())
 		.collect();
-	for name in ["config", "doctor", "exec", "shell", "hello"] {
+	for name in [
+		"config", "doctor", "exec", "replay", "report", "shell", "hello",
+	] {
 		assert!(
 			offered_name_list.contains(&name.to_owned()),
 			"{offered_name_list:?}"
 		);
 	}
+}
+
+#[test]
+fn app_mounts_replay_and_report_with_a_run_selector() {
+	assert!(matches!(
+		parsed(&["demo", "replay", "latest"]).into_command(),
+		MountingCommand::Core(Command::Replay(selector))
+			if selector.run == Some(RunChoice::Run("latest".to_owned()))
+	));
+	assert!(matches!(
+		parsed(&["demo", "report", "exec", "--list"]).into_command(),
+		MountingCommand::Core(Command::Report(selector))
+			if selector.list && selector.run == Some(RunChoice::Process(label!("exec")))
+	));
 }

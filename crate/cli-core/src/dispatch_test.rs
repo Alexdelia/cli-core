@@ -10,7 +10,7 @@ use doctor::Executable;
 use proc::test_support::scripted_child::ScriptedChild;
 use proc::test_support::scripted_runner::ScriptedRunner;
 use ui::test_support::captured_on::captured_on;
-use ui::{ChildExit, Terminal, label, prose};
+use ui::{ChildExit, Stream, Terminal, label, prose};
 
 use crate::Mount;
 use crate::test_support::mounting_cli::{HELLO_EXIT, mounted_dispatch};
@@ -161,4 +161,31 @@ fn default_mount_has_no_extra_snippet() {
 	assert_eq!(exit, Exit::Ok);
 	assert!(out.ends_with("}\n"), "{out}");
 	assert!(!out.contains("demo_extra"), "{out}");
+}
+
+#[test]
+fn mounted_report_renders_the_latest_run() {
+	let child = ScriptedChild::default()
+		.chunk(Duration::ZERO, Stream::Stdout, &["built"])
+		.exit(Duration::ZERO, Some(ChildExit::Code(0)));
+	let runner = ScriptedRunner::default().child(&["tool"], child);
+	let sandbox = Sandbox::new().unwrap();
+	let (exec_exit, live) = run_mounted(
+		&sandbox,
+		&runner,
+		&Mount::DEFAULT,
+		&["demo", "exec", "--", "tool"],
+	);
+	assert_eq!(exec_exit, Exit::Ok);
+	for view in ["replay", "report"] {
+		let (exit, shown) = run_mounted(
+			&sandbox,
+			&ScriptedRunner::default(),
+			&Mount::DEFAULT,
+			&["demo", view, "latest"],
+		);
+		assert_eq!(exit, Exit::Ok, "{view}");
+		assert_eq!(shown, live, "{view}");
+	}
+	assert_eq!(live, "OK tool 0ms\nOK 1|0/1 0ms\n");
 }

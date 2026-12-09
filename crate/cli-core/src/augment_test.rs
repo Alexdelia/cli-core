@@ -3,7 +3,7 @@ use app::{AppId, command, unaugmented};
 use clap::FromArgMatches as _;
 use clap::error::ErrorKind;
 use clap_complete::engine::ArgValueCandidates;
-use replay::RunSelector;
+use replay::{RUN_ARG_ID, RunSelector};
 use ui::run_dir::RunScopeName;
 
 use crate::augment;
@@ -27,13 +27,24 @@ fn subcommand_name_list(command: &clap::Command) -> Vec<String> {
 		.collect()
 }
 
+fn sorted_name_list(command: &clap::Command) -> Vec<String> {
+	let mut name_list = subcommand_name_list(command);
+	name_list.sort();
+	name_list
+}
+
 #[test]
 fn augment_keeps_the_core_subcommands() {
-	let augmented = command::<MountingCli>(DEMO, augment);
+	let mut augmented = command::<MountingCli>(DEMO, augment);
+	let mut unaugmented_command = command::<MountingCli>(DEMO, unaugmented);
 	assert_eq!(augmented.get_name(), "demo");
 	assert_eq!(
-		subcommand_name_list(&augmented),
-		subcommand_name_list(&command::<MountingCli>(DEMO, unaugmented))
+		sorted_name_list(&augmented),
+		sorted_name_list(&unaugmented_command)
+	);
+	assert_eq!(
+		augmented.render_help().to_string(),
+		unaugmented_command.render_help().to_string()
 	);
 }
 
@@ -93,7 +104,7 @@ fn run_view_offers_run_candidates() {
 			.find_subcommand_mut(view)
 			.unwrap()
 			.get_arguments()
-			.find(|argument| argument.get_id() == "run")
+			.find(|argument| argument.get_id() == RUN_ARG_ID)
 			.unwrap();
 		assert!(run.get::<ArgValueCandidates>().is_some(), "{view}");
 	}

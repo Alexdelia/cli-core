@@ -357,6 +357,10 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "cli-core-app",
+ "cli-core-clock",
+ "cli-core-exec",
+ "cli-core-proc",
+ "cli-core-signal",
  "cli-core-ui",
  "tempfile",
 ]

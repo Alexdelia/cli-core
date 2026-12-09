@@ -1,10 +1,8 @@
-use std::io;
-use std::path::Path;
-
 use app::{Context, Exit};
-use ui::run_dir::{ResolveError, RunFilter, RunSummary, log_root, run_list};
+use ui::run_dir::{RunFilter, log_root, run_list};
 use ui::{Label, OutputOption, mode, render_run_list};
 
+use crate::no_run_is_empty::no_run_is_empty;
 use crate::render_exit::render_exit;
 use crate::scope_search::scope_search;
 use crate::{LookupError, RunChoice, RunSelector};
@@ -38,19 +36,5 @@ fn listed_process(selector: &RunSelector) -> Result<Option<Label>, LookupError> 
 		Some(RunChoice::Run(run)) => Err(LookupError::RunWithList { run }),
 		Some(RunChoice::Process(process)) => Ok(Some(process)),
 		None => Ok(None),
-	}
-}
-
-pub(crate) fn no_run_is_empty(
-	root: &Path,
-	error: &io::Error,
-) -> Result<Vec<RunSummary>, ResolveError> {
-	if error.kind() == io::ErrorKind::NotFound {
-		Ok(Vec::new())
-	} else {
-		Err(ResolveError::Io {
-			kind: error.kind(),
-			root: root.to_path_buf(),
-		})
 	}
 }
