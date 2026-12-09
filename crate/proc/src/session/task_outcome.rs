@@ -37,6 +37,7 @@ pub(super) fn refuse(
 		id,
 		outcome: TaskOutcome::Failed,
 		end: End::SpawnFailed(kind),
+		stderr: Vec::new(),
 		stdout: Vec::new(),
 	})
 }

@@ -7,6 +7,7 @@ pub struct Finished {
 	pub end: End,
 	pub id: TaskId,
 	pub outcome: TaskOutcome,
+	pub stderr: Vec<u8>,
 	pub stdout: Vec<u8>,
 }
 

@@ -10,6 +10,7 @@ use super::resize_listener::ResizeListener;
 use super::size_watch::SizeWatch;
 use crate::console::{Mode, Stdio};
 use crate::event::{Event, Notice, TaskId, TerminalSize};
+use crate::projection::RunState;
 use crate::{prose, resource};
 
 pub(super) struct Recorder<'stdio> {
@@ -138,6 +139,10 @@ impl<'stdio> Recorder<'stdio> {
 
 	pub(super) const fn size(&self) -> Option<TerminalSize> {
 		self.size_watch.size()
+	}
+
+	pub(super) const fn state(&self) -> &RunState {
+		self.output.state()
 	}
 
 	pub(super) const fn stdio(&mut self) -> &mut Stdio {

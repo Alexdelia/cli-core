@@ -122,6 +122,9 @@ pub mod value;
 #[cfg(feature = "value")]
 #[cfg(test)]
 mod value_test;
+pub mod version;
+#[cfg(test)]
+mod version_test;
 mod visible_text;
 #[cfg(test)]
 mod visible_text_test;
@@ -176,4 +179,5 @@ pub use size::{Size, size};
 pub use tally::Tally;
 #[cfg(feature = "value")]
 pub use value::{Value, value};
+pub use version::{Version, version};
 pub use word::Word;

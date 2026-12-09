@@ -64,5 +64,6 @@ pub const LEAF_PATH_LIST: &[&str] = &[
 	resource::Tally::PATH,
 	#[cfg(feature = "value")]
 	resource::Value::PATH,
+	resource::Version::PATH,
 	resource::Word::PATH,
 ];

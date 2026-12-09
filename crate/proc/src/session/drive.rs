@@ -10,12 +10,12 @@ use ui::{ChildExit, TaskEnd, TaskId, TerminalSize};
 use super::finished::{End, Finished};
 use super::group_probe::GroupProbe;
 use super::held_terminal::HeldTerminal;
+use super::output_capture::OutputCapture;
 use super::passthrough_terminal::{PassthroughTerminal, TerminalEvent};
 use super::pending_chunk::PendingChunk;
 use super::run_hook::RunHook;
 use super::session_handle::Session;
 use super::silence::Silence;
-use super::stdout_capture::StdoutCapture;
 use super::task_outcome::{settled, stopped};
 use crate::cancel::{Escalation, SoftStop, Step};
 use crate::program::{Program, Wiring};
@@ -48,10 +48,10 @@ impl<'session> Driven<'session> {
 struct TaskPump<'session> {
 	ended: Option<(Option<ChildExit>, Duration)>,
 	escalation: Escalation<'session>,
+	output: OutputCapture,
 	pending: PendingChunk,
 	probe: GroupProbe,
 	silence: Silence,
-	stdout: StdoutCapture,
 	terminal: PassthroughTerminal<'session>,
 }
 
@@ -66,9 +66,9 @@ impl<'session> TaskPump<'session> {
 		let clock = session.clock();
 		match event {
 			Some(ChildEvent::Chunk(chunk)) => {
-				self.stdout.keep(&chunk);
+				self.output.keep(&chunk);
 				hook.chunk_read(&chunk);
-				if self.stdout.journals(&chunk) {
+				if self.output.journals(&chunk) {
 					self.pending.hold(session.journal(), clock.now(), chunk);
 				}
 				self.silence.restart(clock);
@@ -109,12 +109,7 @@ impl<'session> TaskPump<'session> {
 			exit,
 		};
 		session.journal().finish_task(clock.now(), id, end);
-		Finished {
-			id,
-			outcome,
-			end: End::Exited(exit),
-			stdout: self.stdout.into_bytes(),
-		}
+		self.output.finished(id, outcome, End::Exited(exit))
 	}
 
 	fn new(
@@ -128,10 +123,10 @@ impl<'session> TaskPump<'session> {
 		Self {
 			ended: None,
 			escalation: Escalation::new(session.token_tree()).stopping_softly(soft_stop),
+			output: OutputCapture::of(program),
 			pending: PendingChunk::default(),
 			probe: GroupProbe::default(),
 			silence: Silence::default(),
-			stdout: StdoutCapture::of(program),
 			terminal: held_terminal.map_or_else(PassthroughTerminal::idle, |held| {
 				PassthroughTerminal::start(held.input(), child.take_input())
 			}),

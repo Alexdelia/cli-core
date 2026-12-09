@@ -152,6 +152,11 @@ impl<'setup> Session<'setup> {
 		&self.log_hold
 	}
 
+	pub fn log_pointer(&self, task: Option<TaskId>, label: &Label) {
+		self.journal
+			.log_pointer(self.clock.now(), task, label.clone());
+	}
+
 	pub(super) fn new(
 		journal: Journal,
 		runner: &'setup dyn Runner,
