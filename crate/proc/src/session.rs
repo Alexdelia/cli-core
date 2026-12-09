@@ -24,6 +24,9 @@ mod leader_follow_test;
 mod leader_tail;
 mod lease_cell;
 mod log_drain;
+#[cfg(test)]
+mod log_pointer_test;
+mod output_capture;
 mod passthrough_terminal;
 #[cfg(test)]
 mod passthrough_terminal_test;
@@ -49,7 +52,6 @@ mod session_error;
 mod session_handle;
 mod setup;
 mod silence;
-mod stdout_capture;
 mod task_echo;
 mod task_handle;
 mod task_outcome;

@@ -8,7 +8,7 @@ use std::time::Duration;
 use clock::{Clock as _, SystemClock};
 use proc::{Launched, Program, SpawnErrorKind, UninheritedEnv, detach};
 
-use crate::real_session::current_thread_runtime;
+use crate::real_session::{current_thread_runtime, program_on_path};
 
 const PROBE_INTERVAL: Duration = Duration::from_millis(10);
 const PROBE_COUNT: usize = 500;
@@ -125,7 +125,7 @@ fn detached_plain_file_is_not_executable() {
 fn detached_with_a_program_path_without_the_launcher_still_runs() {
 	let tmp = tempfile::tempdir().unwrap();
 	let marker = tmp.path().join("marker");
-	let program = Program::new("/bin/sh", "/")
+	let program = Program::new(program_on_path("sh"), "/")
 		.env("PATH", "")
 		.arg_list(["-c", &format!("echo ran > {}", marker.display())]);
 	started(&program);
@@ -139,7 +139,11 @@ fn detached_program_is_looked_up_on_the_program_path() {
 	let tool = tmp.path().join("probe-tool");
 	fs::write(
 		&tool,
-		format!("#!/bin/sh\necho found > {}\n", marker.display()),
+		format!(
+			"#!{}\necho found > {}\n",
+			program_on_path("sh").display(),
+			marker.display()
+		),
 	)
 	.unwrap();
 	fs::set_permissions(&tool, fs::Permissions::from_mode(0o755)).unwrap();

@@ -9,6 +9,7 @@ fn finished(end: End, outcome: TaskOutcome) -> Finished {
 		end,
 		id: TaskId(0),
 		outcome,
+		stderr: Vec::new(),
 		stdout: b"out\n".to_vec(),
 	}
 }

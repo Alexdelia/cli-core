@@ -89,14 +89,11 @@ fn command_is_the_program_argv() {
 }
 
 #[test]
-fn capturing_stderr_also_captures_stdout() {
-	let plain = Program::new("flutter", "/w").capture_stdout();
-	assert!(plain.captures_stdout());
-	assert!(!plain.captures_stderr());
-	let merged = Program::new("flutter", "/w").capture_stderr();
-	assert!(merged.captures_stdout());
-	assert!(merged.captures_stderr());
-	assert_eq!(merged.on_terminal(true).wiring(), Wiring::StderrPty);
+fn capturing_stderr_apart_leaves_stdout_capture_alone() {
+	let apart = Program::new("rustfmt", "/w").capture_stderr_apart();
+	assert!(!apart.captures_stdout());
+	assert!(apart.captures_stderr_apart());
+	assert!(!Program::new("rustfmt", "/w").captures_stderr_apart());
 }
 
 #[test]

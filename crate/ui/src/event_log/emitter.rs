@@ -8,6 +8,7 @@ use super::ask_record::{ask_confirm, ask_pick};
 #[cfg(any(test, feature = "test-util"))]
 use super::event_opener::EventOpener;
 use super::event_opener::create_event_file;
+use super::log_pointer::record_log_pointer;
 use super::recorder::Recorder;
 use super::run_close::{close, finish_running};
 use super::run_lock::RunLock;
@@ -19,6 +20,7 @@ use crate::console::{Mode, Stdio};
 use crate::event::{ChildLine, Event, Notice, Stream, TaskId, TaskOutcome, TerminalSize};
 use crate::fragment::Fragment;
 use crate::level::Level;
+use crate::resource::Label;
 #[cfg(any(test, feature = "test-util"))]
 use crate::run_dir::DEFAULT_RETENTION;
 
@@ -135,6 +137,15 @@ impl<'stdio> EventLog<'stdio> {
 	#[must_use]
 	pub const fn is_broken(&self) -> bool {
 		self.recorder.is_broken()
+	}
+
+	pub fn log_pointer(
+		&mut self,
+		at: Timestamp,
+		task: Option<TaskId>,
+		label: &Label,
+	) -> Result<(), LogError> {
+		record_log_pointer(&mut self.recorder, at, task, label)
 	}
 
 	pub fn on_resize(&mut self, listener: ResizeListener) {

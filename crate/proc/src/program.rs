@@ -10,6 +10,7 @@ mod interaction;
 mod interrupt_scope;
 mod recorded_invocation;
 mod screen;
+mod stderr_capture;
 mod target;
 #[cfg(test)]
 mod target_test;
