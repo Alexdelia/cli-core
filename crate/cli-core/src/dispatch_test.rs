@@ -6,10 +6,11 @@ use app::{Context, Exit, run, unaugmented};
 use config::SchemaView;
 use config::test_support::demo_schema::DemoSchema;
 use config::test_support::located_sandbox::located_sandbox;
+use doctor::Executable;
 use proc::test_support::scripted_child::ScriptedChild;
 use proc::test_support::scripted_runner::ScriptedRunner;
 use ui::test_support::captured_on::captured_on;
-use ui::{ChildExit, Terminal};
+use ui::{ChildExit, Terminal, label, prose};
 
 use crate::Mount;
 use crate::test_support::mounting_cli::{HELLO_EXIT, mounted_dispatch};
@@ -64,7 +65,10 @@ fn app_command_is_not_taken_by_the_core_dispatch() {
 #[test]
 fn mounted_config_show_runs_through_dispatch() {
 	let view = SchemaView::<DemoSchema>::new(());
-	let mount = Mount { config: &view };
+	let mount = Mount {
+		config: &view,
+		..Mount::DEFAULT
+	};
 	let (exit, out) = run_mounted(
 		&located_sandbox().unwrap(),
 		&ScriptedRunner::default(),
@@ -88,4 +92,40 @@ fn default_mount_shows_no_key() {
 	);
 	assert_eq!(exit, Exit::Ok);
 	assert_eq!(out, "");
+}
+
+#[test]
+fn mounted_doctor_lists_the_app_probes() {
+	let bash = Executable {
+		name: label!("bash"),
+		help: prose!("install bash"),
+	};
+	let tool = Executable {
+		name: label!("tool"),
+		help: prose!("install tool"),
+	};
+	let mount = Mount {
+		probe_list: &[&bash, &tool],
+		..Mount::DEFAULT
+	};
+	let (exit, out) = run_mounted(
+		&Sandbox::new().unwrap(),
+		&ScriptedRunner::default(),
+		&mount,
+		&["demo", "doctor"],
+	);
+	assert_eq!(exit, Exit::Unavailable);
+	assert_eq!(out, "KO bash 0ms\nKO tool 0ms\nKO 0|2/2 0ms\n");
+}
+
+#[test]
+fn default_mount_has_no_probe() {
+	let (exit, out) = run_mounted(
+		&Sandbox::new().unwrap(),
+		&ScriptedRunner::default(),
+		&Mount::DEFAULT,
+		&["demo", "doctor"],
+	);
+	assert_eq!(exit, Exit::Ok);
+	assert_eq!(out, "OK 0|0/0 0ms\n");
 }

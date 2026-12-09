@@ -10,6 +10,9 @@ pub enum Command {
 	#[cfg(feature = "config")]
 	#[command(subcommand, about = "user config file")]
 	Config(ConfigCommand),
+	#[cfg(feature = "doctor")]
+	#[command(about = "check the tools this app needs")]
+	Doctor,
 	#[cfg(feature = "exec")]
 	#[command(about = "run a program as one logged task")]
 	Exec(ExecTarget),

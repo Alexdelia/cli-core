@@ -17,15 +17,17 @@ pub fn dispatch(
 	let owned = command.clone();
 	#[cfg(not(feature = "exec"))]
 	let owned = *command;
-	#[cfg(not(feature = "exec"))]
+	#[cfg(not(any(feature = "exec", feature = "doctor")))]
 	let _: &[OsString] = argument_list;
-	#[cfg(not(feature = "config"))]
+	#[cfg(not(any(feature = "config", feature = "doctor")))]
 	let _: &Mount<'_> = mount;
 	match owned {
 		#[cfg(feature = "config")]
 		Command::Config(config_command) => {
 			config::config_command(config_command, mount.config, option, context)
 		}
+		#[cfg(feature = "doctor")]
+		Command::Doctor => doctor::doctor(mount.probe_list, argument_list, option, context),
 		#[cfg(feature = "exec")]
 		Command::Exec(target) => exec::exec(&target, argument_list, option, context),
 	}

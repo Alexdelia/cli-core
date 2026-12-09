@@ -59,3 +59,11 @@ fn app_mounts_config_as_a_nested_subcommand() {
 		MountingCommand::Core(Command::Config(ConfigCommand::Init))
 	));
 }
+
+#[test]
+fn app_mounts_doctor_as_a_subcommand() {
+	assert!(matches!(
+		parsed(&["demo", "doctor"]).into_command(),
+		MountingCommand::Core(Command::Doctor)
+	));
+}

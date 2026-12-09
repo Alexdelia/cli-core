@@ -179,6 +179,7 @@ dependencies = [
  "clap",
  "cli-core-app",
  "cli-core-config",
+ "cli-core-doctor",
  "cli-core-exec",
  "cli-core-log-filter",
  "cli-core-proc",
@@ -239,6 +240,17 @@ dependencies = [
  "tempfile",
  "tokio",
  "toml",
+]
+
+[[package]]
+name = "cli-core-doctor"
+version = "0.1.0"
+dependencies = [
+ "cli-core-app",
+ "cli-core-proc",
+ "cli-core-ui",
+ "insta",
+ "tempfile",
 ]
 
 [[package]]

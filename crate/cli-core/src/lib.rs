@@ -21,6 +21,8 @@ pub use theme::THEME;
 pub use app;
 #[cfg(feature = "config")]
 pub use config;
+#[cfg(feature = "doctor")]
+pub use doctor;
 #[cfg(feature = "exec")]
 pub use exec;
 pub use log_filter;

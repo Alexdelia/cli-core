@@ -3,6 +3,8 @@ mod app_identity;
 #[cfg(test)]
 mod config;
 #[cfg(test)]
+mod doctor;
+#[cfg(test)]
 mod event_check;
 #[cfg(test)]
 mod exec;

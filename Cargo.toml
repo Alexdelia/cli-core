@@ -19,6 +19,7 @@ clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
 config = { package = "cli-core-config", path = "crate/config", version = "0.1.0" }
 console = { version = "0.16", default-features = false, features = ["std"] }
 dialoguer = { version = "0.12", default-features = false, features = ["fuzzy-select"] }
+doctor = { package = "cli-core-doctor", path = "crate/doctor", version = "0.1.0" }
 exec = { package = "cli-core-exec", path = "crate/exec", version = "0.1.0" }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 fuzzy-matcher = { version = "0.3", default-features = false }

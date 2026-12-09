@@ -1,0 +1,24 @@
+[package]
+name = "cli-core-doctor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "doctor"
+
+[dependencies]
+app.workspace = true
+proc.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+app = { workspace = true, features = ["test-util"] }
+insta.workspace = true
+proc = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
