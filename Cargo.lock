@@ -197,6 +197,7 @@ dependencies = [
  "cli-core-exec",
  "cli-core-log-filter",
  "cli-core-proc",
+ "cli-core-replay",
  "cli-core-signal",
  "cli-core-ui",
 ]
@@ -348,6 +349,16 @@ dependencies = [
  "tokio-util",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "cli-core-replay"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "cli-core-app",
+ "cli-core-ui",
+ "tempfile",
 ]
 
 [[package]]

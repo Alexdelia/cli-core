@@ -1,0 +1,22 @@
+[package]
+name = "cli-core-replay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "replay"
+
+[dependencies]
+app.workspace = true
+clap.workspace = true
+ui.workspace = true
+
+[dev-dependencies]
+app = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+ui = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true
