@@ -37,12 +37,25 @@
       craneLib = (crane.mkLib pkgs).overrideToolchain (_: toolchain);
       isSnapshot = path: _type: builtins.match ".*/crate/.*\\.snap" path != null;
       isBashSnippet = path: _type: builtins.match ".*/crate/.*\\.bash" path != null;
+      testProgramList = [
+        pkgs.bash
+        pkgs.bash-completion
+        pkgs.complete-alias
+        pkgs.coreutils
+        pkgs.gawk
+        pkgs.gnugrep
+        pkgs.procps
+        pkgs.util-linux
+      ];
+      testProgramEnv = {
+        DEMO_BASH_COMPLETION = "${pkgs.bash-completion}/share/bash-completion/bash_completion";
+        DEMO_COMPLETE_ALIAS = "${pkgs.complete-alias}/bin/complete_alias";
+      };
       rustCheck = import ./dx/rust/check.nix {
         inherit pkgs craneLib;
-        buildArgument.nativeBuildInputs = [
-          pkgs.procps
-          pkgs.util-linux
-        ];
+        buildArgument = testProgramEnv // {
+          nativeBuildInputs = testProgramList;
+        };
         src = pkgs.lib.cleanSourceWith {
           src = ./.;
           filter =
@@ -64,13 +77,13 @@
       };
       devShell = import ./dx/nix/shell.nix {
         inherit pkgs hook;
+        env = testProgramEnv;
         packageList = [
           toolchain
           pkgs.cargo-llvm-cov
           pkgs.cargo-outdated
-          pkgs.procps
-          pkgs.util-linux
         ]
+        ++ testProgramList
         ++ import ./dx/rust/wrapper { inherit pkgs; };
       };
     in

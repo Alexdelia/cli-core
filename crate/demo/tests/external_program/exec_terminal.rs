@@ -6,9 +6,8 @@ use proc::test_support::live_terminal::LiveTerminal;
 use crate::event_check::{PARTIAL, is_partial, overrides_pager};
 use crate::exit_code::PASSED_EXIT;
 use crate::scratch::{Scratch, text};
-use crate::terminal_fixture::{TERMINAL_SIZE, holds};
+use crate::terminal_fixture::{ESC, TERMINAL_SIZE, holds};
 
-const ESC: u8 = 0x1b;
 const RED: &[u8] = b"\x1b[31mred\x1b[0m";
 const PROBE_EXIT: i32 = 3;
 const TERMINAL_WORD: &str = "terminal";

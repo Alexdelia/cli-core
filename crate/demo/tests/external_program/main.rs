@@ -1,5 +1,11 @@
 #[cfg(test)]
+mod alias_completion;
+#[cfg(test)]
 mod app_identity;
+#[cfg(test)]
+mod bash_session;
+#[cfg(test)]
+mod completion;
 #[cfg(test)]
 mod config;
 #[cfg(test)]
@@ -18,6 +24,12 @@ mod exit_code;
 mod hello;
 #[cfg(test)]
 mod help;
+#[cfg(test)]
+mod pick;
+#[cfg(test)]
+mod report_follow;
+#[cfg(test)]
+mod run_completion;
 #[cfg(test)]
 mod run_dir;
 #[cfg(test)]
