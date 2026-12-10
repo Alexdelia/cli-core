@@ -3,18 +3,14 @@ use std::path::PathBuf;
 
 use app::Exit;
 use ui::Terminal;
-use ui::run_dir::{ResolveError, RunScopeName, ScopeFilter};
+use ui::run_dir::{ResolveError, ScopeFilter};
 use ui::test_support::captured::failing;
 use ui::test_support::captured_on::captured_on;
 use ui::test_support::preset_mode::PLAIN;
 
 use crate::LookupError;
+use crate::test_support::scope_name::WORKTREE;
 use crate::test_support::scoped_app::WORKSPACE;
-
-const WORKTREE: RunScopeName = RunScopeName {
-	any_flag: "--any-worktree",
-	noun: "worktree",
-};
 
 fn failed(error: &LookupError) -> (Exit, String) {
 	let mut captured = captured_on(Terminal::default());

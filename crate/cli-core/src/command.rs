@@ -6,7 +6,7 @@ use config::ConfigCommand;
 #[cfg(feature = "exec")]
 use exec::ExecTarget;
 #[cfg(feature = "replay")]
-use replay::RunSelector;
+use replay::{REPLAY_ABOUT, REPORT_ABOUT, RunSelector};
 
 #[derive(Clone, Debug, Subcommand)]
 #[cfg_attr(
@@ -24,10 +24,10 @@ pub enum Command {
 	#[command(about = "run a program as one logged task")]
 	Exec(ExecTarget),
 	#[cfg(feature = "replay")]
-	#[command(about = "show a past run again")]
+	#[command(about = REPLAY_ABOUT)]
 	Replay(RunSelector),
 	#[cfg(feature = "replay")]
-	#[command(about = "show the final state of a run, waiting for one still in progress")]
+	#[command(about = REPORT_ABOUT)]
 	Report(RunSelector),
 	#[cfg(feature = "shell")]
 	#[command(subcommand, about = "shell integration")]

@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use replay::RunSelector;
+use replay::{REPLAY_ABOUT, REPORT_ABOUT, RunSelector};
 
 #[derive(Debug, Parser)]
 pub(crate) struct RunViewCli {
@@ -15,9 +15,9 @@ impl RunViewCli {
 
 #[derive(Debug, Subcommand)]
 pub(crate) enum RunViewCommand {
-	#[command(about = "show a run as it was printed")]
+	#[command(about = REPLAY_ABOUT)]
 	Replay(RunSelector),
-	#[command(about = "show the final state of a run")]
+	#[command(about = REPORT_ABOUT)]
 	Report(RunSelector),
 }
 

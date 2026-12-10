@@ -51,19 +51,40 @@
         DEMO_BASH_COMPLETION = "${pkgs.bash-completion}/share/bash-completion/bash_completion";
         DEMO_COMPLETE_ALIAS = "${pkgs.complete-alias}/bin/complete_alias";
       };
+      checkArgument = testProgramEnv // {
+        nativeBuildInputs = testProgramList;
+      };
+      checkSource = pkgs.lib.cleanSourceWith {
+        src = ./.;
+        filter =
+          path: type:
+          (craneLib.filterCargoSources path type) || (isSnapshot path type) || (isBashSnippet path type);
+        name = "source";
+      };
       rustCheck = import ./dx/rust/check.nix {
         inherit pkgs craneLib;
-        buildArgument = testProgramEnv // {
-          nativeBuildInputs = testProgramList;
-        };
-        src = pkgs.lib.cleanSourceWith {
-          src = ./.;
-          filter =
-            path: type:
-            (craneLib.filterCargoSources path type) || (isSnapshot path type) || (isBashSnippet path type);
-          name = "source";
-        };
+        buildArgument = checkArgument;
+        src = checkSource;
       };
+      facadeBuild = {
+        src = checkSource;
+        strictDeps = true;
+        CARGO_PROFILE = "dev";
+      }
+      // checkArgument;
+      facadeFeatureCheck = craneLib.mkCargoDerivation (
+        facadeBuild
+        // {
+          cargoArtifacts = craneLib.buildDepsOnly facadeBuild;
+          pnameSuffix = "-facade-feature";
+          doInstallCargoArtifacts = false;
+          buildPhaseCargoCommand = ''
+            for feature in exec config doctor shell replay; do
+              cargo clippy --locked -p cli-core --lib --no-default-features --features "$feature" -- --deny warnings
+            done
+          '';
+        }
+      );
       format = treefmt-nix.lib.evalModule pkgs {
         imports = [ ./dx/format/treefmt.nix ];
         programs.rustfmt.package = toolchain;
@@ -101,6 +122,7 @@
           deny
           workspace-lint
           ;
+        facade-feature = facadeFeatureCheck;
         treefmt = formatCheck ./.;
       };
     };

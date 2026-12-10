@@ -4,7 +4,7 @@ use std::path::Path;
 use app::{Environment, Exit, RunSettingSource};
 use signal::{SignalWatch, interruptible_pick};
 use ui::resource::pick as pick_row;
-use ui::run_dir::{ResolveError, RunFilter, RunSummary, log_root, run_list};
+use ui::run_dir::{ResolveError, RunFilter, RunSummary, run_list};
 use ui::{Mode, Stdio};
 
 use crate::no_run_is_empty::no_run_is_empty;
@@ -19,7 +19,7 @@ pub(crate) fn picked_run(
 	any_scope: bool,
 	watch: &SignalWatch<'_>,
 ) -> Result<Option<ResolvedRun>, Exit> {
-	let log_root = log_root(env.app.name, env.tmpdir.as_deref(), env.uid);
+	let log_root = env.log_root();
 	let search = scope_search(stdio, mode, env, run_setting, any_scope)?;
 	let summary_list = offered(&log_root, &search).map_err(|error| error.fail(stdio, mode))?;
 	let item_list: Vec<_> = summary_list.iter().map(pick_row::run).collect();
@@ -29,7 +29,6 @@ pub(crate) fn picked_run(
 		.and_then(|index| summary_list.into_iter().nth(index))
 		.map(|summary| ResolvedRun {
 			dir: log_root.join(summary.name),
-			log_root,
 		}))
 }
 

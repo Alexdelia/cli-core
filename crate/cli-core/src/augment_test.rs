@@ -3,17 +3,12 @@ use app::{AppId, command, unaugmented};
 use clap::FromArgMatches as _;
 use clap::error::ErrorKind;
 use clap_complete::engine::ArgValueCandidates;
+use replay::test_support::scope_name::WORKTREE;
 use replay::{RUN_ARG_ID, RunSelector};
-use ui::run_dir::RunScopeName;
 
 use crate::augment;
 use crate::test_support::mounting_cli::MountingCli;
 use crate::test_support::run_view_cli::{ForeignReportCli, RunViewCli, RunViewCommand};
-
-const WORKTREE: RunScopeName = RunScopeName {
-	any_flag: "--any-worktree",
-	noun: "worktree",
-};
 
 const SCOPED_DEMO: AppId = AppId {
 	scope: Some(WORKTREE),

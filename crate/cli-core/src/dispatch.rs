@@ -36,7 +36,7 @@ pub fn dispatch(
 			config::config_command(config_command, mount.config, option, context)
 		}
 		#[cfg(feature = "doctor")]
-		Command::Doctor => doctor::doctor(mount.probe_list, argument_list, option, context),
+		Command::Doctor => doctor::doctor_command(mount.probe_list, argument_list, option, context),
 		#[cfg(feature = "exec")]
 		Command::Exec(target) => exec::exec(&target, argument_list, option, context),
 		#[cfg(feature = "replay")]

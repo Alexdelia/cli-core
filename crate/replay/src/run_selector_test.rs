@@ -81,3 +81,13 @@ fn exported_arg_ids_name_the_selector_args() {
 	);
 	assert!(id_list.contains(&RUN_ARG_ID.to_owned()), "{id_list:?}");
 }
+
+#[test]
+fn help_lists_scope_then_list_then_debug_then_limit() {
+	let help = selector_command().render_help().to_string();
+	let position_list: Vec<usize> = ["--any-scope", "--list", "--debug", "--limit"]
+		.iter()
+		.map(|flag| help.find(flag).unwrap())
+		.collect();
+	assert!(position_list.is_sorted(), "{help}");
+}

@@ -15,7 +15,7 @@ mod status;
 #[cfg(test)]
 mod test_support;
 
-pub use doctor_command::doctor;
+pub use doctor_command::doctor_command;
 pub use executable::Executable;
 pub use on_path::{executable_on_path_list, found_on_path, is_on_path};
 pub use probe::Probe;

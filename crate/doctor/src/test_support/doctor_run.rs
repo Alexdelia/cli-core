@@ -6,7 +6,7 @@ use proc::{Replay, Runner};
 use ui::test_support::shared_buffer::SharedBuffer;
 use ui::{OutputOption, Stdio, Terminal};
 
-use crate::{Probe, doctor};
+use crate::{Probe, doctor_command};
 
 const MARKUP: OutputOption = OutputOption {
 	color: None,
@@ -42,5 +42,5 @@ pub(crate) fn doctored_on(
 		..sandbox.context(stdio)
 	};
 	let argument_list = [OsString::from("demo"), OsString::from("doctor")];
-	doctor(probe_list, &argument_list, option, context)
+	doctor_command(probe_list, &argument_list, option, context)
 }

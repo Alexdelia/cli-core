@@ -82,3 +82,26 @@ fn unwritable_warning_is_io_error() {
 	let search = scope_search(&mut stdio, PLAIN, &sandbox.env, &sandbox.run_setting, false);
 	assert_eq!(search.err(), Some(Exit::IoError));
 }
+
+#[test]
+fn scoped_app_keeps_its_scope_beside_a_warning() {
+	let warned_inside = RunSetting {
+		scope: inside(FIRST).scope,
+		..broken()
+	};
+	let sandbox = scoped(Sandbox::new().unwrap(), warned_inside);
+	let (search, err) = searched(&sandbox, false);
+	assert_eq!(
+		search.unwrap().filter(),
+		ScopeFilter::Inside(FIRST.to_owned())
+	);
+	assert_eq!(err, "warning: broken config\n");
+}
+
+#[test]
+fn scoped_app_outside_any_scope_searches_outside() {
+	let sandbox = scoped(Sandbox::new().unwrap(), RunSetting::DEFAULT);
+	let (search, err) = searched(&sandbox, false);
+	assert_eq!(search.unwrap().filter(), ScopeFilter::Outside);
+	assert_eq!(err, "");
+}

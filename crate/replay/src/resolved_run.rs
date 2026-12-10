@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use app::{Environment, Exit, RunSettingSource};
-use ui::run_dir::{RunFilter, log_root, resolve, select};
+use ui::run_dir::{RunFilter, resolve, select};
 use ui::{Label, Mode, Stdio};
 
 use crate::scope_search::{ScopeSearch, scope_search};
@@ -10,7 +10,6 @@ use crate::{LookupError, RunChoice};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolvedRun {
 	pub dir: PathBuf,
-	pub log_root: PathBuf,
 }
 
 pub fn resolved_run(
@@ -21,7 +20,7 @@ pub fn resolved_run(
 	choice: &RunChoice,
 	any_scope: bool,
 ) -> Result<ResolvedRun, Exit> {
-	let log_root = log_root(env.app.name, env.tmpdir.as_deref(), env.uid);
+	let log_root = env.log_root();
 	let located = match choice.clone() {
 		RunChoice::Run(name) => named(&log_root, &name, env, any_scope),
 		RunChoice::Process(process) => {
@@ -30,7 +29,7 @@ pub fn resolved_run(
 		}
 	};
 	located
-		.map(|dir| ResolvedRun { dir, log_root })
+		.map(|dir| ResolvedRun { dir })
 		.map_err(|error| error.fail(stdio, mode))
 }
 

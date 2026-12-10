@@ -6,7 +6,7 @@ use ui::{OutputOption, label};
 use crate::{Probe, render};
 
 #[must_use]
-pub fn doctor(
+pub fn doctor_command(
 	probe_list: &[&dyn Probe],
 	argument_list: &[OsString],
 	option: OutputOption,

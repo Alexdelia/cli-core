@@ -1,8 +1,6 @@
-use app::{Environment, Exit, RunSettingSource};
+use app::{Environment, Exit, RunSetting, RunSettingSource};
 use ui::run_dir::{RunScopeName, ScopeFilter};
 use ui::{Mode, Stdio, report_warning};
-
-use crate::scope_filter;
 
 const UNSCOPED: RunScopeName = RunScopeName {
 	any_flag: "",
@@ -46,6 +44,14 @@ pub(crate) fn scope_search(
 	let filter = env
 		.app
 		.scope
-		.map_or(ScopeFilter::Any, |_| scope_filter(&setting, any_scope));
+		.map_or(ScopeFilter::Any, |_| scope_filter(&setting));
 	Ok(ScopeSearch { filter, name })
+}
+
+fn scope_filter(setting: &RunSetting) -> ScopeFilter {
+	match (setting.scope.as_ref(), setting.warning.as_ref()) {
+		(Some(scope), _) => ScopeFilter::Inside(scope.path.clone()),
+		(None, Some(_)) => ScopeFilter::Any,
+		(None, None) => ScopeFilter::Outside,
+	}
 }

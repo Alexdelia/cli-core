@@ -1,5 +1,5 @@
 use app::{Context, Exit};
-use ui::run_dir::{RunFilter, log_root, run_list};
+use ui::run_dir::{RunFilter, run_list};
 use ui::{Label, OutputOption, mode, render_run_list};
 
 use crate::no_run_is_empty::no_run_is_empty;
@@ -20,7 +20,7 @@ pub fn list_run(selector: &RunSelector, option: OutputOption, context: Context<'
 		Ok(search) => search,
 		Err(exit) => return exit,
 	};
-	let root = log_root(env.app.name, env.tmpdir.as_deref(), env.uid);
+	let root = env.log_root();
 	let filter = RunFilter {
 		process,
 		scope: search.filter(),

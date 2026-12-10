@@ -5,8 +5,6 @@ use std::path::Path;
 use app::AppId;
 use clap_complete::env::{Bash, EnvCompleter as _};
 
-use crate::function_name::function_stem;
-
 const COLON_WORD_COMPLETION: &str = include_str!("colon_word_completion.bash");
 const REGISTER_ALIAS_COMPLETION: &str = include_str!("register_alias_completion.bash");
 const COMPLETE_VARIABLE: &str = "COMPLETE";
@@ -45,4 +43,8 @@ fn write_source(complete_alias: &Path, out: &mut dyn Write) -> io::Result<()> {
 	}
 	line.extend_from_slice(b"'\n");
 	out.write_all(&line)
+}
+
+fn function_stem(app: AppId) -> String {
+	app.name.replace('-', "_")
 }

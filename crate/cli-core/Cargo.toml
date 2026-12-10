@@ -36,6 +36,7 @@ app = { workspace = true, features = ["test-util"] }
 clap_complete.workspace = true
 config = { workspace = true, features = ["test-util"] }
 proc = { workspace = true, features = ["test-util"] }
+replay = { workspace = true, features = ["test-util"] }
 ui = { workspace = true, features = ["test-util"] }
 
 [lints]

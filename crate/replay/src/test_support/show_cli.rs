@@ -5,7 +5,7 @@ use clap::{Parser, Subcommand};
 use exec::{ExecTarget, exec};
 use ui::OutputOption;
 
-use crate::{RunSelector, View, show_run};
+use crate::{REPLAY_ABOUT, REPORT_ABOUT, RunSelector, View, show_run};
 
 #[derive(Debug, Parser)]
 pub(crate) struct ShowCli {
@@ -17,9 +17,9 @@ pub(crate) struct ShowCli {
 enum ShowCommand {
 	#[command(about = "run a program as one logged task")]
 	Exec(ExecTarget),
-	#[command(about = "show a past run again")]
+	#[command(about = REPLAY_ABOUT)]
 	Replay(RunSelector),
-	#[command(about = "show the final state of a run, waiting for one still in progress")]
+	#[command(about = REPORT_ABOUT)]
 	Report(RunSelector),
 }
 

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use app::{AppId, Environment};
 use clap_complete::engine::{ArgValueCandidates, CompletionCandidate};
-use ui::run_dir::{log_root, run_id_list, run_name_list};
+use ui::run_dir::{run_id_list, run_name_list};
 
 pub(crate) type EnvironmentSource = Box<dyn Fn(AppId) -> Environment + Send + Sync>;
 type CandidateList = fn(&Path) -> Vec<CompletionCandidate>;
@@ -33,10 +33,7 @@ fn candidate_under(
 	source: EnvironmentSource,
 	list: CandidateList,
 ) -> ArgValueCandidates {
-	ArgValueCandidates::new(move || {
-		let env = source(app);
-		list(&log_root(app.name, env.tmpdir.as_deref(), env.uid))
-	})
+	ArgValueCandidates::new(move || list(&source(app).log_root()))
 }
 
 pub(crate) fn run_name_candidate_list(root: &Path) -> Vec<CompletionCandidate> {

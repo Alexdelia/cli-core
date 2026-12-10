@@ -180,11 +180,10 @@ fn run_name_does_not_read_the_run_setting() {
 }
 
 #[test]
-fn resolved_run_carries_the_log_root() {
+fn resolved_run_carries_the_run_dir() {
 	let sandbox = recorded_triple(Sandbox::new().unwrap());
 	let resolved = resolved_in(&sandbox, &run(IN_SECOND), false).0.unwrap();
 	assert_eq!(resolved.dir, sandbox.log_root().join(IN_SECOND));
-	assert_eq!(resolved.log_root, sandbox.log_root());
 }
 
 #[test]
