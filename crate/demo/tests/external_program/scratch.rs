@@ -23,10 +23,19 @@ impl Scratch {
 	}
 
 	pub(crate) fn bash(&self, scenario: &str) -> Command {
+		self.bash_with(scenario, env!("CARGO_BIN_EXE_demo"))
+	}
+
+	pub(crate) fn bash_with(&self, scenario: &str, first_argument: &str) -> Command {
 		let mut command = sandboxed_command(Command::new("bash"), self.path());
-		let _configured = command
-			.args(["--norc", "--noprofile", "-c", scenario, "bash"])
-			.arg(env!("CARGO_BIN_EXE_demo"));
+		let _configured = command.args([
+			"--norc",
+			"--noprofile",
+			"-c",
+			scenario,
+			"bash",
+			first_argument,
+		]);
 		command
 	}
 

@@ -1,0 +1,17 @@
+---
+source: crate/doctor/src/render_test.rs
+expression: text
+---
+{outcome}OK{/} {label}git{/} {duration}0ms{/}
+{outcome}SKIP{/} {label}daemon{/} {duration}0ms{/}
+{keyword}warning{/}: {env}DAEMON_HOST=tcp://h:2375{/} is not a unix socket, not probed
+{outcome}OK{/} {label}maintenance{/} {duration}0ms{/}
+{keyword}warning{/}: {count}3{/} maintenance todo
+{keyword}help{/}: run {hinted_command}demo maintenance{/}
+{outcome}KO{/} {label}flutter{/} {duration}0ms{/}
+{keyword}error{/}: not on PATH
+{keyword}help{/}: install it as the app documents
+{outcome}KO{/} {command}daemon info{/} {duration}0ms{/}
+{keyword}error{/}: cannot connect to {path.file}/var/run/daemon.sock{/}
+{keyword}help{/}: start the daemon and add your user to its group
+{outcome}KO{/} {tally}2{/}{separator}|{/}{tally}2{/}{separator}/{/}{tally}5{/} {duration}0ms{/}

@@ -8,7 +8,6 @@ use proc::{
 	TerminalInput, session,
 };
 use tokio::runtime::Runtime;
-use ui::run_dir::log_root;
 use ui::{
 	EventLog, Label, LogError, Mode, Notice, OutputOption, Prose, RunHeaderInput, RunScope, Stdio,
 	TaskOutcome, Terminal, mode, prose, resource,
@@ -68,7 +67,7 @@ where
 	let stdio = context.stdio;
 	let mode = mode(&option, stdio.terminal(), &env.ui, context.theme);
 	let terminal = *stdio.terminal();
-	let root = log_root(env.app.name, env.tmpdir.as_deref(), env.uid);
+	let root = env.log_root();
 	let RunSetting {
 		retention,
 		scope,

@@ -190,3 +190,14 @@ fn process_environment_reads_the_path_and_the_user() {
 	assert_eq!(env.path, var_os("PATH").unwrap_or_default());
 	assert_eq!(env.uid, getuid().as_raw());
 }
+
+#[test]
+fn log_root_sits_under_tmpdir_per_app_and_user() {
+	let env = environment(&[("TMPDIR", "/run/user/1000")]);
+	assert_eq!(env.log_root(), Path::new("/run/user/1000/demo-1000/log"));
+}
+
+#[test]
+fn log_root_without_tmpdir_falls_back_to_tmp() {
+	assert_eq!(environment(&[]).log_root(), Path::new("/tmp/demo-1000/log"));
+}

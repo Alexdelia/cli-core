@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use log_filter::LogFilter;
 use rustix::process::getuid;
+use ui::run_dir::log_root;
 use ui::{ColorEnv, UiEnv};
 
 use crate::AppId;
@@ -67,5 +68,10 @@ impl Environment {
 	#[must_use]
 	pub fn from_process(app: AppId) -> Self {
 		Self::from_lookup(app, &|name| var_os(name), getuid().as_raw(), current_dir())
+	}
+
+	#[must_use]
+	pub fn log_root(&self) -> PathBuf {
+		log_root(self.app.name, self.tmpdir.as_deref(), self.uid)
 	}
 }

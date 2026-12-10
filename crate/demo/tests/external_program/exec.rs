@@ -161,3 +161,18 @@ fn exec_passes_every_argument_after_the_double_dash_to_the_child() {
 	assert!(!stdout.contains('\x1b'), "{stdout}");
 	assert_eq!(text(&output.stderr), "");
 }
+
+#[test]
+fn child_of_a_run_does_not_inherit_its_lock() {
+	let scratch = Scratch::new();
+	let _assert = scratch
+		.exec()
+		.args(["--label", "fd", "--", "bash", "-c"])
+		.arg("for fd in /proc/$$/fd/*; do readlink \"$fd\"; done; true")
+		.assert()
+		.success();
+	let target_list = fs::read_to_string(scratch.latest_task_log("fd")).unwrap();
+	assert!(target_list.contains("/dev/null"), "{target_list}");
+	assert!(!target_list.contains("run.lock"), "{target_list}");
+	assert!(!target_list.contains("events.jsonl"), "{target_list}");
+}

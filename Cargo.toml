@@ -14,11 +14,14 @@ app = { package = "cli-core-app", path = "crate/app", version = "0.1.0" }
 assert_cmd = "2"
 base64 = "0.23"
 clap = { version = "4", features = ["derive", "wrap_help"] }
+clap_complete = { version = "4", features = ["unstable-dynamic"] }
 cli_core = { package = "cli-core", path = "crate/cli-core", version = "0.1.0" }
 clock = { package = "cli-core-clock", path = "crate/clock", version = "0.1.0" }
+completion = { package = "cli-core-completion", path = "crate/completion", version = "0.1.0" }
 config = { package = "cli-core-config", path = "crate/config", version = "0.1.0" }
 console = { version = "0.16", default-features = false, features = ["std"] }
 dialoguer = { version = "0.12", default-features = false, features = ["fuzzy-select"] }
+doctor = { package = "cli-core-doctor", path = "crate/doctor", version = "0.1.0" }
 exec = { package = "cli-core-exec", path = "crate/exec", version = "0.1.0" }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 fuzzy-matcher = { version = "0.3", default-features = false }
@@ -29,6 +32,7 @@ log_filter = { package = "cli-core-log-filter", path = "crate/log-filter", versi
 nix = { version = "0.32", default-features = false, features = ["signal"] }
 proc = { package = "cli-core-proc", path = "crate/proc", version = "0.1.0" }
 proptest = { version = "1", default-features = false, features = ["std"] }
+replay = { package = "cli-core-replay", path = "crate/replay", version = "0.1.0" }
 rustix = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

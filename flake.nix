@@ -36,18 +36,55 @@
       toolchain = rustBin.fromRustupToolchainFile ./dx/rust/rust-toolchain.toml;
       craneLib = (crane.mkLib pkgs).overrideToolchain (_: toolchain);
       isSnapshot = path: _type: builtins.match ".*/crate/.*\\.snap" path != null;
+      isBashSnippet = path: _type: builtins.match ".*/crate/.*\\.bash" path != null;
+      testProgramList = [
+        pkgs.bash
+        pkgs.bash-completion
+        pkgs.complete-alias
+        pkgs.coreutils
+        pkgs.gawk
+        pkgs.gnugrep
+        pkgs.procps
+        pkgs.util-linux
+      ];
+      testProgramEnv = {
+        DEMO_BASH_COMPLETION = "${pkgs.bash-completion}/share/bash-completion/bash_completion";
+        DEMO_COMPLETE_ALIAS = "${pkgs.complete-alias}/bin/complete_alias";
+      };
+      checkArgument = testProgramEnv // {
+        nativeBuildInputs = testProgramList;
+      };
+      checkSource = pkgs.lib.cleanSourceWith {
+        src = ./.;
+        filter =
+          path: type:
+          (craneLib.filterCargoSources path type) || (isSnapshot path type) || (isBashSnippet path type);
+        name = "source";
+      };
       rustCheck = import ./dx/rust/check.nix {
         inherit pkgs craneLib;
-        buildArgument.nativeBuildInputs = [
-          pkgs.procps
-          pkgs.util-linux
-        ];
-        src = pkgs.lib.cleanSourceWith {
-          src = ./.;
-          filter = path: type: (craneLib.filterCargoSources path type) || (isSnapshot path type);
-          name = "source";
-        };
+        buildArgument = checkArgument;
+        src = checkSource;
       };
+      facadeBuild = {
+        src = checkSource;
+        strictDeps = true;
+        CARGO_PROFILE = "dev";
+      }
+      // checkArgument;
+      facadeFeatureCheck = craneLib.mkCargoDerivation (
+        facadeBuild
+        // {
+          cargoArtifacts = craneLib.buildDepsOnly facadeBuild;
+          pnameSuffix = "-facade-feature";
+          doInstallCargoArtifacts = false;
+          buildPhaseCargoCommand = ''
+            for feature in exec config doctor shell replay; do
+              cargo clippy --locked -p cli-core --lib --no-default-features --features "$feature" -- --deny warnings
+            done
+          '';
+        }
+      );
       format = treefmt-nix.lib.evalModule pkgs {
         imports = [ ./dx/format/treefmt.nix ];
         programs.rustfmt.package = toolchain;
@@ -61,13 +98,13 @@
       };
       devShell = import ./dx/nix/shell.nix {
         inherit pkgs hook;
+        env = testProgramEnv;
         packageList = [
           toolchain
           pkgs.cargo-llvm-cov
           pkgs.cargo-outdated
-          pkgs.procps
-          pkgs.util-linux
         ]
+        ++ testProgramList
         ++ import ./dx/rust/wrapper { inherit pkgs; };
       };
     in
@@ -85,6 +122,7 @@
           deny
           workspace-lint
           ;
+        facade-feature = facadeFeatureCheck;
         treefmt = formatCheck ./.;
       };
     };
