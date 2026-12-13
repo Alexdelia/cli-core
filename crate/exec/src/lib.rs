@@ -22,7 +22,7 @@ mod refusal_test;
 #[cfg(test)]
 mod test_support;
 
-pub use bare_run::{BareEnd, bare_run};
+pub use bare_run::{BareEnd, bare_end, bare_run};
 pub use bare_stdout::bare_stdout;
 pub use command::exec;
 pub use exec_target::ExecTarget;

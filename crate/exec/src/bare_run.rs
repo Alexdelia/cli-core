@@ -31,7 +31,7 @@ pub fn bare_run<'run>(
 	})
 }
 
-fn bare_end<'run>(mut child: Box<dyn Child + 'run>) -> LocalFuture<'run, BareEnd> {
+pub fn bare_end<'run>(mut child: Box<dyn Child + 'run>) -> LocalFuture<'run, BareEnd> {
 	Box::pin(async move {
 		let mut stdout = Vec::new();
 		let mut stderr_tail = VecDeque::new();
