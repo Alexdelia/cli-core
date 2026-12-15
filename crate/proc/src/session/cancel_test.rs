@@ -134,6 +134,7 @@ fn cancelled_child_exiting_zero_is_failed() {
 				exit: Some(ChildExit::Code(0)),
 			},
 			Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
 				total: 1,
@@ -379,6 +380,7 @@ fn cancelled_run_ends_with_summary() {
 		[
 			killed(1000, Signal::Interrupt),
 			Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
 				total: 1,

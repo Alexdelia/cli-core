@@ -85,6 +85,7 @@ fn ordered_event_list() -> Vec<Event> {
 			exit: Some(ChildExit::Code(0)),
 		},
 		Event::Summary {
+			failed: None,
 			outcome: TaskOutcome::Passed,
 			passed: 1,
 			total: 1,
@@ -331,6 +332,7 @@ fn console_failure_keeps_disk_and_cancels() {
 				exit: Some(ChildExit::Code(0)),
 			},
 			Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Passed,
 				passed: 2,
 				total: 2,
@@ -436,6 +438,7 @@ fn dropped_log_thread_writes_summary_and_cancels() {
 				exit: None,
 			},
 			Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
 				total: 1,

@@ -14,6 +14,14 @@ pub const THEME: Theme = theme![
 		Meaning::Passed,
 		Mark::new("\u{f058}", "OK")
 	),
+	#[cfg(feature = "report")]
+	(
+		outcome::CACHE,
+		Hue::True(0, 160, 120),
+		Weight::Bold,
+		Meaning::Cached,
+		Mark::new("\u{f1c0}", "CACHE")
+	),
 	(
 		outcome::KO,
 		Hue::Red,

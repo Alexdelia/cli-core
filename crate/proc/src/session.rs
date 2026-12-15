@@ -37,6 +37,10 @@ mod refusal;
 mod release_phase;
 #[cfg(test)]
 mod release_test;
+#[cfg(feature = "report")]
+mod report_row_handle;
+#[cfg(test)]
+mod report_row_test;
 mod run_hook;
 mod run_task;
 #[cfg(test)]
@@ -47,6 +51,7 @@ mod scope;
 mod scope_test;
 #[cfg(test)]
 mod secret_env_test;
+mod session_debug;
 mod session_end;
 mod session_error;
 mod session_handle;
@@ -65,10 +70,14 @@ mod window_change;
 mod window_change_test;
 
 pub use finished::{End, Finished};
+#[cfg(feature = "report")]
+pub use report_row_handle::ReportRowHandle;
 pub use run_hook::RunHook;
 #[cfg(test)]
 pub(crate) use scope::bounded_session;
 pub use scope::session;
+#[cfg(feature = "report")]
+pub use scope::session_report;
 pub use session_end::SessionEnd;
 pub use session_error::SessionError;
 pub use session_handle::Session;

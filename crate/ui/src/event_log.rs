@@ -43,15 +43,23 @@ mod recorder;
 mod render_error;
 #[cfg(test)]
 mod render_error_test;
+#[cfg(test)]
+mod render_report_with_test;
 mod render_run;
 #[cfg(test)]
 mod render_run_test;
+#[cfg(test)]
+mod report_emitter_test;
+#[cfg(test)]
+mod report_projection_test;
 mod resize_listener;
 mod run_close;
 mod run_lock;
 mod run_opening;
 mod run_render;
 mod run_tally;
+#[cfg(test)]
+mod run_tally_report_test;
 mod schema_check;
 mod sink_writer;
 mod size_watch;
@@ -64,6 +72,8 @@ pub use event_file_error::EventFileError;
 pub use event_tail::EventTail;
 pub use follow_ready::{follow_quietly_until_ready, follow_until_ready};
 pub use follow_ready_list::follow_list_until_ready;
+#[cfg(feature = "report")]
+pub use follow_run::follow_report_with;
 pub use follow_run::{follow_replay, follow_report};
 pub use follow_task::follow_task;
 pub use header_input::RunHeaderInput;
@@ -71,6 +81,8 @@ pub use log_error::LogError;
 pub use record_append::record_appended;
 pub use recorded_size::recorded_size;
 pub use render_error::RenderError;
+#[cfg(feature = "report")]
+pub use render_run::render_report_with;
 pub use render_run::{render_report, render_run};
 pub use resize_listener::ResizeListener;
 pub use task_input::{TaskEnd, TaskStart};

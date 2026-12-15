@@ -15,6 +15,7 @@ own = [
 ]
 
 [features]
+report = ["ui/report"]
 test-util = []
 
 [lib]

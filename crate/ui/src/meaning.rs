@@ -8,6 +8,8 @@ pub enum Meaning {
 	AgeMinute,
 	AgeSecond,
 	Brand(&'static str),
+	#[cfg(feature = "report")]
+	Cached,
 	Caret,
 	Command,
 	DurationMillisecond,
@@ -36,6 +38,8 @@ impl Meaning {
 	pub const fn color(self) -> Option<ShownColor> {
 		let shown = match self {
 			Self::Brand(_) => return None,
+			#[cfg(feature = "report")]
+			Self::Cached => ShownColor::Hue(Hue::True(0, 160, 120)),
 			Self::Passed => ShownColor::Hue(Hue::Green),
 			Self::Failed => ShownColor::Hue(Hue::Red),
 			Self::Warning | Self::DurationMinute => ShownColor::Hue(Hue::Yellow),

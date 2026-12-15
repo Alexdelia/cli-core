@@ -1,19 +1,27 @@
 use std::io;
+#[cfg(feature = "report")]
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
+#[cfg(feature = "report")]
+use std::time::Duration;
 
 use jiff::Timestamp;
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
 use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
+#[cfg(feature = "report")]
+use ui::{ReportOutcome, ReportRowId};
 
 use super::ask_request::AskRequest;
 use super::entry::Entry;
 use super::hand_over_request::HandOverRequest;
 use super::message::{MESSAGE_SLOT, Message};
 use super::queue_budget::{QueueBudget, QueuePermit};
+#[cfg(feature = "report")]
+use super::report_entry::ReportEntry;
 use crate::error::ProcError;
 use crate::runner::ChildChunk;
 
@@ -26,6 +34,11 @@ pub(crate) struct Journal {
 }
 
 impl Journal {
+	fn allocate_id(&self) -> Result<TaskId, ProcError> {
+		self.writable()?;
+		Ok(TaskId(self.next_id.fetch_add(1, Ordering::Relaxed)))
+	}
+
 	fn ask<T, R>(&self, request: R) -> impl Future<Output = Result<T, AskError>> + 'static
 	where
 		T: 'static,
@@ -161,6 +174,42 @@ impl Journal {
 		self.send(Entry::ReleaseLive { at });
 	}
 
+	#[cfg(feature = "report")]
+	pub(crate) fn report_finished(
+		&self,
+		at: Timestamp,
+		id: ReportRowId,
+		outcome: ReportOutcome,
+		duration: Duration,
+	) {
+		self.send(Entry::Report(ReportEntry::RowFinished {
+			at,
+			duration,
+			id,
+			outcome,
+		}));
+	}
+
+	#[cfg(feature = "report")]
+	pub(crate) fn report_log_pointer(&self, at: Timestamp, id: ReportRowId, path: PathBuf) {
+		self.send(Entry::Report(ReportEntry::LogPointer { at, id, path }));
+	}
+
+	#[cfg(feature = "report")]
+	pub(crate) fn report_row(&self) -> Result<ReportRowId, ProcError> {
+		self.allocate_id().map(ReportRowId)
+	}
+
+	#[cfg(feature = "report")]
+	pub(crate) fn report_started(&self, at: Timestamp, id: ReportRowId, label: Label) {
+		self.send(Entry::Report(ReportEntry::RowStarted { at, id, label }));
+	}
+
+	#[cfg(feature = "report")]
+	pub(crate) fn report_waiting(&self, at: Timestamp, id: ReportRowId, label: Label) {
+		self.send(Entry::Report(ReportEntry::RowWaiting { at, id, label }));
+	}
+
 	pub(crate) fn reserve(&self, byte_count: usize) -> impl Future<Output = QueuePermit> + 'static {
 		self.budget.reserve(byte_count)
 	}
@@ -190,8 +239,7 @@ impl Journal {
 	}
 
 	pub(crate) fn start(&self, at: Timestamp, start: TaskStart) -> Result<TaskId, ProcError> {
-		self.writable()?;
-		let id = TaskId(self.next_id.fetch_add(1, Ordering::Relaxed));
+		let id = self.allocate_id()?;
 		self.sender
 			.send(Message::Entry(Entry::Task {
 				at,

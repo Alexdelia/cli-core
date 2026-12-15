@@ -1,3 +1,6 @@
+#[cfg(feature = "report")]
+mod report;
+
 use std::fmt::{self, Debug, Formatter};
 use std::path::Path;
 use std::time::Duration;
@@ -30,6 +33,8 @@ pub struct EventLog<'stdio> {
 	mode: Mode,
 	opened_at: Timestamp,
 	recorder: Recorder<'stdio>,
+	#[cfg(feature = "report")]
+	report_config: Option<crate::ReportConfig>,
 	tally: RunTally,
 }
 
@@ -171,13 +176,15 @@ impl<'stdio> EventLog<'stdio> {
 		mode: Mode,
 		opening: RunOpening<'_>,
 	) -> Result<Self, LogError> {
-		let (recorder, lock, unswept) = opening.open(stdio, root, &header, mode)?;
+		let (recorder, lock, unswept) = opening.open_plain(stdio, root, &header, mode)?;
 		let mut log = Self {
 			_lock: lock,
 			closed: false,
 			mode,
 			opened_at: recorder.last_at(),
 			recorder,
+			#[cfg(feature = "report")]
+			report_config: None,
 			tally: RunTally::default(),
 		};
 		record_start(&mut log.recorder, header, unswept.then_some(root))?;

@@ -6,11 +6,23 @@ use crate::test_support::{
 };
 use crate::{Fragment, THEME};
 
+#[cfg(not(feature = "report"))]
 #[test]
 fn catalog_core() {
 	insta::with_settings!({ prepend_module_to_snapshot => false }, {
 		insta::assert_snapshot!(
 			"catalog_core",
+			test_support::catalog(&THEME, &core_sample_list())
+		);
+	});
+}
+
+#[cfg(feature = "report")]
+#[test]
+fn catalog_core_report() {
+	insta::with_settings!({ prepend_module_to_snapshot => false }, {
+		insta::assert_snapshot!(
+			"catalog_core_report",
 			test_support::catalog(&THEME, &core_sample_list())
 		);
 	});

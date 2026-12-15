@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [features]
+report = ["app/report", "proc/report", "ui/report"]
 test-util = []
 
 [lib]

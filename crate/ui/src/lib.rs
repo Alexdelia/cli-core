@@ -43,6 +43,8 @@ mod render_run_list;
 mod render_run_list_test;
 #[cfg(test)]
 mod render_test;
+#[cfg(feature = "report")]
+mod report;
 pub mod resource;
 pub mod run_dir;
 mod run_file_name;
@@ -93,6 +95,8 @@ pub use console::{
 	color_enabled, mode, report_error, report_info, report_warning,
 };
 pub use core_theme::THEME;
+#[cfg(feature = "report")]
+pub use event::ReportRowId;
 pub use event::{
 	ChildExit, ChildLine, DecodeError, EnvOverride, Event, FollowEnd, Invocation, Notice, ReadyEnd,
 	Record, RunHeader, RunScope, SCHEMA, SUPPORTED_SCHEMA_LIST, Stream, TaskId, TaskOutcome,
@@ -104,6 +108,8 @@ pub use event_log::{
 	follow_replay, follow_report, follow_task, follow_until_ready, record_appended, recorded_size,
 	render_report, render_run,
 };
+#[cfg(feature = "report")]
+pub use event_log::{follow_report_with, render_report_with};
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;
 pub use glyph::GlyphMode;
@@ -120,6 +126,11 @@ pub use projection::{
 };
 pub use prose::Prose;
 pub use render_run_list::render_run_list;
+#[cfg(feature = "report")]
+pub use report::{
+	DEFAULT_DIAGNOSTIC_LIMIT, DiagnosticSelection, DiagnosticWindow, ReportConfig,
+	ReportDiagnostic, ReportDocument, ReportEntry, ReportOutcome, WindowedList,
+};
 pub use resource::{Label, LabelError};
 pub use run_file_name::EVENT_FILE_NAME;
 pub use serializer::{Ansi, Markup, Plain, Serializer};

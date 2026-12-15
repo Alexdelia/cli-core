@@ -51,6 +51,8 @@ fn header(size: Option<TerminalSize>, scope: Option<RunScope>) -> Record {
 			cwd: "/".to_owned(),
 			pid: 1,
 			process: label!("doctor"),
+			#[cfg(feature = "report")]
+			report_mode: false,
 			schema: SCHEMA,
 			scope,
 			size,
@@ -213,6 +215,7 @@ pub(crate) fn summary(outcome: TaskOutcome, passed: u64, total: u64, duration_ms
 	at(
 		None,
 		Event::Summary {
+			failed: None,
 			duration_ms,
 			outcome,
 			passed,

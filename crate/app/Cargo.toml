@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [features]
+report = ["proc/report", "ui/report"]
 test-util = ["dep:tempfile", "proc/test-util", "tokio/test-util", "ui/test-util"]
 
 [lib]

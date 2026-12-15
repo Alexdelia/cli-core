@@ -52,6 +52,8 @@ fn open_records_header_and_points_latest() {
 			cwd: "/home".to_owned(),
 			pid: 4242,
 			process: label!("doctor"),
+			#[cfg(feature = "report")]
+			report_mode: false,
 			schema: SCHEMA,
 			scope: None,
 			size: Some(TerminalSize { cols: 80, rows: 24 }),

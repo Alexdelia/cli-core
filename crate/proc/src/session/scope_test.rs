@@ -65,6 +65,7 @@ fn session_records_message_and_task_handle() {
 			(
 				at(1250),
 				Event::Summary {
+					failed: None,
 					outcome: TaskOutcome::Passed,
 					passed: 1,
 					total: 1,
@@ -142,6 +143,7 @@ fn forced_failure_fails_a_run_without_failed_task() {
 	assert_eq!(
 		run.record_list.last().unwrap().event,
 		Event::Summary {
+			failed: None,
 			outcome: TaskOutcome::Failed,
 			passed: 1,
 			total: 1,

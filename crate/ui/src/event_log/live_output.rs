@@ -6,6 +6,10 @@ use crate::console::{Mode, Stdio};
 use crate::event::{Record, TerminalSize};
 use crate::layout::LineShape;
 use crate::projection::{Append, Projector, RunState, Sink, TaskLog, mode_projection};
+#[cfg(feature = "report")]
+use crate::projection::{report_projection, report_run_log};
+#[cfg(feature = "report")]
+use crate::report::ReportConfig;
 use crate::serializer::Plain;
 
 pub(super) struct LiveOutput<'stdio> {
@@ -57,6 +61,27 @@ impl<'stdio> LiveOutput<'stdio> {
 				vec![
 					mode_projection(mode, false),
 					Box::new(run_log),
+					Box::new(TaskLog),
+				],
+			),
+			sink: SinkWriter::new(stdio, run_dir),
+		}
+	}
+
+	#[cfg(feature = "report")]
+	pub(super) fn new_report(
+		stdio: &'stdio mut Stdio,
+		run_dir: &Path,
+		mode: Mode,
+		config: ReportConfig,
+	) -> Self {
+		let run_log = report_run_log(mode, config);
+		Self {
+			projector: Projector::new(
+				run_dir.to_path_buf(),
+				vec![
+					report_projection(mode, false, config),
+					run_log,
 					Box::new(TaskLog),
 				],
 			),

@@ -11,6 +11,8 @@ use super::terminal_size::TerminalSize;
 use super::transform_id::TransformId;
 use crate::fragment::Fragment;
 use crate::level::Level;
+#[cfg(feature = "report")]
+use crate::report::ReportOutcome;
 use crate::resource::{Command, Label};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,10 +26,29 @@ pub enum Event {
 	},
 	Error(Notice),
 	Info(Vec<Fragment>),
+	#[cfg(feature = "report")]
+	ReportLogPointer {
+		path: String,
+	},
+	#[cfg(feature = "report")]
+	ReportRowFinished {
+		duration_ms: u64,
+		outcome: ReportOutcome,
+	},
+	#[cfg(feature = "report")]
+	ReportRowStarted {
+		label: Label,
+	},
+	#[cfg(feature = "report")]
+	ReportRowWaiting {
+		label: Label,
+	},
 	Resized(TerminalSize),
 	RunStarted(RunHeader),
 	Summary {
 		duration_ms: u64,
+		#[serde(default, skip_serializing_if = "Option::is_none")]
+		failed: Option<u64>,
 		outcome: TaskOutcome,
 		passed: u64,
 		total: u64,

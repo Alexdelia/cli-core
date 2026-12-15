@@ -7,6 +7,8 @@ pub struct RunHeaderInput {
 	pub cwd: String,
 	pub pid: u32,
 	pub process: Label,
+	#[cfg(feature = "report")]
+	pub report_mode: bool,
 	pub scope: Option<RunScope>,
 	pub version: String,
 }
@@ -18,6 +20,8 @@ impl RunHeaderInput {
 			cwd: self.cwd,
 			pid: self.pid,
 			process: self.process,
+			#[cfg(feature = "report")]
+			report_mode: self.report_mode,
 			schema: SCHEMA,
 			scope: self.scope,
 			size,

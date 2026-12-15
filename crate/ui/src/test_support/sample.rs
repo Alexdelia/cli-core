@@ -18,6 +18,8 @@ use crate::run_dir::RunSummary;
 use crate::{Fragment, Level, label};
 
 const CORE_SAMPLE_LIST: &[(&str, Sample)] = &[
+	#[cfg(feature = "report")]
+	("outcome.cache", outcome::cache),
 	("outcome.ok", outcome::ok),
 	("outcome.ko", outcome::ko),
 	("outcome.skip", outcome::skip),

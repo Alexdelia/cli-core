@@ -21,6 +21,16 @@ fn last_two(event_list: &[Event]) -> &[Event] {
 	&event_list[event_list.len().saturating_sub(2)..]
 }
 
+fn summary_event(duration_ms: u64, outcome: TaskOutcome, passed: u64, total: u64) -> Event {
+	Event::Summary {
+		duration_ms,
+		failed: None,
+		outcome,
+		passed,
+		total,
+	}
+}
+
 #[test]
 fn finish_closes_running_task_as_failed() {
 	let tmp = tempfile::tempdir().unwrap();
@@ -62,12 +72,7 @@ fn finish_closes_running_task_as_failed() {
 				exit: None,
 				outcome: TaskOutcome::Failed,
 			},
-			Event::Summary {
-				duration_ms: 7,
-				outcome: TaskOutcome::Failed,
-				passed: 1,
-				total: 2,
-			},
+			summary_event(7, TaskOutcome::Failed, 1, 2),
 		]
 	);
 }
@@ -104,12 +109,7 @@ fn finish_failed_fails_a_passing_run() {
 	);
 	assert_eq!(
 		event_list(&run_dir).unwrap().last(),
-		Some(&Event::Summary {
-			duration_ms: 3,
-			outcome: TaskOutcome::Failed,
-			passed: 1,
-			total: 1,
-		})
+		Some(&summary_event(3, TaskOutcome::Failed, 1, 1))
 	);
 }
 
@@ -143,12 +143,7 @@ fn dropped_log_writes_summary() {
 				exit: None,
 				outcome: TaskOutcome::Failed,
 			},
-			Event::Summary {
-				duration_ms: 2000,
-				outcome: TaskOutcome::Failed,
-				passed: 0,
-				total: 1,
-			},
+			summary_event(2000, TaskOutcome::Failed, 0, 1),
 		]
 	);
 	assert!(
@@ -179,12 +174,7 @@ fn dropped_without_task_is_still_failed() {
 	drop(log);
 	assert_eq!(
 		event_list(&run_dir).unwrap().last(),
-		Some(&Event::Summary {
-			duration_ms: 0,
-			outcome: TaskOutcome::Failed,
-			passed: 0,
-			total: 0,
-		})
+		Some(&summary_event(0, TaskOutcome::Failed, 0, 0))
 	);
 }
 

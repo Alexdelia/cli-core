@@ -182,6 +182,7 @@ fn drop_closes_with_last_at() {
 	assert_eq!(
 		summary.event,
 		Event::Summary {
+			failed: None,
 			duration_ms: 70,
 			outcome: TaskOutcome::Failed,
 			passed: 0,

@@ -4,7 +4,11 @@ use super::drained::Drained;
 use super::render_error::RenderError;
 use super::run_render::RunRender;
 use crate::console::{Mode, Stdio};
+#[cfg(feature = "report")]
+use crate::projection::report_dispatch;
 use crate::projection::{Projection, mode_projection, mode_report};
+#[cfg(feature = "report")]
+use crate::report::ReportConfig;
 
 pub fn render_report(
 	dir: &Path,
@@ -17,6 +21,23 @@ pub fn render_report(
 		dir,
 		stdio,
 		vec![Box::new(mode_report(mode, show_debug))],
+		interrupted,
+	)
+}
+
+#[cfg(feature = "report")]
+pub fn render_report_with(
+	dir: &Path,
+	stdio: &mut Stdio,
+	mode: Mode,
+	show_debug: bool,
+	config: ReportConfig,
+	interrupted: &dyn Fn() -> bool,
+) -> Result<(), RenderError> {
+	render(
+		dir,
+		stdio,
+		vec![Box::new(report_dispatch(mode, show_debug, config))],
 		interrupted,
 	)
 }

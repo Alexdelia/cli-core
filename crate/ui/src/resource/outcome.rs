@@ -5,6 +5,8 @@ use crate::leaf::Leaf;
 use crate::span::Span;
 use crate::style_key::StyleKey;
 
+#[cfg(feature = "report")]
+pub const CACHE: StyleKey = StyleKey::new("outcome.cache");
 pub const INFO: StyleKey = StyleKey::new("outcome.info");
 pub const KO: StyleKey = StyleKey::new("outcome.ko");
 pub const OK: StyleKey = StyleKey::new("outcome.ok");
@@ -15,6 +17,8 @@ pub const WAIT: StyleKey = StyleKey::new("outcome.wait");
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Outcome {
+	#[cfg(feature = "report")]
+	Cache,
 	Info,
 	Ko,
 	Ok,
@@ -27,6 +31,8 @@ impl Outcome {
 	#[must_use]
 	pub const fn style(self) -> StyleKey {
 		match self {
+			#[cfg(feature = "report")]
+			Self::Cache => CACHE,
 			Self::Info => INFO,
 			Self::Ko => KO,
 			Self::Ok => OK,
@@ -45,6 +51,12 @@ impl Leaf for Outcome {
 			style: self.style(),
 		}]
 	}
+}
+
+#[cfg(feature = "report")]
+#[must_use]
+pub fn cache() -> Fragment {
+	Fragment::from(Outcome::Cache)
 }
 
 #[must_use]

@@ -10,6 +10,8 @@ fn every_meaning_has_its_color() {
 			Meaning::AgeSecond,
 			ShownColor::Hue(Hue::True(110, 200, 100)),
 		),
+		#[cfg(feature = "report")]
+		(Meaning::Cached, ShownColor::Hue(Hue::True(0, 160, 120))),
 		(Meaning::Caret, ShownColor::Reverse),
 		(Meaning::Command, ShownColor::Dim),
 		(Meaning::DurationMillisecond, ShownColor::Hue(Hue::Cyan)),

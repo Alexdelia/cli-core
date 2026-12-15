@@ -87,6 +87,8 @@ fn list_shows_a_live_run_as_running() {
 		cwd: "/".to_owned(),
 		pid: 1,
 		process: label!("exec"),
+		#[cfg(feature = "report")]
+		report_mode: false,
 		scope: None,
 		version: "0".to_owned(),
 	};

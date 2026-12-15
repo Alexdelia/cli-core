@@ -4,6 +4,8 @@ use ui::{EventLog, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
 use super::backlog::Backlog;
 use super::latch::Latch;
 use super::queue_budget::QueuePermit;
+#[cfg(feature = "report")]
+use super::report_entry::ReportEntry;
 use crate::runner::ChildChunk;
 
 pub(super) enum Entry {
@@ -49,6 +51,8 @@ pub(super) enum Entry {
 	ReleaseLive {
 		at: Timestamp,
 	},
+	#[cfg(feature = "report")]
+	Report(ReportEntry),
 	RunTick {
 		at: Timestamp,
 		permit: QueuePermit,
@@ -82,17 +86,7 @@ impl Entry {
 				chunk,
 				permit,
 			} => {
-				for line in chunk.line_list {
-					if backlog.keeps_output() {
-						latch.observe(log.output(at, id, chunk.stream, line));
-					}
-				}
-				if let Some(line) = chunk.partial
-					&& !backlog.abandoned()
-				{
-					latch.observe(log.partial(at, id, chunk.stream, line));
-				}
-				backlog.hold_until_flushed(permit);
+				Self::apply_output(log, latch, backlog, at, id, chunk, permit);
 			}
 			Self::Tick { at, id } => latch.observe(log.tick(at, Some(id))),
 			Self::RunTick { at, permit } => {
@@ -108,6 +102,8 @@ impl Entry {
 			Self::LogPointer { at, label, task } => {
 				latch.observe(log.log_pointer(at, task, &label));
 			}
+			#[cfg(feature = "report")]
+			Self::Report(entry) => entry.apply(log, latch),
 			Self::Warn { at, task, notice } => latch.observe(log.warn(at, task, notice)),
 			Self::Error { at, task, notice } => latch.observe(log.error(at, task, notice)),
 			Self::Debug {
@@ -124,5 +120,27 @@ impl Entry {
 			Self::HoldLive { at } => latch.observe(log.hold_live(at)),
 			Self::ReleaseLive { at } => latch.observe(log.release_live(at)),
 		}
+	}
+
+	fn apply_output(
+		log: &mut EventLog<'_>,
+		latch: &mut Latch,
+		backlog: &mut Backlog,
+		at: Timestamp,
+		id: TaskId,
+		chunk: ChildChunk,
+		permit: QueuePermit,
+	) {
+		for line in chunk.line_list {
+			if backlog.keeps_output() {
+				latch.observe(log.output(at, id, chunk.stream, line));
+			}
+		}
+		if let Some(line) = chunk.partial
+			&& !backlog.abandoned()
+		{
+			latch.observe(log.partial(at, id, chunk.stream, line));
+		}
+		backlog.hold_until_flushed(permit);
 	}
 }

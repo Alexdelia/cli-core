@@ -3,6 +3,8 @@ use std::path::Path;
 
 use clock::Clock;
 use tracing_subscriber::filter::Targets;
+#[cfg(feature = "report")]
+use ui::ReportConfig;
 use ui::{Mode, Stdio, Terminal, TerminalSize};
 
 use super::run_input::{PLAIN, stdio};
@@ -21,6 +23,8 @@ pub(super) struct PausedInput<'input> {
 	pub mode: Mode,
 	pub on_terminal: bool,
 	pub pre_session: PreSessionBuffer,
+	#[cfg(feature = "report")]
+	pub report: Option<ReportConfig>,
 	pub runner: &'input dyn Runner,
 	pub signal_source: &'input dyn SignalSource,
 	pub size: Option<TerminalSize>,
@@ -44,6 +48,8 @@ impl<'input> PausedInput<'input> {
 			limit: None,
 			log_filter: default_log_filter(),
 			pre_session: PreSessionBuffer::default(),
+			#[cfg(feature = "report")]
+			report: None,
 			clock: None,
 			terminal_input: None,
 		}

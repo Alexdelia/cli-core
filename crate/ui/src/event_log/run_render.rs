@@ -47,6 +47,7 @@ impl RunRender {
 				record.event,
 				Event::Summary {
 					duration_ms: _duration_ms,
+					failed: _failed,
 					outcome: _outcome,
 					passed: _passed,
 					total: _total,
