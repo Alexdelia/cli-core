@@ -21,6 +21,7 @@ pub(super) struct RunTally {
 
 impl RunTally {
 	pub(super) const fn count(&mut self, outcome: TaskOutcome) {
+		#[cfg(feature = "report")]
 		if self.failed_count.is_some() {
 			return;
 		}
@@ -94,6 +95,11 @@ impl RunTally {
 	}
 
 	pub(super) fn start(&mut self, id: TaskId, at: Timestamp) {
+		#[cfg(not(feature = "report"))]
+		{
+			self.total = self.total.saturating_add(1);
+		}
+		#[cfg(feature = "report")]
 		if self.failed_count.is_none() {
 			self.total = self.total.saturating_add(1);
 		}
