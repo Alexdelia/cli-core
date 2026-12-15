@@ -43,6 +43,8 @@ mod render_run_list;
 mod render_run_list_test;
 #[cfg(test)]
 mod render_test;
+#[cfg(feature = "report")]
+mod report;
 pub mod resource;
 pub mod run_dir;
 mod run_file_name;
@@ -120,6 +122,11 @@ pub use projection::{
 };
 pub use prose::Prose;
 pub use render_run_list::render_run_list;
+#[cfg(feature = "report")]
+pub use report::{
+	DEFAULT_DIAGNOSTIC_LIMIT, DiagnosticSelection, DiagnosticWindow, ReportConfig,
+	ReportDiagnostic, ReportDocument, ReportEntry, ReportOutcome, WindowedList,
+};
 pub use resource::{Label, LabelError};
 pub use run_file_name::EVENT_FILE_NAME;
 pub use serializer::{Ansi, Markup, Plain, Serializer};

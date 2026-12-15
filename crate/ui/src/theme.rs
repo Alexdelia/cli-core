@@ -60,10 +60,15 @@ impl Theme {
 	}
 
 	pub(crate) fn mark_column(&self, key: &StyleKey) -> usize {
-		iter::successors(Some(self), |theme| theme.base)
+		let entry_list = iter::successors(Some(self), |theme| theme.base)
 			.flat_map(|theme| theme.own_entry_list)
 			.filter(|entry| entry.key.group() == key.group())
-			.filter(|entry| self.shows(entry))
+			.filter(|entry| self.shows(entry));
+		#[cfg(feature = "report")]
+		let shown_entry_list = entry_list.filter(|entry| entry.meaning != crate::Meaning::Cached);
+		#[cfg(not(feature = "report"))]
+		let shown_entry_list = entry_list;
+		shown_entry_list
 			.filter_map(|entry| entry.mark.word)
 			.map(str::len)
 			.max()
