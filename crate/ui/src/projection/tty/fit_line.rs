@@ -7,7 +7,7 @@ use crate::shown_group::ShownGroup;
 use crate::shown_span::ShownSpan;
 use crate::styled_line::StyledLine;
 
-pub(super) fn fit_line(serializer: &Ansi, line: &StyledLine, col_count: Option<usize>) -> String {
+pub(crate) fn fit_line(serializer: &Ansi, line: &StyledLine, col_count: Option<usize>) -> String {
 	let Some(fitting_width) = col_count else {
 		return serializer.line(line);
 	};

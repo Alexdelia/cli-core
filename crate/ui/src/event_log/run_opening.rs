@@ -14,6 +14,8 @@ use super::run_lock::RunLock;
 use crate::console::{Mode, Stdio};
 use crate::event::{Event, Notice, TerminalSize};
 use crate::prose;
+#[cfg(feature = "report")]
+use crate::report::ReportConfig;
 use crate::resource::path;
 use crate::run_dir::{CreateError, RunId, create, point_latest, sweep};
 
@@ -56,6 +58,7 @@ impl<'opener> RunOpening<'opener> {
 		root: &Path,
 		header: &RunHeaderInput,
 		mode: Mode,
+		#[cfg(feature = "report")] report_config: Option<ReportConfig>,
 	) -> Result<(Recorder<'stdio>, RunLock, bool), LogError> {
 		let at = self.at.timestamp();
 		let window = mode
@@ -66,8 +69,34 @@ impl<'opener> RunOpening<'opener> {
 		let (event_writer, lock) =
 			prepare(root, &run_dir, self.event_opener).inspect_err(|_failure| discard(&run_dir))?;
 		let unswept = sweep(root, at, self.retention, &run_dir).is_err();
-		let recorder = Recorder::new(stdio, run_dir, event_writer, mode, window, at);
+		let recorder = Recorder::new(
+			stdio,
+			run_dir,
+			event_writer,
+			mode,
+			window,
+			at,
+			#[cfg(feature = "report")]
+			report_config,
+		);
 		Ok((recorder, lock, unswept))
+	}
+
+	pub(super) fn open_plain<'stdio>(
+		self,
+		stdio: &'stdio mut Stdio,
+		root: &Path,
+		header: &RunHeaderInput,
+		mode: Mode,
+	) -> Result<(Recorder<'stdio>, RunLock, bool), LogError> {
+		self.open(
+			stdio,
+			root,
+			header,
+			mode,
+			#[cfg(feature = "report")]
+			None,
+		)
 	}
 }
 

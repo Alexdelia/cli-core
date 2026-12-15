@@ -1,8 +1,10 @@
 use std::fmt::{self, Debug, Formatter};
 
-use super::{Frame, Projection, RunState, mode_report};
+use super::append::ReportAppend;
+use super::tty::ReportTty;
 use crate::console::Mode;
 use crate::event::{Event, Record, TerminalSize};
+use crate::projection::{Frame, Projection, RunState, mode_report};
 use crate::report::ReportConfig;
 use crate::styled_line::StyledLine;
 
@@ -97,6 +99,18 @@ pub(crate) const fn report_dispatch(
 	}
 }
 
-fn report_projection(mode: Mode, show_debug: bool, _config: ReportConfig) -> Box<dyn Projection> {
-	Box::new(mode_report(mode, show_debug))
+pub(crate) fn report_projection(
+	mode: Mode,
+	show_debug: bool,
+	config: ReportConfig,
+) -> Box<dyn Projection> {
+	if mode.live {
+		Box::new(ReportTty::new(mode, show_debug, config))
+	} else {
+		Box::new(ReportAppend::new(mode, show_debug, config))
+	}
+}
+
+pub(crate) fn report_run_log(mode: Mode, config: ReportConfig) -> Box<dyn Projection> {
+	Box::new(ReportAppend::run_log(mode, config))
 }

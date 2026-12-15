@@ -10,26 +10,7 @@ use ui::{Event, OutputOption, ReportConfig, ReportOutcome, TaskId, Terminal, lab
 use crate::test_support::sandbox::Sandbox;
 use crate::{Exit, opened_report_session_run, report_session_run};
 
-#[test]
-fn report_session_run_records_report_rows_and_summary_failed_count() {
-	let sandbox = Sandbox::new().unwrap();
-	let mut captured = captured_on(Terminal::default());
-	let exit = report_session_run(
-		sandbox.context(&mut captured.stdio),
-		label!("exec"),
-		&[],
-		OutputOption::default(),
-		ReportConfig::default(),
-		async |session| {
-			let row = session.report_row(label!("typos")).unwrap();
-			row.waiting();
-			row.started();
-			row.finished(ReportOutcome::Passed, Duration::from_millis(7));
-			Exit::Ok
-		},
-	);
-	assert_eq!(exit, Exit::Ok);
-	let event_list = event_list(&sandbox.latest_run()).unwrap();
+fn assert_report_log(event_list: &[Event]) {
 	assert!(matches!(
 		&event_list[0],
 		Event::RunStarted(header) if header.report_mode
@@ -61,6 +42,32 @@ fn report_session_run_records_report_rows_and_summary_failed_count() {
 		}),
 		Some((Some(0), ui::TaskOutcome::Passed, 1, 1))
 	);
+}
+
+#[test]
+fn report_session_run_records_report_rows_and_summary_failed_count() {
+	let sandbox = Sandbox::new().unwrap();
+	let mut captured = captured_on(Terminal::default());
+	let exit = report_session_run(
+		sandbox.context(&mut captured.stdio),
+		label!("exec"),
+		&[],
+		OutputOption::default(),
+		ReportConfig::default(),
+		async |session| {
+			let row = session.report_row(label!("typos")).unwrap();
+			row.waiting();
+			row.started();
+			row.finished(ReportOutcome::Passed, Duration::from_millis(7));
+			Exit::Ok
+		},
+	);
+	assert_eq!(exit, Exit::Ok);
+	let printed = captured.out.text().unwrap();
+	assert!(printed.contains("OK typos 7ms"), "{printed:?}");
+	assert!(printed.contains("OK 1|0/1"), "{printed:?}");
+	let event_list = event_list(&sandbox.latest_run()).unwrap();
+	assert_report_log(&event_list);
 }
 
 #[test]

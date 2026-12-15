@@ -34,10 +34,11 @@ mod recent_line;
 #[cfg(test)]
 mod recent_line_test;
 mod report;
-#[cfg(feature = "report")]
-mod report_dispatch;
 #[cfg(test)]
 mod report_test;
+#[cfg(feature = "report")]
+#[path = "projection/report/root.rs"]
+mod report_view;
 mod run_state;
 #[cfg(test)]
 mod run_state_test;
@@ -73,7 +74,7 @@ pub(crate) use ready_seen::ReadySeen;
 pub(crate) use ready_watch::ReadyWatch;
 pub use report::Report;
 #[cfg(feature = "report")]
-pub(crate) use report_dispatch::report_dispatch;
+pub(crate) use report_view::{report_dispatch, report_projection, report_run_log};
 pub use run_state::RunState;
 pub use sink::Sink;
 pub(crate) use task_filter::TaskFilter;

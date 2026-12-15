@@ -50,6 +50,8 @@ mod render_run;
 mod render_run_test;
 #[cfg(test)]
 mod report_emitter_test;
+#[cfg(test)]
+mod report_projection_test;
 mod resize_listener;
 mod run_close;
 mod run_lock;

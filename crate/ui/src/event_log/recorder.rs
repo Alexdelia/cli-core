@@ -11,6 +11,8 @@ use super::size_watch::SizeWatch;
 use crate::console::{Mode, Stdio};
 use crate::event::{Event, Notice, TaskId, TerminalSize};
 use crate::projection::RunState;
+#[cfg(feature = "report")]
+use crate::report::ReportConfig;
 use crate::{prose, resource};
 
 pub(super) struct Recorder<'stdio> {
@@ -102,11 +104,19 @@ impl<'stdio> Recorder<'stdio> {
 		mode: Mode,
 		window: Option<TerminalSize>,
 		at: Timestamp,
+		#[cfg(feature = "report")] report_config: Option<ReportConfig>,
 	) -> Self {
+		#[cfg(feature = "report")]
+		let output = match report_config {
+			Some(config) => LiveOutput::new_report(stdio, &run_dir, mode, config),
+			None => LiveOutput::new(stdio, &run_dir, mode),
+		};
+		#[cfg(not(feature = "report"))]
+		let output = LiveOutput::new(stdio, &run_dir, mode);
 		Self {
 			event_writer,
 			last_at: at,
-			output: LiveOutput::new(stdio, &run_dir, mode),
+			output,
 			run_dir,
 			size_watch: SizeWatch::new(window, at),
 		}

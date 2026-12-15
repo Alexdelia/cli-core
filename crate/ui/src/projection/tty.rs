@@ -1,4 +1,4 @@
-mod fit_line;
+pub(crate) mod fit_line;
 #[cfg(test)]
 mod fit_line_test;
 mod live_region;

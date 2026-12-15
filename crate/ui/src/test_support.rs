@@ -47,6 +47,8 @@ pub mod recorded;
 mod recorded_test;
 #[cfg(test)]
 pub(crate) mod redacted_record;
+#[cfg(test)]
+pub(crate) mod report;
 pub mod run_input;
 mod sample;
 #[cfg(test)]
