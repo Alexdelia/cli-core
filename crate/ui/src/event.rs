@@ -22,6 +22,10 @@ mod ready_end;
 mod record;
 #[cfg(test)]
 mod record_test;
+#[cfg(test)]
+mod report_compat_test;
+#[cfg(feature = "report")]
+mod report_row;
 mod run_scope;
 mod schema;
 mod stream;
@@ -43,6 +47,8 @@ pub use kind::Event;
 pub use notice::Notice;
 pub use ready_end::ReadyEnd;
 pub use record::Record;
+#[cfg(feature = "report")]
+pub use report_row::ReportRowId;
 pub use run_scope::RunScope;
 pub use schema::{SCHEMA, SUPPORTED_SCHEMA_LIST};
 pub use stream::Stream;

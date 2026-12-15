@@ -16,6 +16,8 @@ pub(crate) fn run_started(schema: u32) -> Record {
 			cwd: "~".to_owned(),
 			pid: 4242,
 			version: "0.1.0".to_owned(),
+			#[cfg(feature = "report")]
+			report_mode: false,
 			size: None,
 			scope: None,
 		}),

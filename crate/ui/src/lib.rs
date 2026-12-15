@@ -95,6 +95,8 @@ pub use console::{
 	color_enabled, mode, report_error, report_info, report_warning,
 };
 pub use core_theme::THEME;
+#[cfg(feature = "report")]
+pub use event::ReportRowId;
 pub use event::{
 	ChildExit, ChildLine, DecodeError, EnvOverride, Event, FollowEnd, Invocation, Notice, ReadyEnd,
 	Record, RunHeader, RunScope, SCHEMA, SUPPORTED_SCHEMA_LIST, Stream, TaskId, TaskOutcome,
@@ -106,6 +108,8 @@ pub use event_log::{
 	follow_replay, follow_report, follow_task, follow_until_ready, record_appended, recorded_size,
 	render_report, render_run,
 };
+#[cfg(feature = "report")]
+pub use event_log::{follow_report_with, render_report_with};
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;
 pub use glyph::GlyphMode;

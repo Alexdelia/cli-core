@@ -9,7 +9,11 @@ use super::render_error::RenderError;
 use super::run_render::RunRender;
 use super::yield_now::yield_now;
 use crate::console::{Mode, Stdio};
+#[cfg(feature = "report")]
+use crate::projection::report_dispatch;
 use crate::projection::{Projection, mode_projection, mode_report};
+#[cfg(feature = "report")]
+use crate::report::ReportConfig;
 use crate::run_dir::is_live;
 
 pub(super) const FOLLOW_SLICE: Duration = Duration::from_millis(100);
@@ -64,4 +68,24 @@ pub async fn follow_report(
 ) -> Result<(), RenderError> {
 	let projection_list: Vec<Box<dyn Projection>> = vec![Box::new(mode_report(mode, show_debug))];
 	follow(dir, stdio, projection_list, clock, &|| false, &|| false).await
+}
+
+#[cfg(feature = "report")]
+pub async fn follow_report_with(
+	dir: &Path,
+	stdio: &mut Stdio,
+	mode: Mode,
+	show_debug: bool,
+	config: ReportConfig,
+	clock: &dyn Clock,
+) -> Result<(), RenderError> {
+	follow(
+		dir,
+		stdio,
+		vec![Box::new(report_dispatch(mode, show_debug, config))],
+		clock,
+		&|| false,
+		&|| false,
+	)
+	.await
 }

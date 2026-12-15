@@ -135,6 +135,8 @@ impl From<&ProcError> for Exit {
 		match error.clone() {
 			ProcError::LogBroken => Self::IoError,
 			ProcError::Cancelled => Self::Unavailable,
+			#[cfg(feature = "report")]
+			ProcError::ReportModeRequired => Self::DataError,
 			ProcError::Unrecorded { argv: _argv } => Self::DataError,
 		}
 	}

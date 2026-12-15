@@ -1,3 +1,6 @@
+#[cfg(feature = "report")]
+mod report_entry;
+
 mod ask_request;
 mod backlog;
 mod close_request;

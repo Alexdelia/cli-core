@@ -332,6 +332,19 @@ fn interactive<T>(
 	}
 }
 
+fn header() -> RunHeaderInput {
+	RunHeaderInput {
+		process: label!("exec"),
+		argv: vec!["demo".to_owned(), "exec".to_owned()],
+		cwd: "/".to_owned(),
+		pid: 4242,
+		version: "0.1.0".to_owned(),
+		#[cfg(feature = "report")]
+		report_mode: false,
+		scope: None,
+	}
+}
+
 fn run<T>(
 	screen: Screen,
 	runner: &dyn Runner,
@@ -360,14 +373,7 @@ fn run_in<T>(
 		size,
 		mut stdio,
 	} = console;
-	let header = RunHeaderInput {
-		process: label!("exec"),
-		argv: vec!["demo".to_owned(), "exec".to_owned()],
-		cwd: "/".to_owned(),
-		pid: 4242,
-		version: "0.1.0".to_owned(),
-		scope: None,
-	};
+	let header = header();
 	let log = EventLog::open(
 		&mut stdio,
 		&root,

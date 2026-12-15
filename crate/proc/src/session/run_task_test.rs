@@ -74,6 +74,13 @@ fn exiting_at(offset: Duration, code: i32) -> ScriptedChild {
 	ScriptedChild::default().exit(offset, Some(ChildExit::Code(code)))
 }
 
+fn missing_spawn_error(source: io::Error) -> SpawnError {
+	SpawnError {
+		kind: SpawnErrorKind::NotFound,
+		source,
+	}
+}
+
 #[test]
 fn tick_after_silence() {
 	let child = ScriptedChild::default()
@@ -342,10 +349,7 @@ fn spawn_failure_records_error_and_failed_task() {
 		resource::command(&["missing", "--flag"]),
 		resource::io_error(&source)
 	);
-	let failure = SpawnError {
-		kind: SpawnErrorKind::NotFound,
-		source,
-	};
+	let failure = missing_spawn_error(source);
 	let runner = ScriptedRunner::default().failure(&["missing", "--flag"], failure);
 	let run = paused_session(&runner, async |session| {
 		session
@@ -379,6 +383,7 @@ fn spawn_failure_records_error_and_failed_task() {
 				exit: None,
 			},
 			Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
 				total: 1,

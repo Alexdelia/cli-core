@@ -2,5 +2,9 @@
 pub enum ProcError {
 	Cancelled,
 	LogBroken,
-	Unrecorded { argv: Vec<String> },
+	#[cfg(feature = "report")]
+	ReportModeRequired,
+	Unrecorded {
+		argv: Vec<String>,
+	},
 }

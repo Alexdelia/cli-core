@@ -51,6 +51,7 @@ fn ended(outcome: TaskOutcome, duration_ms: u64, signal: Signal) -> Event {
 
 fn summary(outcome: TaskOutcome, passed: u64, duration_ms: u64) -> Event {
 	Event::Summary {
+		failed: None,
 		outcome,
 		passed,
 		total: 1,
@@ -179,6 +180,7 @@ fn failed_task_keeps_an_accepted_run_ko() {
 		[
 			ended(TaskOutcome::Passed, 1000, Signal::Terminate),
 			Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 1,
 				total: 2,

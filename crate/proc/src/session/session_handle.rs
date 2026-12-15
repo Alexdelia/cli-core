@@ -1,5 +1,7 @@
+#[cfg(feature = "report")]
+mod report_row_api;
+
 use std::cell::Cell;
-use std::fmt::{self, Debug, Formatter};
 use std::path::Path;
 
 use clock::Clock;
@@ -35,17 +37,13 @@ pub struct Session<'setup> {
 	journal: Journal,
 	log_hold: HeldCount,
 	on_terminal: bool,
+	#[cfg(feature = "report")]
+	report_mode: bool,
 	runner: &'setup dyn Runner,
 	running: RunningCount,
 	size: watch::Receiver<Option<TerminalSize>>,
 	terminal_input: Option<TerminalInput>,
 	terminal_leased: LeaseCell,
-}
-
-impl Debug for Session<'_> {
-	fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-		f.debug_struct("Session").finish_non_exhaustive()
-	}
 }
 
 impl<'setup> Session<'setup> {
@@ -161,11 +159,12 @@ impl<'setup> Session<'setup> {
 		journal: Journal,
 		runner: &'setup dyn Runner,
 		clock: &'setup dyn Clock,
-		on_terminal: bool,
-		terminal_input: Option<TerminalInput>,
+		terminal: (bool, Option<TerminalInput>),
 		size: watch::Receiver<Option<TerminalSize>>,
 		cancel: TokenTree,
+		#[cfg(feature = "report")] report_mode: bool,
 	) -> Self {
+		let (on_terminal, terminal_input) = terminal;
 		Self {
 			cancel,
 			clock,
@@ -175,6 +174,8 @@ impl<'setup> Session<'setup> {
 			journal,
 			log_hold: HeldCount::default(),
 			on_terminal,
+			#[cfg(feature = "report")]
+			report_mode,
 			runner,
 			running: RunningCount::default(),
 			size,

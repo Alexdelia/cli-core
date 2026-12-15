@@ -28,6 +28,19 @@ pub(crate) fn paused_session<T>(
 	paused_session_interrupted(runner, Vec::new(), body)
 }
 
+#[cfg(feature = "report")]
+pub(crate) fn paused_report_session<T>(
+	runner: &dyn Runner,
+	body: impl AsyncFnOnce(&Session<'_>) -> T,
+) -> PausedRun<T> {
+	let interrupt = ScriptedInterrupt::new(Vec::new());
+	let input = PausedInput {
+		report: Some(ui::ReportConfig::default()),
+		..PausedInput::plain(runner, &interrupt)
+	};
+	paused_run(input, body)
+}
+
 pub(crate) fn manual_clock_session<T>(
 	runner: &dyn Runner,
 	clock: &dyn Clock,

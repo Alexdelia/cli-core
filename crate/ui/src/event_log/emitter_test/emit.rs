@@ -117,24 +117,14 @@ fn unknown_or_finished_task_is_ignored() {
 	let skipped = TaskId(0);
 	log.task(clock.now(), skipped, task_start(label!("lint")))
 		.unwrap();
-	log.finish_task(
-		clock.now(),
-		skipped,
-		task_end(TaskOutcome::Skipped, Duration::ZERO),
-	)
-	.unwrap();
-	log.finish_task(
-		clock.now(),
-		skipped,
-		task_end(TaskOutcome::Failed, Duration::ZERO),
-	)
-	.unwrap();
-	log.finish_task(
-		clock.now(),
-		TaskId(99),
-		task_end(TaskOutcome::Failed, Duration::ZERO),
-	)
-	.unwrap();
+	for (id, outcome) in [
+		(skipped, TaskOutcome::Skipped),
+		(skipped, TaskOutcome::Failed),
+		(TaskId(99), TaskOutcome::Failed),
+	] {
+		log.finish_task(clock.now(), id, task_end(outcome, Duration::ZERO))
+			.unwrap();
+	}
 	let run_dir = log.run_dir().to_path_buf();
 	assert_eq!(
 		log.finish(clock.now(), clock.elapsed()).unwrap(),
@@ -145,6 +135,7 @@ fn unknown_or_finished_task_is_ignored() {
 	assert_eq!(
 		event_list[3],
 		Event::Summary {
+			failed: None,
 			duration_ms: 0,
 			outcome: TaskOutcome::Passed,
 			passed: 0,

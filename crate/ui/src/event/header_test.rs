@@ -13,6 +13,8 @@ fn header(scope: Option<RunScope>) -> RunHeader {
 		cwd: "/".to_owned(),
 		pid: 1,
 		process: label!("doctor"),
+		#[cfg(feature = "report")]
+		report_mode: false,
 		schema: SCHEMA,
 		scope,
 		size: None,

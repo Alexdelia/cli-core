@@ -21,6 +21,8 @@ pub(crate) fn header() -> RunHeaderInput {
 		cwd: "/home".to_owned(),
 		pid: 4242,
 		process: label!("doctor"),
+		#[cfg(feature = "report")]
+		report_mode: false,
 		scope: None,
 		version: "0.1.0".to_owned(),
 	}

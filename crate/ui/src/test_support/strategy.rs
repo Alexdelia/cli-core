@@ -121,6 +121,8 @@ fn header() -> impl Strategy<Value = RunHeader> {
 				cwd,
 				pid,
 				process,
+				#[cfg(feature = "report")]
+				report_mode: false,
 				schema: SCHEMA,
 				scope,
 				size,
@@ -220,6 +222,7 @@ fn run_event() -> impl Strategy<Value = Event> {
 		notice().prop_map(Event::Error),
 		(any::<u64>(), outcome(), any::<u64>(), any::<u64>()).prop_map(
 			|(duration_ms, outcome, passed, total)| Event::Summary {
+				failed: None,
 				duration_ms,
 				outcome,
 				passed,

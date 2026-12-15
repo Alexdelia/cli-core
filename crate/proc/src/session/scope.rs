@@ -3,6 +3,8 @@ use std::time::Duration;
 
 use tokio::runtime::Runtime;
 use tokio::sync::watch;
+#[cfg(feature = "report")]
+use ui::ReportConfig;
 use ui::{EventLog, TerminalSize};
 
 use super::heartbeat::tick_while_running;
@@ -12,19 +14,57 @@ use super::session_end::SessionEnd;
 use super::session_error::SessionError;
 use super::session_handle::Session;
 use super::setup::SessionSetup;
-use super::window_change::redraw_on_window_change;
+use super::window_change::{redraw_on_window_change, window_change};
 use crate::cancel::{TokenTree, alongside, watch};
 use crate::diagnostic::journal_dispatch;
 use crate::journal::{LogThread, QUEUE_BYTE_LIMIT, log_thread};
 use crate::signal_source::InterruptStream;
 
+#[derive(Clone, Copy)]
+struct RunLimit {
+	limit: usize,
+	#[cfg(feature = "report")]
+	report_mode: bool,
+}
+
+impl RunLimit {
+	const fn new(limit: usize) -> Self {
+		Self {
+			limit,
+			#[cfg(feature = "report")]
+			report_mode: false,
+		}
+	}
+
+	#[cfg(feature = "report")]
+	const fn report(limit: usize) -> Self {
+		Self {
+			limit,
+			report_mode: true,
+		}
+	}
+}
+
 pub fn session<T, B>(setup: SessionSetup<'_>, body: B) -> Result<SessionEnd<T>, SessionError>
 where
 	B: AsyncFnOnce(&Session<'_>) -> T,
 {
-	bounded_session(setup, QUEUE_BYTE_LIMIT, body)
+	bounded_session_mode(setup, RunLimit::new(QUEUE_BYTE_LIMIT), body)
 }
 
+#[cfg(feature = "report")]
+pub fn session_report<T, B>(
+	setup: SessionSetup<'_>,
+	_config: ReportConfig,
+	body: B,
+) -> Result<SessionEnd<T>, SessionError>
+where
+	B: AsyncFnOnce(&Session<'_>) -> T,
+{
+	bounded_session_mode(setup, RunLimit::report(QUEUE_BYTE_LIMIT), body)
+}
+
+#[cfg(test)]
 pub(crate) fn bounded_session<T, B>(
 	setup: SessionSetup<'_>,
 	limit: usize,
@@ -33,6 +73,20 @@ pub(crate) fn bounded_session<T, B>(
 where
 	B: AsyncFnOnce(&Session<'_>) -> T,
 {
+	bounded_session_mode(setup, RunLimit::new(limit), body)
+}
+
+fn bounded_session_mode<T, B>(
+	setup: SessionSetup<'_>,
+	run_limit: RunLimit,
+	body: B,
+) -> Result<SessionEnd<T>, SessionError>
+where
+	B: AsyncFnOnce(&Session<'_>) -> T,
+{
+	#[cfg(feature = "report")]
+	let report_mode = run_limit.report_mode;
+	let limit = run_limit.limit;
 	let SessionSetup {
 		mut log,
 		runtime,
@@ -48,10 +102,7 @@ where
 	let start = clock.elapsed();
 	let _entered = runtime.enter();
 	let mut stream = signal_source.listen(clock).map_err(SessionError::Listen)?;
-	let window_change = log
-		.size()
-		.is_some()
-		.then(|| signal_source.window_change(clock));
+	let window_change = window_change(&log, signal_source, clock);
 	let size = watch_size(&mut log, initial_size);
 	thread::scope(|scope| {
 		let cancel = TokenTree::new();
@@ -60,10 +111,11 @@ where
 			journal,
 			runner,
 			clock,
-			on_terminal,
-			terminal_input,
+			(on_terminal, terminal_input),
 			size,
 			cancel,
+			#[cfg(feature = "report")]
+			report_mode,
 		);
 		let body_then_release = async {
 			let value = body(&session).await;

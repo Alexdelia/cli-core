@@ -22,6 +22,8 @@ fn header(process: Label, scope_path: Option<&str>) -> RunHeader {
 		cwd: "/".to_owned(),
 		pid: 1,
 		process,
+		#[cfg(feature = "report")]
+		report_mode: false,
 		schema: SCHEMA,
 		scope: scope_path.map(|path| RunScope {
 			label: "scope".to_owned(),
@@ -43,6 +45,7 @@ pub(crate) fn recorded(
 	text.push('\n');
 	if finished {
 		let summary = Event::Summary {
+			failed: None,
 			duration_ms: 250,
 			outcome: TaskOutcome::Passed,
 			passed: 1,

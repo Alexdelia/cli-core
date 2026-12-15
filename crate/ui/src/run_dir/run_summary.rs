@@ -60,6 +60,7 @@ const fn summarized(
 fn summary_in(line: &str) -> Option<(TaskOutcome, u64)> {
 	let Event::Summary {
 		duration_ms,
+		failed: _failed,
 		outcome,
 		passed: _passed,
 		total: _total,

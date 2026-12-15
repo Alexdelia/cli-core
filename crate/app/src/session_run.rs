@@ -1,13 +1,20 @@
 use std::ffi::OsString;
 use std::io;
+use std::path::Path;
 use std::process::id as process_id;
+use std::time::Duration;
 
 use clock::{Clock as _, SystemClock};
+use jiff::Timestamp;
+#[cfg(feature = "report")]
+use proc::session_report;
 use proc::{
 	PreSessionBuffer, Runner, Session, SessionEnd, SessionError, SessionSetup, SignalSource,
 	TerminalInput, session,
 };
 use tokio::runtime::Runtime;
+#[cfg(feature = "report")]
+use ui::ReportConfig;
 use ui::{
 	EventLog, Label, LogError, Mode, Notice, OutputOption, Prose, RunHeaderInput, RunScope, Stdio,
 	TaskOutcome, Terminal, mode, prose, resource,
@@ -15,6 +22,33 @@ use ui::{
 
 use crate::fail::fail;
 use crate::{Context, Environment, Exit, OpenedRun, RunSetting};
+
+#[derive(Clone, Copy)]
+pub(super) enum SessionMode {
+	#[cfg(feature = "report")]
+	Report(ReportConfig),
+	Standard,
+}
+
+impl SessionMode {
+	fn open_log<'stdio>(
+		self,
+		stdio: &'stdio mut Stdio,
+		root: &Path,
+		header: RunHeaderInput,
+		mode: Mode,
+		started: Timestamp,
+		retention: Duration,
+	) -> Result<EventLog<'stdio>, LogError> {
+		match self {
+			#[cfg(feature = "report")]
+			Self::Report(config) => {
+				EventLog::open_report(stdio, root, header, mode, started, retention, config)
+			}
+			Self::Standard => EventLog::open(stdio, root, header, mode, started, retention),
+		}
+	}
+}
 
 enum Failure {
 	Runtime(io::Error),
@@ -63,6 +97,29 @@ pub fn opened_session_run<Body>(
 where
 	Body: AsyncFnOnce(&Session<'_>, OpenedRun) -> Exit,
 {
+	run_session(
+		context,
+		process,
+		argument_list,
+		option,
+		SessionMode::Standard,
+		on_opened,
+		body,
+	)
+}
+
+pub(super) fn run_session<Body>(
+	context: Context<'_>,
+	process: Label,
+	argument_list: &[OsString],
+	option: OutputOption,
+	session_mode: SessionMode,
+	on_opened: &dyn Fn(&OpenedRun),
+	body: Body,
+) -> Exit
+where
+	Body: AsyncFnOnce(&Session<'_>, OpenedRun) -> Exit,
+{
 	let env = context.env;
 	let stdio = context.stdio;
 	let mode = mode(&option, stdio.terminal(), &env.ui, context.theme);
@@ -80,7 +137,9 @@ where
 			let _entered = runtime.enter();
 			let clock = (context.clock)();
 			let started = clock.now();
-			EventLog::open(&mut *stdio, &root, header, mode, started, retention)
+			let opened_log =
+				session_mode.open_log(&mut *stdio, &root, header, mode, started, retention);
+			opened_log
 				.map_err(SessionError::Log)
 				.and_then(|log| {
 					let run = OpenedRun {
@@ -98,7 +157,7 @@ where
 						terminal,
 						warning,
 					};
-					drive(opened, log, run, body)
+					drive(opened, log, run, session_mode, body)
 				})
 				.map_err(Failure::Session)
 		});
@@ -109,6 +168,7 @@ fn drive<Body>(
 	opened: Opened<'_>,
 	log: EventLog<'_>,
 	run: OpenedRun,
+	session_mode: SessionMode,
 	body: Body,
 ) -> Result<SessionEnd<Exit>, SessionError>
 where
@@ -136,7 +196,7 @@ where
 		size: terminal.size,
 		terminal_input: TerminalInput::process(terminal.is_terminal, env.ui.claude_code),
 	};
-	session(setup, async |session| {
+	let run_body = async |session: &Session<'_>| {
 		warn_setting(session, warning);
 		warn_setting(session, env.log_filter.warning());
 		let exit = body(session, run).await;
@@ -144,7 +204,12 @@ where
 			session.force_failure();
 		}
 		exit
-	})
+	};
+	match session_mode {
+		#[cfg(feature = "report")]
+		SessionMode::Report(config) => session_report(setup, config, run_body),
+		SessionMode::Standard => session(setup, run_body),
+	}
 }
 
 fn conclude(stdio: &mut Stdio, mode: Mode, ended: Result<SessionEnd<Exit>, Failure>) -> Exit {
@@ -189,6 +254,8 @@ fn header(
 			.map_or_default(|cwd| cwd.to_string_lossy().into_owned()),
 		pid: process_id(),
 		process,
+		#[cfg(feature = "report")]
+		report_mode: false,
 		scope,
 		version: env.app.version.to_owned(),
 	}

@@ -402,6 +402,7 @@ async fn replay_ignores_events_that_are_not_child_lines() {
 			target: "proc".to_owned(),
 		}),
 		ignored(Event::Summary {
+			failed: None,
 			duration_ms: 0,
 			outcome: TaskOutcome::Passed,
 			passed: 1,

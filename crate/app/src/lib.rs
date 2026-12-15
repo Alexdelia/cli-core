@@ -35,6 +35,10 @@ mod parse_error_test;
 mod refusal;
 #[cfg(test)]
 mod refusal_test;
+#[cfg(feature = "report")]
+mod report_session_run;
+#[cfg(test)]
+mod report_session_run_test;
 mod run;
 mod run_setting;
 #[cfg(test)]
@@ -59,6 +63,8 @@ pub use main_entry::main;
 pub use opened_run::OpenedRun;
 pub use output_arg::OutputArg;
 pub use refusal::Refusal;
+#[cfg(feature = "report")]
+pub use report_session_run::{opened_report_session_run, report_session_run};
 pub use run::run;
 pub use run_setting::{DefaultRunSetting, RunSetting, RunSettingSource};
 pub use session_run::{not_listening, not_started, opened_session_run, session_run};

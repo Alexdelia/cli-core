@@ -32,6 +32,7 @@ pub(crate) fn final_line_list(
 		(
 			Event::Summary {
 				duration_ms,
+				failed: _failed,
 				outcome,
 				passed,
 				total,

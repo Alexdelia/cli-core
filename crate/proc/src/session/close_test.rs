@@ -82,6 +82,7 @@ fn second_interrupt_during_close_drops_queued_output() {
 				message,
 			},
 			&Event::Summary {
+				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 1,
 				total: 1,

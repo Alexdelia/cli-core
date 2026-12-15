@@ -44,10 +44,13 @@ impl Recording {
 			| Event::Warn(_) => {}
 			Event::Summary {
 				duration_ms: _duration_ms,
+				failed: _failed,
 				outcome: _outcome,
 				passed: _passed,
 				total: _total,
 			} => {}
+			#[cfg(feature = "report")]
+			_ => {}
 		}
 	}
 

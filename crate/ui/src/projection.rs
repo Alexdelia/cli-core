@@ -34,6 +34,8 @@ mod recent_line;
 #[cfg(test)]
 mod recent_line_test;
 mod report;
+#[cfg(feature = "report")]
+mod report_dispatch;
 #[cfg(test)]
 mod report_test;
 mod run_state;
@@ -70,6 +72,8 @@ pub use projector::Projector;
 pub(crate) use ready_seen::ReadySeen;
 pub(crate) use ready_watch::ReadyWatch;
 pub use report::Report;
+#[cfg(feature = "report")]
+pub(crate) use report_dispatch::report_dispatch;
 pub use run_state::RunState;
 pub use sink::Sink;
 pub(crate) use task_filter::TaskFilter;
