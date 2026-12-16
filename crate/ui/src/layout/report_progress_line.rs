@@ -88,16 +88,18 @@ pub fn report_progress_total(
 	);
 	piece_list.push(Piece::Joint(Joint::Space));
 	piece_list.push(Piece::Fragment(resource::elapsed(progress.elapsed)));
-	if let Some(rate) = progress.rate.as_ref() {
-		piece_list.push(Piece::Joint(Joint::Space));
-		piece_list.push(Piece::Fragment(rate_fragment(rate)));
-	}
-	if let Some(eta) = progress.eta {
-		piece_list.push(Piece::Joint(Joint::Space));
-		piece_list.push(Piece::Fragment(word::eta()));
-		piece_list.push(Piece::Joint(Joint::Space));
-		piece_list.push(Piece::Fragment(resource::elapsed(eta)));
-	}
+	piece_list.push(Piece::Joint(Joint::Space));
+	piece_list.push(Piece::Fragment(progress.rate.as_ref().map_or_else(
+		|| Fragment::from(ProgressText("--".to_owned())),
+		rate_fragment,
+	)));
+	piece_list.push(Piece::Joint(Joint::Space));
+	piece_list.push(Piece::Fragment(word::eta()));
+	piece_list.push(Piece::Joint(Joint::Space));
+	piece_list.push(Piece::Fragment(progress.eta.map_or_else(
+		|| Fragment::from(ProgressText("--".to_owned())),
+		resource::elapsed,
+	)));
 	StyledLine {
 		piece_list,
 		tone: Tone::Pending,

@@ -32,10 +32,10 @@ fn total_row_has_counts_elapsed_rate_and_eta() {
 }
 
 #[test]
-fn total_row_omits_missing_rate_and_eta() {
+fn total_row_renders_missing_rate_and_eta_as_placeholders() {
 	let progress = ReportProgress::new(5);
 	let line = report_progress_total(&label!("api-test"), &progress, LineShape::Terminal);
-	assert_eq!(plain_line(&line), "RUN api-test 0|0/5 0s");
+	assert_eq!(plain_line(&line), "RUN api-test 0|0/5 0s -- ETA --");
 }
 
 #[test]
