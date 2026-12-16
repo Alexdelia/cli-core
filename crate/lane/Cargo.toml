@@ -6,7 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-lease = []
+lease = ["dep:lockfile", "dep:proc"]
 
 [lib]
 name = "lane"
@@ -15,7 +15,9 @@ name = "lane"
 clock.workspace = true
 futures.workspace = true
 jiff.workspace = true
+lockfile = { workspace = true, optional = true }
 pipeline.workspace = true
+proc = { workspace = true, optional = true }
 serde.workspace = true
 
 [dev-dependencies]

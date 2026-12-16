@@ -8,6 +8,8 @@ mod job_spec;
 mod job_spec_test;
 mod lane;
 mod lane_id;
+#[cfg(feature = "lease")]
+pub mod lease;
 mod planner;
 mod planner_policy;
 #[cfg(test)]

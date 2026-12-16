@@ -307,7 +307,9 @@ name = "cli-core-lane"
 version = "0.1.0"
 dependencies = [
  "cli-core-clock",
+ "cli-core-lockfile",
  "cli-core-pipeline",
+ "cli-core-proc",
  "futures",
  "jiff",
  "serde",
