@@ -5,6 +5,7 @@ use super::kind::Event;
 use super::task_id::TaskId;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "report"), derive(Eq))]
 pub struct Record {
 	pub at: Timestamp,
 	pub event: Event,

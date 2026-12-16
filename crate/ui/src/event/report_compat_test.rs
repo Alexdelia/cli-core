@@ -3,11 +3,13 @@ use super::decode;
 use super::{Event, Record, ReportRowId, RunHeader, TaskId, TaskOutcome, encode};
 #[cfg(feature = "report")]
 use crate::label;
+#[cfg(feature = "report")]
 use crate::resource;
 #[cfg(feature = "report")]
 use crate::{ReportDetailBlock, ReportOutcome, ReportProgress, ReportProgressRow, ReportRate};
 #[cfg(feature = "report")]
 use jiff::Timestamp;
+#[cfg(feature = "report")]
 use std::time::Duration;
 
 #[cfg(feature = "report")]

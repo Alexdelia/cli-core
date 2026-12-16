@@ -16,6 +16,7 @@ use crate::report::{ReportDetailBlock, ReportOutcome, ReportProgress};
 use crate::resource::{Command, Label};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(not(feature = "report"), derive(Eq))]
 #[serde(rename_all = "snake_case")]
 pub enum Event {
 	Debug {
