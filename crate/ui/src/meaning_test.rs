@@ -40,6 +40,35 @@ fn every_meaning_has_its_color() {
 }
 
 #[test]
+fn every_view_meaning_has_its_color() {
+	let table = [
+		(
+			Meaning::PhaseSpec,
+			ShownColor::Hue(Hue::True(199, 146, 234)),
+		),
+		(Meaning::PhasePlan, ShownColor::Hue(Hue::True(255, 180, 84))),
+		(
+			Meaning::PhaseBuild,
+			ShownColor::Hue(Hue::True(130, 170, 255)),
+		),
+		(
+			Meaning::PhaseReview,
+			ShownColor::Hue(Hue::True(255, 143, 171)),
+		),
+		(Meaning::PhaseLand, ShownColor::Hue(Hue::True(78, 201, 176))),
+		(
+			Meaning::PhaseBlocked,
+			ShownColor::Hue(Hue::True(255, 107, 107)),
+		),
+		(Meaning::Done, ShownColor::Hue(Hue::Green)),
+		(Meaning::Goal, ShownColor::Hue(Hue::Green)),
+	];
+	for (meaning, expected) in table {
+		assert_eq!(meaning.color(), Some(expected), "{meaning:?}");
+	}
+}
+
+#[test]
 fn brand_color_is_the_theme_choice() {
 	assert_eq!(Meaning::Brand("demo").color(), None);
 }
