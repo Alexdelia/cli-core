@@ -303,6 +303,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cli-core-lane"
+version = "0.1.0"
+dependencies = [
+ "cli-core-pipeline",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cli-core-lockfile"
 version = "0.1.0"
 dependencies = [
