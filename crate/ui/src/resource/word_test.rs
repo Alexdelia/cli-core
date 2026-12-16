@@ -4,9 +4,10 @@ use crate::resource::word;
 use crate::test_support::shown::{ansi, markup, plain};
 use crate::{Fragment, GlyphMode};
 
-fn phrase_list() -> [(Fragment, &'static str, &'static str); 3] {
+fn phrase_list() -> [(Fragment, &'static str, &'static str); 4] {
 	[
 		(word::cancelled(), "cancelled", "cancelled"),
+		(word::eta(), "ETA", "eta"),
 		(word::more(), "more", "more"),
 		(
 			word::not_touched_by_this_branch(),

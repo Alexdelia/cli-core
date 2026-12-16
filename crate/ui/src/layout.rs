@@ -17,10 +17,20 @@ mod notice_line;
 #[cfg(test)]
 mod notice_line_test;
 #[cfg(feature = "report")]
+mod report_detail_line;
+#[cfg(feature = "report")]
+#[cfg(test)]
+mod report_detail_line_test;
+#[cfg(feature = "report")]
 mod report_line;
 #[cfg(feature = "report")]
 #[cfg(test)]
 mod report_line_test;
+#[cfg(feature = "report")]
+mod report_progress_line;
+#[cfg(feature = "report")]
+#[cfg(test)]
+mod report_progress_line_test;
 mod run_count;
 mod run_line;
 #[cfg(test)]
@@ -45,7 +55,13 @@ pub(crate) use message_line::confirm_prompt;
 pub use message_line::{info, question};
 pub use notice_line::{error, warn};
 #[cfg(feature = "report")]
+pub use report_detail_line::{report_detail_content, report_detail_header, report_detail_location};
+#[cfg(feature = "report")]
 pub use report_line::{report_log_pointer, report_row, report_running, report_waiting};
+#[cfg(feature = "report")]
+pub use report_progress_line::{
+	report_progress_active, report_progress_total, report_progress_waiting,
+};
 pub use run_count::RunCount;
 pub use run_line::run_line;
 pub(crate) use run_line::{run_column_list, run_lead, run_name};

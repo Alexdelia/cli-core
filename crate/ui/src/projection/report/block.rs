@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use super::detail;
 use super::row::{NoticeKind, RowState};
 use crate::event::{Notice, TaskOutcome};
 use crate::layout::{self, LineShape, RunCount};
@@ -103,6 +104,7 @@ pub(crate) fn row_block(
 				.map(ReportLine::diagnostic),
 		);
 	}
+	line_list.extend(detail::detail_line_list(row.detail_list(), config, shapes));
 	if config.verbose {
 		for fragment_list in row.info_list() {
 			line_list.push(ReportLine::whole(layout::info(fragment_list, shapes.main)));

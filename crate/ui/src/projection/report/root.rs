@@ -4,11 +4,18 @@ mod append_test;
 mod block;
 #[cfg(test)]
 mod block_test;
+mod detail;
+mod detail_block;
+mod detail_window;
+#[cfg(test)]
+mod detail_window_test;
 mod dispatch;
 mod live;
 #[cfg(test)]
 mod live_test;
 mod notice;
+mod progress;
+mod progress_line;
 mod row;
 mod state;
 #[cfg(test)]

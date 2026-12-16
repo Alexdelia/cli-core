@@ -5,6 +5,7 @@ use jiff::Timestamp;
 
 use super::block::{self, LineShapes, ReportLine};
 use super::row::{NoticeKind, RowPhase, RowState};
+use super::{detail, progress};
 use crate::event::{Event, Notice, Record, ReportRowId, TaskId, TaskOutcome};
 use crate::fragment::Fragment;
 use crate::layout;
@@ -46,10 +47,10 @@ impl ReportState {
 			} => debug_line(level, &target, &message, show_debug),
 			Event::Error(notice) => self.notice(record, NoticeKind::Error, &notice, shapes),
 			Event::Info(fragment_list) => self.info(record, &fragment_list, shapes),
-			Event::ReportDetail { block: _block } => Change::None,
-			Event::ReportProgress {
-				progress: _progress,
-			} => Change::None,
+			Event::ReportDetail { block } => detail::attach(&mut self.row_map, record, block),
+			Event::ReportProgress { progress } => {
+				progress::attach(&mut self.row_map, record, progress)
+			}
 			Event::ReportLogPointer { path } => self.pointer(record, &path, shapes),
 			Event::ReportRowFinished {
 				duration_ms,

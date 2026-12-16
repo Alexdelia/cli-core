@@ -5,7 +5,7 @@ use crate::fragment::Fragment;
 use crate::label;
 use crate::prose::Prose;
 use crate::prose_part::ProsePart;
-use crate::report::ReportOutcome;
+use crate::report::{ReportDetailBlock, ReportOutcome, ReportProgress};
 use crate::resource::{self, Label};
 use crate::{prose, test_support::script};
 
@@ -53,6 +53,10 @@ pub(crate) fn row_started(id: u32, name: &str) -> Record {
 	)
 }
 
+pub(crate) fn row_detail(id: u32, block: ReportDetailBlock) -> Record {
+	script::at(Some(id), Event::ReportDetail { block })
+}
+
 pub(crate) fn row_finished(id: u32, outcome: ReportOutcome, duration_ms: u64) -> Record {
 	script::at(
 		Some(id),
@@ -61,6 +65,10 @@ pub(crate) fn row_finished(id: u32, outcome: ReportOutcome, duration_ms: u64) ->
 			outcome,
 		},
 	)
+}
+
+pub(crate) fn row_progress(id: u32, progress: ReportProgress) -> Record {
+	script::at(Some(id), Event::ReportProgress { progress })
 }
 
 pub(crate) fn global_warn(message: &str) -> Record {
