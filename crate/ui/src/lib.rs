@@ -128,8 +128,10 @@ pub use prose::Prose;
 pub use render_run_list::render_run_list;
 #[cfg(feature = "report")]
 pub use report::{
-	DEFAULT_DIAGNOSTIC_LIMIT, DiagnosticSelection, DiagnosticWindow, ReportConfig,
-	ReportDiagnostic, ReportDocument, ReportEntry, ReportOutcome, WindowedList,
+	DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, DEFAULT_DIAGNOSTIC_LIMIT,
+	DiagnosticSelection, DiagnosticWindow, ReportConfig, ReportDetailBlock, ReportDiagnostic,
+	ReportDocument, ReportEntry, ReportOutcome, ReportProgress, ReportProgressRow, ReportRate,
+	WindowedList,
 };
 pub use resource::{Label, LabelError};
 pub use run_file_name::EVENT_FILE_NAME;

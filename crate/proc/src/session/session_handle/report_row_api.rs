@@ -1,12 +1,24 @@
 use std::path::Path;
 
-use ui::{Fragment, Label, Notice, ReportRowId};
+use ui::{Fragment, Label, Notice, ReportDetailBlock, ReportProgress, ReportRowId};
 
 use super::super::report_row_handle::ReportRowHandle;
 use super::Session;
 use crate::error::ProcError;
 
 impl Session<'_> {
+	pub fn report_detail(
+		&self,
+		row: ReportRowId,
+		block: ReportDetailBlock,
+	) -> Result<(), ProcError> {
+		if !self.report_mode {
+			return Err(ProcError::ReportModeRequired);
+		}
+		self.journal().report_detail(self.clock().now(), row, block);
+		Ok(())
+	}
+
 	pub fn report_error<N>(&self, row: ReportRowId, notice: N)
 	where
 		N: Into<Notice>,
@@ -23,6 +35,19 @@ impl Session<'_> {
 	pub fn report_log_pointer(&self, row: ReportRowId, path: &Path) {
 		self.journal()
 			.report_log_pointer(self.clock().now(), row, path.to_path_buf());
+	}
+
+	pub fn report_progress(
+		&self,
+		row: ReportRowId,
+		progress: ReportProgress,
+	) -> Result<(), ProcError> {
+		if !self.report_mode {
+			return Err(ProcError::ReportModeRequired);
+		}
+		self.journal()
+			.report_progress(self.clock().now(), row, progress);
+		Ok(())
 	}
 
 	pub fn report_row(&self, label: Label) -> Result<ReportRowHandle<'_>, ProcError> {

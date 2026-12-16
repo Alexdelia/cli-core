@@ -134,6 +134,8 @@ fn replay(run_dir: &Path, mode: Mode, config: ReportConfig) -> (String, String) 
 fn verbose_all_config() -> ReportConfig {
 	ReportConfig {
 		all: true,
+		detail_block_limit: 32,
+		detail_line_limit: 20,
 		diagnostic_limit: 32,
 		verbose: true,
 	}

@@ -54,6 +54,8 @@ fn default_hides_trace_tasks_from_live_active_lines() {
 fn verbose_tracks_trace_activation_order_and_finish_removes_it() {
 	let config = ReportConfig {
 		all: false,
+		detail_block_limit: 32,
+		detail_line_limit: 20,
 		diagnostic_limit: 32,
 		verbose: true,
 	};

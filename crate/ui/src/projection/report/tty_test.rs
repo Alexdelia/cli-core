@@ -24,6 +24,8 @@ fn tty(verbose: bool) -> Solo<ReportTty> {
 		false,
 		ReportConfig {
 			all: false,
+			detail_block_limit: 32,
+			detail_line_limit: 20,
 			diagnostic_limit: 32,
 			verbose,
 		},

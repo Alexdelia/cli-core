@@ -4,7 +4,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use ui::{
-	Event, ReportOutcome, ReportRowId, TaskId, TaskOutcome, TransformId, label, prose, resource,
+	Event, ReportDetailBlock, ReportOutcome, ReportProgress, ReportProgressRow, ReportRate,
+	ReportRowId, TaskId, TaskOutcome, TransformId, label, prose, resource,
 };
 
 use crate::error::ProcError;
@@ -178,4 +179,108 @@ fn report_row_on_a_default_session_is_report_mode_required() {
 		assert!(matches!(row, Err(ProcError::ReportModeRequired)));
 	});
 	assert_eq!(run.end.value, ());
+}
+
+fn progress_snapshot(finished: u64) -> ReportProgress {
+	ReportProgress {
+		active_row_list: vec![ReportProgressRow::active(
+			resource::label(label!("batch")),
+			Some(finished),
+			Some(2),
+			Duration::from_secs(1),
+		)],
+		elapsed: Duration::from_secs(2),
+		eta: None,
+		failed: 0,
+		finished,
+		rate: Some(ReportRate::new(0.5, "tests/s")),
+		total: 4,
+		wait_row_list: vec![ReportProgressRow::waiting(
+			resource::label(label!("database")),
+			Duration::from_secs(1),
+		)],
+	}
+}
+
+fn detail_block(name: &str) -> ReportDetailBlock {
+	ReportDetailBlock::new(
+		resource::label(label!("patient")),
+		Some(format!("backend/{name}.rs:1:2")),
+		vec![vec![resource::label(label!("failed"))]],
+	)
+}
+
+#[test]
+fn report_row_handle_and_session_emit_progress_and_detail_in_order() {
+	let runner = ScriptedRunner::default();
+	let run = paused_report_session(&runner, async |session| {
+		let row = session.report_row(label!("api-test")).unwrap();
+		let id = row.id();
+		row.waiting();
+		row.progress(progress_snapshot(1));
+		row.detail(detail_block("first"));
+		session.report_progress(id, progress_snapshot(2)).unwrap();
+		session.report_detail(id, detail_block("second")).unwrap();
+		row.started();
+		row.finished(ReportOutcome::Failed, Duration::from_millis(9));
+	});
+	assert_eq!(run.end.outcome, TaskOutcome::Failed);
+	let attached: Vec<&Event> = run
+		.record_list
+		.iter()
+		.filter(|record| record.task == Some(TaskId(0)))
+		.map(|record| &record.event)
+		.collect();
+	assert_eq!(
+		attached,
+		[
+			&Event::ReportRowWaiting {
+				label: label!("api-test"),
+			},
+			&Event::ReportProgress {
+				progress: progress_snapshot(1),
+			},
+			&Event::ReportDetail {
+				block: detail_block("first"),
+			},
+			&Event::ReportProgress {
+				progress: progress_snapshot(2),
+			},
+			&Event::ReportDetail {
+				block: detail_block("second"),
+			},
+			&Event::ReportRowStarted {
+				label: label!("api-test"),
+			},
+			&Event::ReportRowFinished {
+				duration_ms: 9,
+				outcome: ReportOutcome::Failed,
+			},
+		]
+	);
+}
+
+#[test]
+fn session_progress_and_detail_require_report_mode() {
+	let runner = ScriptedRunner::default();
+	let run = paused_session(&runner, async |session| {
+		let id = ReportRowId(TaskId(0));
+		assert!(matches!(
+			session.report_progress(id, progress_snapshot(1)),
+			Err(ProcError::ReportModeRequired)
+		));
+		assert!(matches!(
+			session.report_detail(id, detail_block("first")),
+			Err(ProcError::ReportModeRequired)
+		));
+	});
+	assert_eq!(run.end.value, ());
+	assert!(run.record_list.iter().all(|record| {
+		!matches!(
+			&record.event,
+			Event::ReportProgress {
+				progress: _progress
+			}
+		) && !matches!(&record.event, Event::ReportDetail { block: _block })
+	}));
 }

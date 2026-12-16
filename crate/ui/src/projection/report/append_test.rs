@@ -12,6 +12,8 @@ use crate::test_support::solo::Solo;
 fn config(all: bool, verbose: bool) -> ReportConfig {
 	ReportConfig {
 		all,
+		detail_block_limit: 32,
+		detail_line_limit: 20,
 		diagnostic_limit: 32,
 		verbose,
 	}

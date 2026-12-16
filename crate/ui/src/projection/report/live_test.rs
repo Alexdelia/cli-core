@@ -28,6 +28,8 @@ fn feed(report_state: &mut ReportState, run_state: &mut RunState, record: &Recor
 fn live_lines_use_activation_order_clip_rows_and_elapsed() {
 	let config = ReportConfig {
 		all: false,
+		detail_block_limit: 32,
+		detail_line_limit: 20,
 		diagnostic_limit: 32,
 		verbose: true,
 	};

@@ -2,7 +2,7 @@ use std::fmt::{self, Debug, Formatter};
 use std::time::Duration;
 
 use clock::Clock;
-use ui::{Label, ReportOutcome, ReportRowId};
+use ui::{Label, ReportDetailBlock, ReportOutcome, ReportProgress, ReportRowId};
 
 use crate::journal::Journal;
 
@@ -23,6 +23,10 @@ impl Debug for ReportRowHandle<'_> {
 }
 
 impl<'session> ReportRowHandle<'session> {
+	pub fn detail(&self, block: ReportDetailBlock) {
+		self.journal.report_detail(self.clock.now(), self.id, block);
+	}
+
 	pub fn finished(self, outcome: ReportOutcome, duration: Duration) {
 		self.journal
 			.report_finished(self.clock.now(), self.id, outcome, duration);
@@ -45,6 +49,11 @@ impl<'session> ReportRowHandle<'session> {
 			journal,
 			label,
 		}
+	}
+
+	pub fn progress(&self, progress: ReportProgress) {
+		self.journal
+			.report_progress(self.clock.now(), self.id, progress);
 	}
 
 	pub fn started(&self) {

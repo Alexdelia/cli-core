@@ -5,7 +5,10 @@ use std::time::Duration;
 
 use ui::test_support::captured_on::captured_on;
 use ui::test_support::recorded::event_list;
-use ui::{Event, OutputOption, ReportConfig, ReportOutcome, TaskId, Terminal, label};
+use ui::{
+	Event, OutputOption, ReportConfig, ReportDetailBlock, ReportOutcome, ReportProgress,
+	ReportRate, TaskId, Terminal, label, resource,
+};
 
 use crate::test_support::sandbox::Sandbox;
 use crate::{Exit, opened_report_session_run, report_session_run};
@@ -126,4 +129,57 @@ fn report_session_run_ids_include_journal_tasks() {
 		},
 	);
 	assert_eq!(exit, Exit::Ok);
+}
+
+#[test]
+fn report_session_run_records_progress_and_detail_for_a_row() {
+	let sandbox = Sandbox::new().unwrap();
+	let mut captured = captured_on(Terminal::default());
+	let exit = report_session_run(
+		sandbox.context(&mut captured.stdio),
+		label!("exec"),
+		&[],
+		OutputOption::default(),
+		ReportConfig::default(),
+		async |session| {
+			let row = session.report_row(label!("api-test")).unwrap();
+			row.waiting();
+			let progress = ReportProgress {
+				active_row_list: Vec::new(),
+				elapsed: Duration::from_secs(1),
+				eta: None,
+				failed: 0,
+				finished: 0,
+				rate: Some(ReportRate::new(0.0, "tests/s")),
+				total: 1,
+				wait_row_list: Vec::new(),
+			};
+			let block =
+				ReportDetailBlock::new(resource::label(label!("api-test")), None, vec![Vec::new()]);
+			row.progress(progress);
+			row.detail(block);
+			row.finished(ReportOutcome::Passed, Duration::from_millis(7));
+			Exit::Ok
+		},
+	);
+	assert_eq!(exit, Exit::Ok);
+	let event_list = event_list(&sandbox.latest_run()).unwrap();
+	let progress_count = event_list
+		.iter()
+		.filter(|event| {
+			matches!(
+				event,
+				Event::ReportProgress {
+					progress: _progress
+				}
+			)
+		})
+		.count();
+	let detail_count = event_list
+		.iter()
+		.filter(|event| matches!(event, Event::ReportDetail { block: _block }))
+		.count();
+	assert_eq!(progress_count, 1);
+	assert_eq!(detail_count, 1);
+	assert_report_log(&event_list);
 }

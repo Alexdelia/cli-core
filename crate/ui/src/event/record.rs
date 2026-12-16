@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use super::kind::Event;
 use super::task_id::TaskId;
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Record {
 	pub at: Timestamp,
 	pub event: Event,
