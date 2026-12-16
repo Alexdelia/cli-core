@@ -6,6 +6,7 @@ use crate::{Job, JobId, ReleasePoint, ResourceRequest, WorkUnit};
 pub struct JobSpec {
 	child_job_list: Vec<Self>,
 	job: Job,
+	lane_required: bool,
 	release_point_list: Vec<ReleasePoint>,
 	resource_request_list: Vec<ResourceRequest>,
 	work_unit_list: Vec<WorkUnit>,
@@ -28,6 +29,11 @@ impl JobSpec {
 	}
 
 	#[must_use]
+	pub const fn lane_required(&self) -> bool {
+		self.lane_required
+	}
+
+	#[must_use]
 	pub fn name(&self) -> &str {
 		self.job.name()
 	}
@@ -37,6 +43,7 @@ impl JobSpec {
 		Self {
 			child_job_list: Vec::new(),
 			job,
+			lane_required: true,
 			release_point_list: Vec::new(),
 			resource_request_list: Vec::new(),
 			work_unit_list: Vec::new(),
@@ -74,6 +81,12 @@ impl JobSpec {
 	#[must_use]
 	pub fn with_work_unit(mut self, work_unit: WorkUnit) -> Self {
 		self.work_unit_list.push(work_unit);
+		self
+	}
+
+	#[must_use]
+	pub const fn without_lane(mut self) -> Self {
+		self.lane_required = false;
 		self
 	}
 

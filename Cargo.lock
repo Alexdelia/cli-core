@@ -306,9 +306,14 @@ dependencies = [
 name = "cli-core-lane"
 version = "0.1.0"
 dependencies = [
+ "cli-core-clock",
  "cli-core-pipeline",
+ "futures",
+ "jiff",
  "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

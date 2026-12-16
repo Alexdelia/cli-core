@@ -1,5 +1,4 @@
 mod event;
-mod event_sink;
 #[cfg(test)]
 mod event_test;
 mod job;
@@ -25,6 +24,12 @@ mod resource_pool;
 mod resource_pool_test;
 mod resource_request;
 mod run_id;
+mod runner;
+mod scheduler;
+#[cfg(test)]
+mod scheduler_test;
+#[cfg(test)]
+mod test_support;
 mod work_constraint;
 mod work_estimate;
 mod work_id;
@@ -37,7 +42,6 @@ mod work_source_test;
 mod work_unit;
 
 pub use event::{Event, EventPayload};
-pub use event_sink::EventSink;
 pub use job::Job;
 pub use job_id::JobId;
 pub use job_spec::JobSpec;
@@ -53,6 +57,8 @@ pub use resource::ResourceId;
 pub use resource_pool::{ResourceError, ResourceGuard, ResourcePool};
 pub use resource_request::ResourceRequest;
 pub use run_id::RunId;
+pub use runner::{EventSink, EventStream, NoopSessionHook, SessionHook, WorkContext, WorkExecutor};
+pub use scheduler::{ReadinessError, ReadinessProbe, RunReport, Runner, WorkOutcome, WorkReport};
 pub use work_constraint::WorkConstraint;
 pub use work_estimate::{estimate_lane, estimate_work, work_weight};
 pub use work_id::WorkId;

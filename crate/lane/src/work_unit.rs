@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ResourceRequest, WorkConstraint, WorkId, WorkKind};
+use crate::{Readiness, ResourceRequest, WorkConstraint, WorkId, WorkKind};
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct WorkUnit {
@@ -11,6 +11,7 @@ pub struct WorkUnit {
 	id: WorkId,
 	kind: WorkKind,
 	name: String,
+	readiness: Option<Readiness>,
 	resource_request_list: Vec<ResourceRequest>,
 	weight: u32,
 }
@@ -52,9 +53,15 @@ impl WorkUnit {
 			id,
 			kind,
 			name: name.into(),
+			readiness: None,
 			resource_request_list: Vec::new(),
 			weight,
 		}
+	}
+
+	#[must_use]
+	pub const fn readiness(&self) -> Option<&Readiness> {
+		self.readiness.as_ref()
 	}
 
 	#[must_use]
@@ -76,6 +83,12 @@ impl WorkUnit {
 	#[must_use]
 	pub const fn with_estimated_duration(mut self, duration: Duration) -> Self {
 		self.estimated_duration = Some(duration);
+		self
+	}
+
+	#[must_use]
+	pub fn with_readiness(mut self, readiness: Readiness) -> Self {
+		self.readiness = Some(readiness);
 		self
 	}
 

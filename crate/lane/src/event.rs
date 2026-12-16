@@ -2,7 +2,8 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{JobId, LaneId, Progress, Readiness, ResourceRequest, RunId};
+use crate::scheduler::WorkOutcome;
+use crate::{JobId, LaneId, Progress, Readiness, ResourceRequest, RunId, WorkId};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Event {
@@ -54,6 +55,16 @@ pub enum EventPayload {
 		success: bool,
 		took: Duration,
 	},
+	LaneAcquired {
+		job_id: JobId,
+		lane_id: LaneId,
+		work_id: WorkId,
+	},
+	LaneReleased {
+		job_id: JobId,
+		lane_id: LaneId,
+		work_id: WorkId,
+	},
 	Progress {
 		progress: Progress,
 	},
@@ -85,5 +96,20 @@ pub enum EventPayload {
 	},
 	Warning {
 		message: String,
+	},
+	WorkFinished {
+		job_id: JobId,
+		outcome: WorkOutcome,
+		took: Duration,
+		work_id: WorkId,
+	},
+	WorkQueued {
+		job_id: JobId,
+		work_id: WorkId,
+	},
+	WorkStarted {
+		job_id: JobId,
+		lane_id: Option<LaneId>,
+		work_id: WorkId,
 	},
 }

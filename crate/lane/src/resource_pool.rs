@@ -22,6 +22,7 @@ pub enum ResourceError {
 		expected: ResourceId,
 		requested: ResourceId,
 	},
+	Unknown(ResourceId),
 }
 
 #[derive(Debug)]
@@ -32,7 +33,7 @@ pub struct ResourceGuard {
 	state: Arc<Mutex<PoolState>>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ResourcePool {
 	resource_id: ResourceId,
 	state: Arc<Mutex<PoolState>>,
@@ -56,6 +57,7 @@ impl fmt::Display for ResourceError {
 				f,
 				"resource request for `{requested}` does not match pool `{expected}`"
 			),
+			Self::Unknown(resource_id) => write!(f, "unknown resource `{resource_id}`"),
 		}
 	}
 }
