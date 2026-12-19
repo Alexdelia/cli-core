@@ -1,4 +1,6 @@
-use serde_json::json;
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
 
 use super::{ReportDiagnostic, ReportDocument, ReportEntry, ReportOutcome};
 
@@ -19,6 +21,7 @@ fn entry(
 	log: Option<&str>,
 ) -> ReportEntry {
 	ReportEntry {
+		extra: BTreeMap::new(),
 		name: name.to_owned(),
 		outcome,
 		failing,
@@ -202,4 +205,93 @@ fn caller_order_is_preserved_and_false_passed_is_kept() {
 	assert_eq!(json["check"][0]["name"], "z");
 	assert_eq!(json["check"][1]["name"], "a");
 	assert_eq!(json["passed"], false);
+}
+
+#[test]
+fn extra_is_flattened_into_entry_json_and_empty_map_preserves_bytes() {
+	let plain = ReportDocument::new(
+		vec![entry(
+			"api-test",
+			ReportOutcome::Passed,
+			Vec::new(),
+			Vec::new(),
+			Some(3),
+			None,
+		)],
+		true,
+	);
+	let mut extra_entry = entry(
+		"api-test",
+		ReportOutcome::Passed,
+		Vec::new(),
+		Vec::new(),
+		Some(3),
+		None,
+	);
+	let _inserted = extra_entry.extra.insert(
+		"api_test".to_owned(),
+		json!({
+			"selected": 2_u64,
+			"failed": 0_u64,
+			"failing": [],
+		}),
+	);
+	let extended = ReportDocument::new(vec![extra_entry], true);
+	let plain_json = plain.to_json(false);
+	let extended_json = extended.to_json(false);
+	assert_eq!(
+		serde_json::to_string(&plain_json).unwrap(),
+		r#"{"cached":0,"check":[{"failing":[],"log":null,"name":"api-test","passed":true,"status":"passed","took_ms":3}],"executed":{"failed":0,"passed":1,"total":1},"passed":true,"skipped":0}"#
+	);
+	assert_eq!(
+		serde_json::to_value(&extended_json["check"][0]["api_test"]).unwrap(),
+		json!({
+			"selected": 2_u64,
+			"failed": 0_u64,
+			"failing": [],
+		})
+	);
+	for key in ["failing", "log", "name", "passed", "status", "took_ms"] {
+		assert_eq!(extended_json["check"][0][key], plain_json["check"][0][key]);
+	}
+	let all_json = extended.to_json(true);
+	assert_eq!(all_json["check"][0]["api_test"]["failing"], json!([]));
+	assert_eq!(all_json["check"][0]["untouched"], json!([]));
+}
+
+#[test]
+fn extra_never_replaces_a_core_field() {
+	let mut clashing = entry(
+		"api-test",
+		ReportOutcome::Passed,
+		Vec::new(),
+		Vec::new(),
+		Some(3),
+		None,
+	);
+	for key in ["status", "name"] {
+		let _inserted = clashing.extra.insert(key.to_owned(), json!("forged"));
+	}
+	let json = ReportDocument::new(vec![clashing], true).to_json(false);
+	assert_eq!(json["check"][0]["status"], "passed");
+	assert_eq!(json["check"][0]["name"], "api-test");
+}
+
+#[test]
+fn extra_values_stay_attached_when_all_lifts_untouched() {
+	let mut extended_entry = entry(
+		"api-test",
+		ReportOutcome::Failed,
+		Vec::new(),
+		Vec::new(),
+		Some(8),
+		Some("/run/api.log"),
+	);
+	let _inserted = extended_entry
+		.extra
+		.insert("api_test".to_owned(), json!({"failing": [{"name": "a"}]}));
+	let document = ReportDocument::new(vec![extended_entry], false);
+	let check: &Value = &document.to_json(true)["check"][0];
+	assert_eq!(check["log"], "/run/api.log");
+	assert_eq!(check["api_test"]["failing"][0]["name"], "a");
 }

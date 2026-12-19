@@ -10,6 +10,7 @@ pub struct RunHook<'hook> {
 	pub accepted: &'hook dyn Fn(Interrupt) -> bool,
 	pub line: &'hook dyn Fn(&ChildLine),
 	pub spawned: &'hook dyn Fn(u32),
+	pub stderr_line: &'hook dyn Fn(&ChildLine),
 }
 
 impl Debug for RunHook<'_> {
@@ -24,15 +25,18 @@ impl Default for RunHook<'_> {
 			spawned: &unreported,
 			accepted: &refused,
 			line: &ignored,
+			stderr_line: &ignored,
 		}
 	}
 }
 
 impl RunHook<'_> {
 	pub(super) fn chunk_read(&self, chunk: &ChildChunk) {
-		if chunk.stream == Stream::Stdout {
-			chunk.line_list.iter().for_each(self.line);
-		}
+		let hook = match chunk.stream {
+			Stream::Stdout => self.line,
+			Stream::Stderr => self.stderr_line,
+		};
+		chunk.line_list.iter().for_each(hook);
 	}
 }
 

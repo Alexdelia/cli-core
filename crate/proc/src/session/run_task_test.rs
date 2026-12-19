@@ -1000,6 +1000,32 @@ fn hook_sees_each_complete_line() {
 }
 
 #[test]
+fn stderr_lines_reach_only_the_stderr_hook() {
+	let script = ScriptedChild::default()
+		.chunk(millisecond(0), Stream::Stdout, &["out"])
+		.chunk(millisecond(10), Stream::Stderr, &["err"])
+		.exit(millisecond(20), Some(ChildExit::Code(0)));
+	let runner = ScriptedRunner::default().child(&["flutter", "run"], script);
+	let out_seen = RefCell::new(Vec::new());
+	let err_seen = RefCell::new(Vec::new());
+	let stdout_seen = |line: &ChildLine| out_seen.borrow_mut().push(line.clone());
+	let stderr_seen = |line: &ChildLine| err_seen.borrow_mut().push(line.clone());
+	let hook = RunHook {
+		line: &stdout_seen,
+		stderr_line: &stderr_seen,
+		..RunHook::default()
+	};
+	let _run = paused_session(&runner, async |session| {
+		session
+			.run_hooked(label!("flutter"), None, program(&["flutter", "run"]), hook)
+			.await
+			.unwrap()
+	});
+	assert_eq!(out_seen.into_inner(), [ChildLine::new("out")]);
+	assert_eq!(err_seen.into_inner(), [ChildLine::new("err")]);
+}
+
+#[test]
 fn hook_skips_partial_line() {
 	let script = ScriptedChild::default()
 		.chunk(millisecond(0), Stream::Stdout, &["a"])

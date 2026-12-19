@@ -11,7 +11,7 @@ use crate::event_log::event_opener::create_event_file;
 use crate::event_log::log_error::LogError;
 use crate::event_log::run_opening::{RunOpening, record_start};
 use crate::event_log::run_tally::RunTally;
-use crate::report::{ReportConfig, ReportOutcome};
+use crate::report::{ReportConfig, ReportDetailBlock, ReportOutcome, ReportProgress};
 use crate::resource::Label;
 
 impl EventLog<'_> {
@@ -45,6 +45,16 @@ impl EventLog<'_> {
 		self.report_config
 	}
 
+	pub fn report_detail(
+		&mut self,
+		at: Timestamp,
+		id: ReportRowId,
+		block: ReportDetailBlock,
+	) -> Result<(), LogError> {
+		self.recorder
+			.emit_at(at, Some(id.0), Event::ReportDetail { block })
+	}
+
 	pub fn report_finished(
 		&mut self,
 		at: Timestamp,
@@ -76,6 +86,16 @@ impl EventLog<'_> {
 			Some(id.0),
 			Event::ReportLogPointer { path: path_string },
 		)
+	}
+
+	pub fn report_progress(
+		&mut self,
+		at: Timestamp,
+		id: ReportRowId,
+		progress: ReportProgress,
+	) -> Result<(), LogError> {
+		self.recorder
+			.emit_at(at, Some(id.0), Event::ReportProgress { progress })
 	}
 
 	pub fn report_started(

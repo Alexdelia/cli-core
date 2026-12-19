@@ -12,7 +12,7 @@ use super::transform_id::TransformId;
 use crate::fragment::Fragment;
 use crate::level::Level;
 #[cfg(feature = "report")]
-use crate::report::ReportOutcome;
+use crate::report::{ReportDetailBlock, ReportOutcome, ReportProgress};
 use crate::resource::{Command, Label};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,8 +27,16 @@ pub enum Event {
 	Error(Notice),
 	Info(Vec<Fragment>),
 	#[cfg(feature = "report")]
+	ReportDetail {
+		block: ReportDetailBlock,
+	},
+	#[cfg(feature = "report")]
 	ReportLogPointer {
 		path: String,
+	},
+	#[cfg(feature = "report")]
+	ReportProgress {
+		progress: ReportProgress,
 	},
 	#[cfg(feature = "report")]
 	ReportRowFinished {

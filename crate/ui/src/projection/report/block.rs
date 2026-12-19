@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use super::detail;
 use super::row::{NoticeKind, RowState};
 use crate::event::{Notice, TaskOutcome};
 use crate::layout::{self, LineShape, RunCount};
@@ -90,6 +91,7 @@ pub(crate) fn row_block(
 		};
 		line_list.extend(rendered.into_iter().map(ReportLine::diagnostic));
 	}
+	line_list.extend(detail::detail_line_list(row.detail_list(), config, shapes));
 	if let Some(pointer) = row.pointer() {
 		line_list.push(ReportLine::whole(layout::report_log_pointer(
 			pointer,

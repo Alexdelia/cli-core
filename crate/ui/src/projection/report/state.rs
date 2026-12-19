@@ -5,6 +5,7 @@ use jiff::Timestamp;
 
 use super::block::{self, LineShapes, ReportLine};
 use super::row::{NoticeKind, RowPhase, RowState};
+use super::{detail, progress};
 use crate::event::{Event, Notice, Record, ReportRowId, TaskId, TaskOutcome};
 use crate::fragment::Fragment;
 use crate::layout;
@@ -31,6 +32,65 @@ pub(crate) struct ReportState {
 }
 
 impl ReportState {
+	fn event_change(
+		&mut self,
+		record: &Record,
+		run_state: &RunState,
+		shapes: LineShapes,
+		show_debug: bool,
+	) -> Change {
+		match record.event.clone() {
+			Event::Debug {
+				level,
+				message,
+				target,
+			} => debug_line(level, &target, &message, show_debug),
+			Event::Error(notice) => self.notice(record, NoticeKind::Error, &notice, shapes),
+			Event::Info(fragment_list) => self.info(record, &fragment_list, shapes),
+			Event::ReportDetail { block } => detail::attach(&mut self.row_map, record, block),
+			Event::ReportProgress { progress } => {
+				progress::attach(&mut self.row_map, record, progress)
+			}
+			Event::ReportLogPointer { path } => self.pointer(record, &path, shapes),
+			Event::ReportRowFinished {
+				duration_ms,
+				outcome,
+			} => self.row_finished(record, duration_ms, outcome, shapes),
+			Event::ReportRowStarted { label } => self.row_started(record, &label),
+			Event::ReportRowWaiting { label } => self.row_waiting(record, &label),
+			Event::Resized(_) => Change::Redraw,
+			Event::RunStarted(_header) => Change::None,
+			Event::TaskOutput {
+				line: _line,
+				stream: _stream,
+			}
+			| Event::TaskPartial {
+				line: _line,
+				stream: _stream,
+			} => Change::None,
+			Event::Summary {
+				duration_ms,
+				failed,
+				outcome,
+				passed,
+				total,
+			} => self.summary(duration_ms, failed, outcome, passed, total, shapes),
+			Event::TaskFinished {
+				duration_ms,
+				exit: _exit,
+				outcome,
+			} => self.task_finished(record, run_state, duration_ms, outcome, shapes),
+			Event::TaskStarted {
+				command: _command,
+				invocation: _invocation,
+				label: _label,
+				transform: _transform,
+			} => self.task_started(record),
+			Event::Tick => Change::Tick,
+			Event::Warn(notice) => self.notice(record, NoticeKind::Warn, &notice, shapes),
+		}
+	}
+
 	fn info(&mut self, record: &Record, fragment_list: &[Fragment], shapes: LineShapes) -> Change {
 		if let Some(task_id) = record.task
 			&& let Some(row) = self.row_map.get_mut(&ReportRowId(task_id))
@@ -106,54 +166,8 @@ impl ReportState {
 		show_debug: bool,
 	) -> Change {
 		self.latest_at = self.latest_at.max(record.at);
-		match record.event.clone() {
-			Event::Debug {
-				level,
-				message,
-				target,
-			} => debug_line(level, &target, &message, show_debug),
-			Event::Error(notice) => self.notice(record, NoticeKind::Error, &notice, shapes),
-			Event::Info(fragment_list) => self.info(record, &fragment_list, shapes),
-			Event::ReportLogPointer { path } => self.pointer(record, &path, shapes),
-			Event::ReportRowFinished {
-				duration_ms,
-				outcome,
-			} => self.row_finished(record, duration_ms, outcome, shapes),
-			Event::ReportRowStarted { label } => self.row_started(record, &label),
-			Event::ReportRowWaiting { label } => self.row_waiting(record, &label),
-			Event::Resized(_) => Change::Redraw,
-			Event::RunStarted(_header) => Change::None,
-			Event::TaskOutput {
-				line: _line,
-				stream: _stream,
-			}
-			| Event::TaskPartial {
-				line: _line,
-				stream: _stream,
-			} => Change::None,
-			Event::Summary {
-				duration_ms,
-				failed,
-				outcome,
-				passed,
-				total,
-			} => self.summary(duration_ms, failed, outcome, passed, total, shapes),
-			Event::TaskFinished {
-				duration_ms,
-				exit: _exit,
-				outcome,
-			} => self.task_finished(record, run_state, duration_ms, outcome, shapes),
-			Event::TaskStarted {
-				command: _command,
-				invocation: _invocation,
-				label: _label,
-				transform: _transform,
-			} => self.task_started(record),
-			Event::Tick => Change::Tick,
-			Event::Warn(notice) => self.notice(record, NoticeKind::Warn, &notice, shapes),
-		}
+		self.event_change(record, run_state, shapes, show_debug)
 	}
-
 	fn row_finished(
 		&mut self,
 		record: &Record,

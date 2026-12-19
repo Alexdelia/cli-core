@@ -62,7 +62,7 @@ fn entry_json(entry: &ReportEntry, all: bool) -> Value {
 	} else {
 		None
 	};
-	if all {
+	let mut value = if all {
 		json!({
 			"name": entry.name.as_str(),
 			"status": entry.outcome.status(),
@@ -81,5 +81,11 @@ fn entry_json(entry: &ReportEntry, all: bool) -> Value {
 			"took_ms": took_ms,
 			"log": entry.log.as_deref(),
 		})
+	};
+	if let Some(object) = value.as_object_mut() {
+		for (key, extra) in &entry.extra {
+			let _kept = object.entry(key.clone()).or_insert_with(|| extra.clone());
+		}
 	}
+	value
 }

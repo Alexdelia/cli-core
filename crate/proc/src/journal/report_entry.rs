@@ -2,15 +2,25 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use jiff::Timestamp;
-use ui::{EventLog, Label, ReportOutcome, ReportRowId};
+use ui::{EventLog, Label, ReportDetailBlock, ReportOutcome, ReportProgress, ReportRowId};
 
 use super::latch::Latch;
 
 pub(super) enum ReportEntry {
+	Detail {
+		at: Timestamp,
+		block: Box<ReportDetailBlock>,
+		id: ReportRowId,
+	},
 	LogPointer {
 		at: Timestamp,
 		id: ReportRowId,
 		path: PathBuf,
+	},
+	Progress {
+		at: Timestamp,
+		id: ReportRowId,
+		progress: Box<ReportProgress>,
 	},
 	RowFinished {
 		at: Timestamp,
@@ -33,8 +43,14 @@ pub(super) enum ReportEntry {
 impl ReportEntry {
 	pub(super) fn apply(self, log: &mut EventLog<'_>, latch: &mut Latch) {
 		match self {
+			Self::Detail { at, block, id } => {
+				latch.observe(log.report_detail(at, id, *block));
+			}
 			Self::LogPointer { at, id, path } => {
 				latch.observe(log.report_log_pointer(at, id, &path));
+			}
+			Self::Progress { at, id, progress } => {
+				latch.observe(log.report_progress(at, id, *progress));
 			}
 			Self::RowFinished {
 				at,

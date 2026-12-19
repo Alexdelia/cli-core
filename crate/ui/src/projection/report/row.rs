@@ -5,6 +5,7 @@ use jiff::Timestamp;
 use super::notice::diagnostic_standing;
 use crate::event::Notice;
 use crate::fragment::Fragment;
+use crate::report::{ReportDetailBlock, ReportProgress};
 use crate::resource::Label;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,11 +28,13 @@ pub(crate) struct RunnerNotice {
 
 #[derive(Clone, Debug)]
 pub(crate) struct RowState {
+	detail_list: Vec<ReportDetailBlock>,
 	failing: Vec<Notice>,
 	info_list: Vec<Vec<Fragment>>,
 	label: Label,
 	phase: RowPhase,
 	pointer: Option<PathBuf>,
+	progress: Option<ReportProgress>,
 	runner: Vec<RunnerNotice>,
 	sequence: u64,
 	started_at: Timestamp,
@@ -39,6 +42,10 @@ pub(crate) struct RowState {
 }
 
 impl RowState {
+	pub(crate) fn attach_detail(&mut self, block: ReportDetailBlock) {
+		self.detail_list.push(block);
+	}
+
 	pub(crate) fn attach_error(&mut self, notice: Notice) {
 		self.attach_notice(NoticeKind::Error, notice);
 	}
@@ -59,8 +66,16 @@ impl RowState {
 		self.pointer = Some(path);
 	}
 
+	pub(crate) fn attach_progress(&mut self, progress: ReportProgress) {
+		self.progress = Some(progress);
+	}
+
 	pub(crate) fn attach_warn(&mut self, notice: Notice) {
 		self.attach_notice(NoticeKind::Warn, notice);
+	}
+
+	pub(crate) fn detail_list(&self) -> &[ReportDetailBlock] {
+		&self.detail_list
 	}
 
 	pub(crate) fn failing(&self) -> &[Notice] {
@@ -82,11 +97,13 @@ impl RowState {
 		started_at: Timestamp,
 	) -> Self {
 		Self {
+			detail_list: Vec::new(),
 			failing: Vec::new(),
 			info_list: Vec::new(),
 			label,
 			phase,
 			pointer: None,
+			progress: None,
 			runner: Vec::new(),
 			sequence,
 			started_at,
@@ -100,6 +117,10 @@ impl RowState {
 
 	pub(crate) const fn pointer(&self) -> Option<&PathBuf> {
 		self.pointer.as_ref()
+	}
+
+	pub(crate) const fn progress(&self) -> Option<&ReportProgress> {
+		self.progress.as_ref()
 	}
 
 	pub(crate) fn runner(&self) -> &[RunnerNotice] {

@@ -13,7 +13,7 @@ use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
 use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
 #[cfg(feature = "report")]
-use ui::{ReportOutcome, ReportRowId};
+use ui::{ReportDetailBlock, ReportOutcome, ReportProgress, ReportRowId};
 
 use super::ask_request::AskRequest;
 use super::entry::Entry;
@@ -175,6 +175,15 @@ impl Journal {
 	}
 
 	#[cfg(feature = "report")]
+	pub(crate) fn report_detail(&self, at: Timestamp, id: ReportRowId, block: ReportDetailBlock) {
+		self.send(Entry::Report(ReportEntry::Detail {
+			at,
+			block: Box::new(block),
+			id,
+		}));
+	}
+
+	#[cfg(feature = "report")]
 	pub(crate) fn report_finished(
 		&self,
 		at: Timestamp,
@@ -193,6 +202,15 @@ impl Journal {
 	#[cfg(feature = "report")]
 	pub(crate) fn report_log_pointer(&self, at: Timestamp, id: ReportRowId, path: PathBuf) {
 		self.send(Entry::Report(ReportEntry::LogPointer { at, id, path }));
+	}
+
+	#[cfg(feature = "report")]
+	pub(crate) fn report_progress(&self, at: Timestamp, id: ReportRowId, progress: ReportProgress) {
+		self.send(Entry::Report(ReportEntry::Progress {
+			at,
+			id,
+			progress: Box::new(progress),
+		}));
 	}
 
 	#[cfg(feature = "report")]

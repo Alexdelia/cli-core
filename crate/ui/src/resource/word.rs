@@ -11,6 +11,7 @@ pub const PHRASE: StyleKey = StyleKey::new("word.phrase");
 #[serde(rename_all = "snake_case")]
 pub enum Word {
 	Cancelled,
+	Eta,
 	More,
 	NotTouchedByThisBranch,
 }
@@ -19,6 +20,7 @@ impl Word {
 	const fn text(self) -> &'static str {
 		match self {
 			Self::Cancelled => "cancelled",
+			Self::Eta => "ETA",
 			Self::More => "more",
 			Self::NotTouchedByThisBranch => "not touched by this branch",
 		}
@@ -36,6 +38,11 @@ impl Leaf for Word {
 #[must_use]
 pub fn cancelled() -> Fragment {
 	Fragment::from(Word::Cancelled)
+}
+
+#[must_use]
+pub fn eta() -> Fragment {
+	Fragment::from(Word::Eta)
 }
 
 #[must_use]

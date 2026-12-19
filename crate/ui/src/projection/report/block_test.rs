@@ -55,6 +55,8 @@ fn block_orders_categories_and_tracks_channel_and_fit() {
 	row.attach_info(vec![resource::label(label!("detail"))]);
 	let config = ReportConfig {
 		all: true,
+		detail_block_limit: 32,
+		detail_line_limit: 20,
 		diagnostic_limit: 32,
 		verbose: true,
 	};
