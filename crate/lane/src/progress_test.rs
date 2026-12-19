@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::{ActiveWork, Progress, WaitingWork};
+use crate::{ActiveWork, Progress, WaitingWork, rate_per_second};
 
 #[test]
 fn progress_tracks_counts_invariant_active_wait_and_unknown_placeholders() {
@@ -55,4 +55,9 @@ fn progress_marks_complete_and_rejects_invalid_invariant() {
 	assert_eq!(progress.eta(), Some(Duration::ZERO));
 	progress.record_finished(true, Duration::from_secs(2));
 	assert!(!progress.invariant_holds());
+}
+
+#[test]
+fn a_rate_past_the_counter_range_is_unknown() {
+	assert_eq!(rate_per_second(usize::MAX, Duration::from_secs(1)), None);
 }

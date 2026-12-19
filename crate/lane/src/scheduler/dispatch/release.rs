@@ -28,26 +28,24 @@ pub(crate) fn apply_release_stage(
 		}
 	}
 	if release_lanes {
-		if let Some(released_job) = scheduler.job_map.get_mut(job_id) {
+		scheduler.update_job(job_id, |released_job| {
 			released_job.lane_release_requested = true;
-		}
+		});
 		release_every_idle_lane(scheduler, job_id);
 	}
 }
 
 fn release_resource(scheduler: &mut Scheduler<'_>, job_id: &JobId, resource_id: &ResourceId) {
-	let Some(job) = scheduler.job_map.get_mut(job_id) else {
+	let held = scheduler.job_map.get_mut(job_id).and_then(|job| {
+		let index = job
+			.held_resource_list
+			.iter()
+			.position(|held| held.request.resource_id() == resource_id)?;
+		Some(job.held_resource_list.remove(index))
+	});
+	let Some(HeldResource { guard, request }) = held else {
 		return;
 	};
-	let Some(index) = job
-		.held_resource_list
-		.iter()
-		.position(|held| held.request.resource_id() == resource_id)
-	else {
-		return;
-	};
-	let held = job.held_resource_list.remove(index);
-	let HeldResource { guard, request } = held;
 	drop(guard);
 	scheduler.event_stream.emit(EventPayload::ResourceReleased {
 		job_id: job_id.clone(),

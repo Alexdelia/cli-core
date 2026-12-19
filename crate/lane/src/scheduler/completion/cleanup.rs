@@ -5,19 +5,15 @@ use crate::scheduler::completion::finish_work;
 use crate::scheduler::completion::outcome::WorkOutcome;
 use crate::scheduler::dispatch::release_every_lane;
 use crate::scheduler::dispatch::wake_waiting_resource;
-use crate::scheduler::job_state::{
-	EventFlag, HeldResource, JobHealth, JobPhase, JobRuntime, WorkKey,
-};
+use crate::scheduler::job_state::{HeldResource, JobHealth, JobPhase, JobRuntime, WorkKey};
 use crate::scheduler::runner::Scheduler;
 use crate::{EventPayload, JobId, JobSpec};
 
 pub(crate) fn release_every_resource(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
-	let resource_list = {
-		let Some(job) = scheduler.job_map.get_mut(job_id) else {
-			return;
-		};
-		take(&mut job.held_resource_list)
-	};
+	let resource_list = scheduler
+		.job_map
+		.get_mut(job_id)
+		.map_or_default(|job| take(&mut job.held_resource_list));
 	for held in resource_list {
 		let HeldResource { guard, request } = held;
 		drop(guard);
@@ -36,12 +32,6 @@ pub(crate) fn finish_job_event(
 	success: bool,
 	took: Duration,
 ) {
-	if let Some(job) = scheduler.job_map.get_mut(job_id) {
-		if job.finish_flag == EventFlag::Emitted {
-			return;
-		}
-		job.finish_flag = EventFlag::Emitted;
-	}
 	scheduler.event_stream.emit(EventPayload::Finished {
 		job_id: job_id.clone(),
 		success,
@@ -66,7 +56,6 @@ pub(crate) fn skip_job_tree(
 	runtime.phase = JobPhase::Completed;
 	runtime.health = JobHealth::Failed;
 	runtime.started_at = Some(scheduler.elapsed());
-	runtime.finish_flag = EventFlag::Pending;
 	drop(scheduler.job_map.insert(job_id.clone(), runtime));
 	for work_id in work_id_list {
 		let work_key = WorkKey::new(job_id.clone(), work_id);

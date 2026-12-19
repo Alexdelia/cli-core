@@ -7,8 +7,7 @@ use pipeline::{DurationHistory, FailPolicy};
 
 use crate::runner::{EventStream, ProgressState, SessionHook, WorkExecutor};
 use crate::scheduler::cancellation::RunningMessage;
-use crate::scheduler::job_state::WorkPhase;
-use crate::scheduler::job_state::{JobRuntime, LaneSlot, WorkKey};
+use crate::scheduler::job_state::{JobRuntime, LaneSlot, WorkKey, WorkPhase};
 use crate::scheduler::readiness_state::{ReadinessMessage, ReadinessProbe};
 use crate::scheduler::resource_state::{AcquireMessage, ResourceState};
 use crate::{ActiveWork, EventPayload, JobId, WaitingWork};
@@ -39,6 +38,12 @@ pub(crate) struct Scheduler<'run> {
 impl Scheduler<'_> {
 	pub(crate) fn elapsed(&self) -> Duration {
 		self.event_stream.elapsed()
+	}
+
+	pub(crate) fn update_job(&mut self, job_id: &JobId, update: impl FnOnce(&mut JobRuntime)) {
+		if let Some(job) = self.job_map.get_mut(job_id) {
+			update(job);
+		}
 	}
 }
 

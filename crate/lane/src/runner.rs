@@ -1,6 +1,10 @@
 mod event_sink;
 mod event_stream;
+#[cfg(test)]
+mod event_stream_test;
 mod executor;
+#[cfg(test)]
+mod executor_test;
 mod history;
 mod progress_state;
 

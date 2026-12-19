@@ -8,6 +8,8 @@ mod job_spec;
 mod job_spec_test;
 mod lane;
 mod lane_id;
+#[cfg(test)]
+mod lane_test;
 #[cfg(feature = "lease")]
 pub mod lease;
 mod planner;
@@ -19,6 +21,8 @@ mod progress_eta;
 #[cfg(test)]
 mod progress_test;
 mod readiness;
+#[cfg(test)]
+mod readiness_test;
 mod release_point;
 mod resource;
 mod resource_pool;
@@ -29,11 +33,19 @@ mod run_id;
 mod runner;
 mod scheduler;
 #[cfg(test)]
+mod scheduler_constraint_test;
+#[cfg(test)]
+mod scheduler_policy_test;
+#[cfg(test)]
+mod scheduler_refusal_test;
+#[cfg(test)]
 mod scheduler_test;
 #[cfg(test)]
 mod test_support;
 mod work_constraint;
 mod work_estimate;
+#[cfg(test)]
+mod work_estimate_test;
 mod work_id;
 #[cfg(test)]
 mod work_id_test;

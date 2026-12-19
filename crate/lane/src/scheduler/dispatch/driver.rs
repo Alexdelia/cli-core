@@ -32,20 +32,21 @@ pub(crate) fn dispatch(scheduler: &mut Scheduler<'_>) {
 }
 
 fn dispatch_job_resource(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -> bool {
-	let Some(job) = scheduler.job_map.get(job_id) else {
+	let Some(job_request_list) = scheduler
+		.job_map
+		.get(job_id)
+		.filter(|job| job.phase == JobPhase::WaitingResources)
+		.map(|job| job.spec.resource_request_list().to_vec())
+	else {
 		return false;
 	};
-	if job.phase != JobPhase::WaitingResources {
-		return false;
-	}
-	let job_request_list = job.spec.resource_request_list().to_vec();
 	match scheduler.resource_state.request_job(&job_request_list) {
 		Ok(held_list) => {
 			let acquired_request_list: Vec<_> =
 				held_list.iter().map(|held| held.request.clone()).collect();
-			if let Some(resource_job) = scheduler.job_map.get_mut(job_id) {
+			scheduler.update_job(job_id, |resource_job| {
 				resource_job.held_resource_list = held_list;
-			}
+			});
 			for acquired_request in acquired_request_list {
 				scheduler.event_stream.emit(EventPayload::ResourceAcquired {
 					job_id: job_id.clone(),
@@ -63,18 +64,20 @@ fn dispatch_job_resource(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -
 }
 
 fn dispatch_job_work(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -> bool {
-	let Some(job) = scheduler.job_map.get(job_id) else {
+	let Some(work_id_list) = scheduler
+		.job_map
+		.get(job_id)
+		.filter(|job| job.phase == JobPhase::RunningWork)
+		.map(|job| {
+			job.work_runtime_list
+				.iter()
+				.filter(|work| work.phase == WorkPhase::Queued)
+				.map(|work| work.unit.id().clone())
+				.collect::<Vec<_>>()
+		})
+	else {
 		return false;
 	};
-	if job.phase != JobPhase::RunningWork {
-		return false;
-	}
-	let work_id_list: Vec<_> = job
-		.work_runtime_list
-		.iter()
-		.filter(|work| work.phase == WorkPhase::Queued)
-		.map(|work| work.unit.id().clone())
-		.collect();
 	let mut changed = false;
 	for work_id in work_id_list {
 		if is_terminal(scheduler) {

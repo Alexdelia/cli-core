@@ -25,11 +25,13 @@ pub(crate) fn run_loop<'scheduler>(
 		);
 		start_job(scheduler, &root_id);
 		dispatch(scheduler);
-		if stop.is_stopped() {
-			handle_stop(scheduler);
-			dispatch(scheduler);
-		}
-		while !is_root_completed(scheduler, &root_id) {
+		loop {
+			if stop.is_stopped() && !scheduler.stop_observed {
+				handle_stop(scheduler);
+			}
+			if is_root_completed(scheduler, &root_id) {
+				break;
+			}
 			let observe_stop = if scheduler.stop_observed {
 				None
 			} else {
@@ -42,14 +44,16 @@ pub(crate) fn run_loop<'scheduler>(
 				observe_stop,
 			)
 			.await;
-			apply_message(scheduler, scheduler_message, &stop);
-			dispatch(scheduler);
+			apply_message(scheduler, scheduler_message);
+			if !stop.is_stopped() {
+				dispatch(scheduler);
+			}
 		}
 		finalize(scheduler)
 	})
 }
 
-fn apply_message(scheduler: &mut Scheduler<'_>, message: SchedulerMessage, stop: &StopSignal) {
+fn apply_message(scheduler: &mut Scheduler<'_>, message: SchedulerMessage) {
 	match message {
 		SchedulerMessage::Acquire(acquire_message) => handle_acquire(scheduler, acquire_message),
 		SchedulerMessage::Readiness(readiness_message) => {
@@ -58,17 +62,8 @@ fn apply_message(scheduler: &mut Scheduler<'_>, message: SchedulerMessage, stop:
 		SchedulerMessage::Running(running_message) => {
 			handle_running(scheduler, &running_message.key, running_message.outcome);
 		}
-		SchedulerMessage::Stalled => {
-			if stop.is_stopped() && !scheduler.stop_observed {
-				handle_stop(scheduler);
-			} else {
-				handle_stalled(scheduler);
-			}
-		}
+		SchedulerMessage::Stalled => handle_stalled(scheduler),
 		SchedulerMessage::Stop => handle_stop(scheduler),
-	}
-	if stop.is_stopped() && !scheduler.stop_observed {
-		handle_stop(scheduler);
 	}
 }
 

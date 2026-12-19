@@ -8,7 +8,7 @@ pub(crate) fn acquire_lane(
 	work_key: &WorkKey,
 	lane_index: usize,
 ) -> Option<LaneReservation> {
-	let acquired_new = {
+	let (acquired_new, lane) = {
 		let slot = scheduler.lane_slot_list.get_mut(lane_index)?;
 		if slot.active_work.is_some() {
 			return None;
@@ -18,16 +18,15 @@ pub(crate) fn acquire_lane(
 			slot.owner_job = Some(job_id.clone());
 		}
 		slot.active_work = Some(work_key.clone());
-		acquired_new
+		(acquired_new, slot.lane.clone())
 	};
-	let lane = scheduler.lane_slot_list.get(lane_index)?.lane.clone();
 	if acquired_new {
-		if let Some(job) = scheduler.job_map.get_mut(job_id) {
+		scheduler.update_job(job_id, |job| {
 			job.held_lane_list.push(HeldLane {
 				lane_index,
 				last_work_id: work_key.work_id.clone(),
 			});
-		}
+		});
 		scheduler.event_stream.emit(EventPayload::LaneAcquired {
 			job_id: job_id.clone(),
 			lane_id: lane.id().clone(),

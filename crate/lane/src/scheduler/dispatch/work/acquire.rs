@@ -97,6 +97,7 @@ fn store_resource_list(
 		if work.phase == WorkPhase::Done {
 			return None;
 		}
+		let signal = work.stop_signal.clone()?;
 		work.phase = WorkPhase::Running;
 		work.resources = Some(resources);
 		work.started_at = Some(elapsed);
@@ -104,7 +105,6 @@ fn store_resource_list(
 		let lane_index = work
 			.lane_reservation
 			.map(|reservation| reservation.lane_index);
-		let signal = work.stop_signal.clone()?;
 		(lane_index, work.unit.clone(), signal)
 	};
 	let lane = lane_index.and_then(|index| {

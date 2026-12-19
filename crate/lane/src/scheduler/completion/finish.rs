@@ -43,7 +43,7 @@ pub(crate) fn finish_work(
 	if succeeded {
 		record_success(scheduler.history, &finished_work.unit, took);
 	}
-	record_completed_work(scheduler, key, failed, succeeded);
+	record_completed_work(scheduler, key, failed);
 	apply_release_stage(scheduler, &key.job_id, ReleaseStage::AfterWorkUnit);
 	emit_work_finished(scheduler, key, outcome, took);
 	if let Some(message) = crash_message {
@@ -108,15 +108,6 @@ fn emit_work_finished(
 	});
 }
 
-fn mark_job_health(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId, succeeded: bool) {
-	if succeeded {
-		return;
-	}
-	if let Some(job) = scheduler.job_map.get_mut(job_id) {
-		job.health = JobHealth::Failed;
-	}
-}
-
 fn mark_work_done(
 	scheduler: &mut Scheduler<'_>,
 	key: &WorkKey,
@@ -130,6 +121,9 @@ fn mark_work_done(
 		.find(|work| work.unit.id() == &key.work_id)?;
 	if work.phase == WorkPhase::Done {
 		return None;
+	}
+	if !outcome.success() {
+		job.health = JobHealth::Failed;
 	}
 	work.outcome = Some(outcome.clone());
 	work.phase = WorkPhase::Done;
@@ -146,15 +140,9 @@ fn mark_work_done(
 	})
 }
 
-fn record_completed_work(
-	scheduler: &mut Scheduler<'_>,
-	key: &WorkKey,
-	failed: bool,
-	succeeded: bool,
-) {
+fn record_completed_work(scheduler: &mut Scheduler<'_>, key: &WorkKey, failed: bool) {
 	let elapsed = scheduler.elapsed();
 	scheduler.progress.record_finished(failed, elapsed);
-	mark_job_health(scheduler, &key.job_id, succeeded);
 	if scheduler
 		.job_map
 		.get(&key.job_id)

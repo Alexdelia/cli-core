@@ -5,12 +5,6 @@ use pipeline::{StopSignal, StopSwitch};
 use crate::scheduler::resource_state::WorkHolding;
 use crate::{JobId, JobSpec, ResourceGuard, ResourceRequest, WorkId, WorkOutcome, WorkUnit};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum EventFlag {
-	Emitted,
-	Pending,
-}
-
 #[derive(Debug)]
 pub(crate) struct HeldLane {
 	pub lane_index: usize,
@@ -40,20 +34,16 @@ pub(crate) enum JobPhase {
 
 #[derive(Debug)]
 pub(crate) struct JobRuntime {
-	pub before_work_flag: EventFlag,
 	pub child_id_list: Vec<JobId>,
 	pub child_job_list: Vec<JobSpec>,
 	pub completed_child_count: usize,
-	pub finish_flag: EventFlag,
 	pub health: JobHealth,
 	pub held_lane_list: Vec<HeldLane>,
 	pub held_resource_list: Vec<HeldResource>,
 	pub lane_release_requested: bool,
 	pub parent_id: Option<JobId>,
 	pub phase: JobPhase,
-	pub queued_started_at: Option<Duration>,
 	pub spec: JobSpec,
-	pub start_flag: EventFlag,
 	pub started_at: Option<Duration>,
 	pub work_runtime_list: Vec<WorkRuntime>,
 }
@@ -73,20 +63,16 @@ impl JobRuntime {
 			.map(WorkRuntime::new)
 			.collect();
 		Self {
-			before_work_flag: EventFlag::Pending,
 			child_id_list,
 			child_job_list,
 			completed_child_count: 0,
-			finish_flag: EventFlag::Pending,
 			health: JobHealth::Healthy,
 			held_lane_list: Vec::new(),
 			held_resource_list: Vec::new(),
 			lane_release_requested: false,
 			parent_id,
 			phase: JobPhase::WaitingParent,
-			queued_started_at: None,
 			spec,
-			start_flag: EventFlag::Pending,
 			started_at: None,
 			work_runtime_list,
 		}

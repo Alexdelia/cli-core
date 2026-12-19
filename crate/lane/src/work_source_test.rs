@@ -71,3 +71,11 @@ fn dynamic_source_takes_units_pushed_while_it_drains() {
 		Some(WorkId::new("b"))
 	);
 }
+
+#[test]
+fn dynamic_source_counts_completed_units() {
+	let mut source = DynamicWorkSource::new(vec![unit("a", "first")]);
+	assert_eq!(source.completed(), 0);
+	source.record_completed();
+	assert_eq!(source.completed(), 1);
+}

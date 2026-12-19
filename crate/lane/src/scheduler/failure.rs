@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use pipeline::{FailPolicy, keeps_running};
+use pipeline::{FailPolicy, StopSwitch, keeps_running};
 
 use crate::EventPayload;
 use crate::runner::estimate;
@@ -14,21 +14,11 @@ pub(crate) fn handle_stalled(scheduler: &mut Scheduler<'_>) {
 	cancel_pending(scheduler, None);
 	let job_id_list: Vec<_> = scheduler.job_map.keys().cloned().collect();
 	for job_id in job_id_list {
-		let all_done = scheduler.job_map.get(&job_id).is_some_and(|job| {
-			job.work_runtime_list
-				.iter()
-				.all(|work| work.phase == WorkPhase::Done)
-		});
-		if all_done {
-			maybe_complete_job(scheduler, &job_id);
-		}
+		maybe_complete_job(scheduler, &job_id);
 	}
 }
 
 pub(crate) fn handle_stop(scheduler: &mut Scheduler<'_>) {
-	if scheduler.stop_observed {
-		return;
-	}
 	scheduler.stop_observed = true;
 	cancel_pending(scheduler, None);
 }
@@ -41,12 +31,10 @@ pub(crate) fn job_resource_refused(
 	scheduler.event_stream.emit(EventPayload::Error {
 		message: format!("job {job_id} resource refusal: {message}"),
 	});
-	if let Some(job) = scheduler.job_map.get_mut(job_id) {
+	scheduler.update_job(job_id, |job| {
 		job.health = JobHealth::Failed;
-		if job.phase == JobPhase::WaitingResources {
-			job.phase = JobPhase::RunningWork;
-		}
-	}
+		job.phase = JobPhase::RunningWork;
+	});
 	scheduler.failed = true;
 	if let FailPolicy::Fast { finish_within } = scheduler.fail_policy
 		&& !scheduler.failed_fast
@@ -68,50 +56,33 @@ pub(crate) fn job_resource_refused(
 }
 
 fn cancel_pending(scheduler: &mut Scheduler<'_>, finish_within: Option<Duration>) {
-	let job_id_list: Vec<_> = scheduler.job_map.keys().cloned().collect();
+	let history = &*scheduler.history;
 	let mut skip_key_list = Vec::new();
-	let mut stop_key_list = Vec::new();
-	for job_id in job_id_list {
-		if let Some(job) = scheduler.job_map.get_mut(&job_id)
-			&& job.phase == JobPhase::WaitingResources
-		{
+	for (job_id, job) in &mut scheduler.job_map {
+		if job.phase == JobPhase::WaitingResources {
 			job.phase = JobPhase::RunningWork;
 		}
-		let Some(job) = scheduler.job_map.get(&job_id) else {
-			continue;
-		};
 		if job.phase != JobPhase::RunningWork {
 			continue;
 		}
-		for work in &job.work_runtime_list {
-			let key = WorkKey::new(job_id.clone(), work.unit.id().clone());
+		for work in &mut job.work_runtime_list {
 			match work.phase {
 				WorkPhase::Acquiring
 				| WorkPhase::Queued
 				| WorkPhase::WaitingReadiness
 				| WorkPhase::WaitingResource => {
-					skip_key_list.push(key);
+					skip_key_list.push(WorkKey::new(job_id.clone(), work.unit.id().clone()));
 				}
 				WorkPhase::Running => {
 					let keep = finish_within.is_some_and(|window| {
-						keeps_running(estimate(&work.unit, scheduler.history), window, false)
+						keeps_running(estimate(&work.unit, history), window, false)
 					});
 					if !keep {
-						stop_key_list.push(key);
+						work.stop_switch.take().iter().for_each(StopSwitch::stop);
 					}
 				}
 				WorkPhase::Done => {}
 			}
-		}
-	}
-	for key in stop_key_list {
-		if let Some(work) = scheduler.job_map.get_mut(&key.job_id).and_then(|job| {
-			job.work_runtime_list
-				.iter_mut()
-				.find(|work| work.unit.id() == &key.work_id)
-		}) && let Some(switch) = work.stop_switch.take()
-		{
-			switch.stop();
 		}
 	}
 	for key in skip_key_list {

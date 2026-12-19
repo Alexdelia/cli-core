@@ -10,11 +10,12 @@ pub fn eta_duration(finished: usize, total: usize, elapsed: Duration) -> Option<
 	}
 	let remaining = total.saturating_sub(finished);
 	let elapsed_nanos = elapsed.as_nanos();
-	let finished_nanos = u128::try_from(finished).ok()?;
-	let remaining_nanos = u128::try_from(remaining).ok()?;
+	let finished_nanos = u128::try_from(finished).unwrap_or(u128::MAX);
+	let remaining_nanos = u128::try_from(remaining).unwrap_or(u128::MAX);
 	let eta_nanos = elapsed_nanos
-		.checked_mul(remaining_nanos)?
-		.checked_div(finished_nanos)?;
+		.saturating_mul(remaining_nanos)
+		.checked_div(finished_nanos)
+		.unwrap_or(u128::MAX);
 	Some(u64::try_from(eta_nanos).map_or(Duration::MAX, Duration::from_nanos))
 }
 

@@ -20,6 +20,8 @@ fn job_tree_specs_keep_children_work_resources_and_release_points() {
 
 	assert_eq!(spec.id(), &JobId::new("root"));
 	assert_eq!(spec.name(), "root job");
+	assert_eq!(spec.job(), &Job::new(JobId::new("root"), "root job"));
+	assert_eq!(spec.work_unit_list()[0].kind(), WorkKind::Build);
 	assert_eq!(spec.work_unit_list().len(), 1);
 	assert_eq!(spec.work_unit_list()[0], work);
 	assert_eq!(spec.child_job_list().len(), 1);

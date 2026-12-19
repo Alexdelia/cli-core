@@ -1,8 +1,14 @@
 mod driver;
 mod job;
+#[cfg(test)]
+mod job_test;
 mod lane;
+#[cfg(test)]
+mod lane_test;
 mod prerequisite;
 mod release;
+#[cfg(test)]
+mod release_test;
 mod work;
 
 pub(crate) use driver::dispatch;

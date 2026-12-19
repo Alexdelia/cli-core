@@ -22,7 +22,6 @@ pub enum ResourceError {
 		expected: ResourceId,
 		requested: ResourceId,
 	},
-	Unknown(ResourceId),
 }
 
 #[derive(Debug)]
@@ -57,7 +56,6 @@ impl fmt::Display for ResourceError {
 				f,
 				"resource request for `{requested}` does not match pool `{expected}`"
 			),
-			Self::Unknown(resource_id) => write!(f, "unknown resource `{resource_id}`"),
 		}
 	}
 }

@@ -14,6 +14,17 @@ pub(crate) enum AcquireError {
 	Unavailable,
 }
 
+impl From<ResourceError> for AcquireError {
+	fn from(error: ResourceError) -> Self {
+		if matches!(error, ResourceError::Exhausted { available, requested } if requested > available)
+		{
+			Self::Unavailable
+		} else {
+			Self::Refused(error.to_string())
+		}
+	}
+}
+
 #[derive(Debug)]
 pub(crate) struct WorkHolding {
 	pub grant: Option<Grant>,
@@ -83,10 +94,6 @@ impl<'run> ResourceState<'run> {
 	}
 }
 
-const fn is_exhausted(error: &ResourceError) -> bool {
-	matches!(error, ResourceError::Exhausted { available, requested } if *requested > *available)
-}
-
 fn budget_message(error: &io::Error) -> String {
 	error.to_string()
 }
@@ -143,18 +150,10 @@ fn request_one(
 			resource = request.resource_id()
 		)));
 	};
-	match pool.request(request) {
-		Ok(guard) => Ok(HeldResource {
+	pool.request(request)
+		.map(|guard| HeldResource {
 			guard,
 			request: request.clone(),
-		}),
-		Err(error) => {
-			let refused = AcquireError::Refused(error.to_string());
-			if is_exhausted(&error) {
-				Err(AcquireError::Unavailable)
-			} else {
-				Err(refused)
-			}
-		}
-	}
+		})
+		.map_err(AcquireError::from)
 }

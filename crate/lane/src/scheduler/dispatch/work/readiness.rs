@@ -3,7 +3,7 @@ use std::time::Duration;
 use pipeline::StopSignal;
 
 use crate::scheduler::completion::{WorkOutcome, finish_work};
-use crate::scheduler::dispatch::work::state::work_runtime_mut;
+use crate::scheduler::dispatch::work::state::{update_work, work_runtime_mut};
 use crate::scheduler::job_state::{WorkKey, WorkPhase};
 use crate::scheduler::readiness_state::{ReadinessError, ReadinessMessage, wait_future};
 use crate::scheduler::runner::{Scheduler, refresh_progress};
@@ -40,9 +40,7 @@ pub(crate) fn readiness_continue(
 			false
 		}
 		ReadinessState::Ready => {
-			if let Some(work) = work_runtime_mut(scheduler, key) {
-				work.readiness_ready = true;
-			}
+			update_work(scheduler, key, |work| work.readiness_ready = true);
 			true
 		}
 		ReadinessState::Waiting => {

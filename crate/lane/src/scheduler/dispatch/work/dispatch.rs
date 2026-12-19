@@ -9,7 +9,7 @@ use crate::scheduler::dispatch::prerequisite::{
 	PrerequisiteStatus, constraint_blocked, prerequisite_status,
 };
 use crate::scheduler::dispatch::work::readiness_continue;
-use crate::scheduler::dispatch::work::state::{work_runtime_mut, work_snapshot};
+use crate::scheduler::dispatch::work::state::{update_work, work_runtime_mut, work_snapshot};
 use crate::scheduler::job_state::{WorkKey, WorkPhase};
 use crate::scheduler::runner::{Scheduler, refresh_progress};
 use crate::{JobId, WorkId};
@@ -48,15 +48,15 @@ pub(crate) fn dispatch_work(
 	let reservation = lane_index.and_then(|index| acquire_lane(scheduler, job_id, &key, index));
 	let (switch, signal) = StopSignal::pair();
 	let elapsed = scheduler.elapsed();
-	let Some(work) = work_runtime_mut(scheduler, &key) else {
-		return false;
-	};
-	work.lane_reservation = reservation;
-	work.phase = WorkPhase::Acquiring;
-	work.readiness_pending = false;
-	work.stop_switch = Some(switch);
-	work.stop_signal = Some(signal.clone());
-	work.wait_started_at = Some(elapsed);
+	let work_signal = signal.clone();
+	update_work(scheduler, &key, |work| {
+		work.lane_reservation = reservation;
+		work.phase = WorkPhase::Acquiring;
+		work.readiness_pending = false;
+		work.stop_switch = Some(switch);
+		work.stop_signal = Some(work_signal);
+		work.wait_started_at = Some(elapsed);
+	});
 	let resource_future = scheduler.resource_state.work_future(
 		key.clone(),
 		unit.resource_request_list().to_vec(),

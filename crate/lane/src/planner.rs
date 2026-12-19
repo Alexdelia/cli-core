@@ -88,26 +88,32 @@ impl Planner {
 	}
 
 	fn pack(&self, work_unit_list: Vec<WorkUnit>) -> Vec<LanePlan> {
-		let mut lane_work_list: Vec<Vec<WorkUnit>> = vec![Vec::new(); self.lane_list.len()];
 		let mut lane_load_list = vec![0_u64; self.lane_list.len()];
+		let mut assignment_list = Vec::new();
 		for work_unit in work_unit_list {
 			let index = self.select_lane(&work_unit, &lane_load_list);
 			let weight = work_weight(&work_unit, &self.history);
-			if let (Some(lane_load), Some(lane_work)) =
-				(lane_load_list.get_mut(index), lane_work_list.get_mut(index))
-			{
-				*lane_load = lane_load.saturating_add(weight);
-				lane_work.push(work_unit);
+			for (lane_index, lane_load) in lane_load_list.iter_mut().enumerate() {
+				if lane_index == index {
+					*lane_load = lane_load.saturating_add(weight);
+				}
 			}
+			assignment_list.push((index, work_unit));
 		}
 		self.lane_list
 			.iter()
-			.cloned()
-			.zip(lane_work_list)
-			.map(|(lane, planned_work_list)| LanePlan {
-				estimate: estimate_lane(&planned_work_list, &self.history),
-				lane,
-				work_unit_list: planned_work_list,
+			.enumerate()
+			.map(|(lane_index, lane)| {
+				let planned_work_list: Vec<WorkUnit> = assignment_list
+					.iter()
+					.filter(|assignment| assignment.0 == lane_index)
+					.map(|assignment| assignment.1.clone())
+					.collect();
+				LanePlan {
+					estimate: estimate_lane(&planned_work_list, &self.history),
+					lane: lane.clone(),
+					work_unit_list: planned_work_list,
+				}
 			})
 			.collect()
 	}

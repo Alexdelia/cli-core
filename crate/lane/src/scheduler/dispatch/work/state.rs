@@ -14,6 +14,16 @@ pub(super) fn work_runtime_mut<'scheduler>(
 		.find(|work| work.unit.id() == &key.work_id)
 }
 
+pub(super) fn update_work(
+	scheduler: &mut Scheduler<'_>,
+	key: &WorkKey,
+	update: impl FnOnce(&mut WorkRuntime),
+) {
+	if let Some(work) = work_runtime_mut(scheduler, key) {
+		update(work);
+	}
+}
+
 pub(super) fn work_snapshot(scheduler: &Scheduler<'_>, key: &WorkKey) -> Option<(WorkUnit, bool)> {
 	let job = scheduler.job_map.get(&key.job_id)?;
 	if job.phase != JobPhase::RunningWork {

@@ -6,58 +6,17 @@ use futures::future::join;
 use pipeline::{Budget as _, FailPolicy, MachineBudget, StopSignal, TaskId};
 
 use crate::test_support::{
-	FakeClock, FakeExecutor, FakeGate, FakeReadinessProbe, FakeTrace, RecordingSink,
+	FakeClock, FakeExecutor, FakeGate, FakeReadinessProbe, FakeTrace, RecordingSink, has_started,
+	job, lane, request, runner, unit,
 };
 
 use crate::{
-	Event, EventPayload, Job, JobId, JobSpec, Lane, LaneId, NoopSessionHook, Progress,
-	ReleasePoint, ReleaseStage, ResourceId, ResourcePool, ResourceRequest, RunId, Runner,
-	WorkConstraint, WorkExecutor, WorkId, WorkKind, WorkOutcome, WorkUnit,
+	Event, EventPayload, LaneId, Progress, ReleasePoint, ReleaseStage, ResourceId, ResourcePool,
+	RunId, WorkConstraint, WorkId, WorkKind, WorkOutcome, WorkUnit,
 };
-
-static NOOP_HOOK: NoopSessionHook = NoopSessionHook;
-
-fn runner<'run>(
-	run_id: &str,
-	lane_list: Vec<Lane>,
-	executor: &'run dyn WorkExecutor,
-	clock: &'run dyn Clock,
-	sink: &'run mut RecordingSink,
-) -> Runner<'run> {
-	Runner::new(
-		RunId::new(run_id),
-		lane_list,
-		executor,
-		clock,
-		&NOOP_HOOK,
-		sink,
-	)
-}
-
-fn lane(id: &str, marker: &str) -> Lane {
-	Lane::new(LaneId::new(id), marker)
-}
-
-fn job(id: &str) -> JobSpec {
-	JobSpec::new(Job::new(JobId::new(id), id))
-}
-
-fn unit(id: &str) -> WorkUnit {
-	WorkUnit::new(WorkId::new(id), id, WorkKind::Test, 1)
-}
 
 fn weighted_unit(id: &str, weight: u32) -> WorkUnit {
 	WorkUnit::new(WorkId::new(id), id, WorkKind::Test, weight)
-}
-
-fn request(id: &str, amount: u32) -> ResourceRequest {
-	ResourceRequest::new(ResourceId::new(id), amount)
-}
-
-fn has_started(trace: &[FakeTrace], id: &str) -> bool {
-	trace
-		.iter()
-		.any(|entry| matches!(entry, FakeTrace::Started(work_id, _) if work_id.as_str() == id))
 }
 
 fn has_finished(trace: &[FakeTrace], id: &str) -> bool {
