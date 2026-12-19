@@ -1,6 +1,8 @@
 use crate::fragment::Fragment;
 use crate::report::{ReportConfig, ReportDetailBlock};
 
+const HEADER_LINE_COUNT: usize = 1;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DetailBlockSelection {
 	pub block_header: Fragment,
@@ -50,7 +52,7 @@ impl DetailWindow {
 				block
 					.content_line_list
 					.iter()
-					.take(limit)
+					.take(limit.saturating_sub(framing_line_count(block)))
 					.cloned()
 					.collect()
 			},
@@ -62,4 +64,8 @@ impl DetailWindow {
 			shown_line_list,
 		}
 	}
+}
+
+fn framing_line_count(block: &ReportDetailBlock) -> usize {
+	HEADER_LINE_COUNT + usize::from(block.location.is_some())
 }

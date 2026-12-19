@@ -91,6 +91,7 @@ pub(crate) fn row_block(
 		};
 		line_list.extend(rendered.into_iter().map(ReportLine::diagnostic));
 	}
+	line_list.extend(detail::detail_line_list(row.detail_list(), config, shapes));
 	if let Some(pointer) = row.pointer() {
 		line_list.push(ReportLine::whole(layout::report_log_pointer(
 			pointer,
@@ -104,7 +105,6 @@ pub(crate) fn row_block(
 				.map(ReportLine::diagnostic),
 		);
 	}
-	line_list.extend(detail::detail_line_list(row.detail_list(), config, shapes));
 	if config.verbose {
 		for fragment_list in row.info_list() {
 			line_list.push(ReportLine::whole(layout::info(fragment_list, shapes.main)));

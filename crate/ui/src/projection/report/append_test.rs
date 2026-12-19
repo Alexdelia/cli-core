@@ -273,7 +273,7 @@ fn detail_block(name: &str, location: Option<&str>, line_count: usize) -> Report
 }
 
 #[test]
-fn detail_blocks_render_after_untouched_before_verbose_and_cap_lines() {
+fn detail_blocks_render_before_the_log_pointer_and_cap_framing_and_body_at_20() {
 	let record_list = vec![
 		report::report_run_started(None),
 		report::row_waiting(1, "api-test"),
@@ -291,19 +291,19 @@ fn detail_blocks_render_after_untouched_before_verbose_and_cap_lines() {
 	];
 	let entry_list = applied(&record_list, config(false, true));
 	let text_list = texts(&entry_list);
-	assert_eq!(text_list.len(), 28);
+	assert_eq!(text_list.len(), 26);
 	assert_eq!(text_list[0], "KO api-test 7ms");
 	assert_eq!(entry_list[0].0, Sink::Stdout);
 	assert_eq!(text_list[1], "error: a.rs:1: bad");
 	assert_eq!(text_list[2], "warning: runner: stale");
-	assert_eq!(text_list[3], "log: /run/api.log");
-	assert_eq!(text_list[4], "error: patient-test");
-	assert_eq!(text_list[5], "backend/test.rs:1:2:");
+	assert_eq!(text_list[3], "error: patient-test");
+	assert_eq!(text_list[4], "backend/test.rs:1:2:");
+	assert_eq!(entry_list[3].0, Sink::Stderr);
 	assert_eq!(entry_list[4].0, Sink::Stderr);
 	assert_eq!(entry_list[5].0, Sink::Stderr);
-	assert_eq!(entry_list[6].0, Sink::Stderr);
-	assert_eq!(text_list[26], "error: +5 more lines");
-	assert_eq!(text_list[27], "info: detail");
+	assert_eq!(text_list[23], "error: +7 more lines");
+	assert_eq!(text_list[24], "log: /run/api.log");
+	assert_eq!(text_list[25], "info: detail");
 }
 
 #[test]
