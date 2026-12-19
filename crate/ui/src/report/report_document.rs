@@ -84,7 +84,7 @@ fn entry_json(entry: &ReportEntry, all: bool) -> Value {
 	};
 	if let Some(object) = value.as_object_mut() {
 		for (key, extra) in &entry.extra {
-			let _inserted = object.insert(key.clone(), extra.clone());
+			let _kept = object.entry(key.clone()).or_insert_with(|| extra.clone());
 		}
 	}
 	value

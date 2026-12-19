@@ -26,7 +26,7 @@ impl Holder {
 	}
 
 	pub(crate) fn encode(&self) -> String {
-		format!("pid={}\n{}\n", self.pid, self.owner)
+		format!("pid={pid}\n{owner}\n", pid = self.pid, owner = self.owner)
 	}
 
 	#[must_use]

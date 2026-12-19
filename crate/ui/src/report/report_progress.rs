@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{ReportProgressRow, ReportRate};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReportProgress {
 	pub active_row_list: Vec<ReportProgressRow>,
 	pub elapsed: Duration,

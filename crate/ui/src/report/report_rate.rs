@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ReportRate {
 	pub unit: String,
 	pub value: f64,
@@ -28,3 +28,11 @@ impl ReportRate {
 		self.value
 	}
 }
+
+impl PartialEq for ReportRate {
+	fn eq(&self, other: &Self) -> bool {
+		self.unit == other.unit && self.value.to_bits() == other.value.to_bits()
+	}
+}
+
+impl Eq for ReportRate {}

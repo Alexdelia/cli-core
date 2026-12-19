@@ -61,7 +61,7 @@ pub(crate) fn choose_lane(
 		.map(|entry| entry.0)
 }
 
-pub(crate) fn release_all_lanes(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
+pub(crate) fn release_every_lane(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
 	let lane_index_list: Vec<usize> = scheduler.job_map.get(job_id).map_or_else(Vec::new, |job| {
 		job.held_lane_list
 			.iter()
@@ -73,7 +73,7 @@ pub(crate) fn release_all_lanes(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
 	}
 }
 
-pub(crate) fn release_idle_lanes(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
+pub(crate) fn release_every_idle_lane(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
 	let Some(job) = scheduler.job_map.get(job_id) else {
 		return;
 	};

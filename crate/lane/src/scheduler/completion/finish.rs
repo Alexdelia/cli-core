@@ -4,17 +4,19 @@ use pipeline::{StopSignal, StopSwitch};
 
 use crate::runner::record_success;
 use crate::scheduler::completion::job::maybe_complete_job;
-use crate::scheduler::dispatch::{apply_release_stage, release_idle_lanes, wake_waiting_resources};
+use crate::scheduler::dispatch::{
+	apply_release_stage, release_every_idle_lane, wake_waiting_resource,
+};
 use crate::scheduler::failure::record_work_failure;
 use crate::scheduler::job_state::{HeldResource, JobHealth, LaneReservation, WorkKey, WorkPhase};
-use crate::scheduler::resource_state::WorkResources;
+use crate::scheduler::resource_state::WorkHolding;
 use crate::scheduler::runner::{Scheduler, refresh_progress};
 use crate::{EventPayload, ReleaseStage, WorkOutcome, WorkUnit};
 
 #[derive(Debug)]
 struct FinishedWork {
 	lanes: Option<LaneReservation>,
-	resources: Option<WorkResources>,
+	resources: Option<WorkHolding>,
 	stop_signal: Option<StopSignal>,
 	stop_switch: Option<StopSwitch>,
 	unit: WorkUnit,
@@ -32,11 +34,11 @@ pub(crate) fn finish_work(
 	let Some(finished_work) = mark_work_done(scheduler, key, &outcome, took) else {
 		return;
 	};
-	remove_pending_futures(scheduler, key);
+	remove_pending_future(scheduler, key);
 	stop_work(finished_work.stop_switch, finished_work.stop_signal);
 	clear_active_lane(scheduler, key, finished_work.lanes);
 	if let Some(resources) = finished_work.resources {
-		release_work_resources(scheduler, &key.job_id, resources);
+		release_work_resource(scheduler, &key.job_id, resources);
 	}
 	if succeeded {
 		record_success(scheduler.history, &finished_work.unit, took);
@@ -46,7 +48,10 @@ pub(crate) fn finish_work(
 	emit_work_finished(scheduler, key, outcome, took);
 	if let Some(message) = crash_message {
 		scheduler.event_stream.emit(EventPayload::Error {
-			message: format!("work {} crashed: {message}", finished_work.unit.name()),
+			message: format!(
+				"work {name} crashed: {message}",
+				name = finished_work.unit.name()
+			),
 		});
 	}
 	refresh_progress(scheduler);
@@ -155,14 +160,14 @@ fn record_completed_work(
 		.get(&key.job_id)
 		.is_some_and(|job| job.lane_release_requested)
 	{
-		release_idle_lanes(scheduler, &key.job_id);
+		release_every_idle_lane(scheduler, &key.job_id);
 	}
 }
 
-fn release_work_resources(
+fn release_work_resource(
 	scheduler: &mut Scheduler<'_>,
 	job_id: &crate::JobId,
-	resources: WorkResources,
+	resources: WorkHolding,
 ) {
 	for held in resources.guard_list {
 		let HeldResource { guard, request } = held;
@@ -175,10 +180,10 @@ fn release_work_resources(
 	if let Some(grant) = resources.grant {
 		drop(grant);
 	}
-	wake_waiting_resources(scheduler);
+	wake_waiting_resource(scheduler);
 }
 
-fn remove_pending_futures(scheduler: &mut Scheduler<'_>, key: &WorkKey) {
+fn remove_pending_future(scheduler: &mut Scheduler<'_>, key: &WorkKey) {
 	drop(scheduler.acquire_map.remove(key));
 	drop(scheduler.readiness_map.remove(key));
 	drop(scheduler.running_map.remove(key));

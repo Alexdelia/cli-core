@@ -39,6 +39,11 @@ impl WorkQueue {
 		}
 	}
 
+	fn push(&mut self, work_unit: WorkUnit) {
+		self.known_total = self.known_total.saturating_add(1);
+		self.work_unit_list.push_back(work_unit);
+	}
+
 	fn record_completed(&mut self) {
 		self.completed = self.completed.saturating_add(1).min(self.known_total);
 	}
@@ -99,6 +104,10 @@ impl DynamicWorkSource {
 		Self {
 			queue: WorkQueue::new(work_unit_list),
 		}
+	}
+
+	pub fn push(&mut self, work_unit: WorkUnit) {
+		self.queue.push(work_unit);
 	}
 }
 

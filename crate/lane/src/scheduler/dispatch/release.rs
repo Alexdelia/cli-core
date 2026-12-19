@@ -1,5 +1,5 @@
-use crate::scheduler::dispatch::lane::release_idle_lanes;
-use crate::scheduler::dispatch::work::wake_waiting_resources;
+use crate::scheduler::dispatch::lane::release_every_idle_lane;
+use crate::scheduler::dispatch::work::wake_waiting_resource;
 use crate::scheduler::job_state::{HeldResource, JobPhase};
 use crate::scheduler::runner::Scheduler;
 use crate::{EventPayload, JobId, ReleaseStage, ResourceId};
@@ -31,7 +31,7 @@ pub(crate) fn apply_release_stage(
 		if let Some(released_job) = scheduler.job_map.get_mut(job_id) {
 			released_job.lane_release_requested = true;
 		}
-		release_idle_lanes(scheduler, job_id);
+		release_every_idle_lane(scheduler, job_id);
 	}
 }
 
@@ -53,5 +53,5 @@ fn release_resource(scheduler: &mut Scheduler<'_>, job_id: &JobId, resource_id: 
 		job_id: job_id.clone(),
 		request,
 	});
-	wake_waiting_resources(scheduler);
+	wake_waiting_resource(scheduler);
 }

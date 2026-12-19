@@ -54,3 +54,20 @@ fn dynamic_source_passes_queue_order_and_keeps_constraints() {
 	assert_eq!(second.id(), &WorkId::new("b"));
 	assert_eq!(source.remaining(), 0);
 }
+
+#[test]
+fn dynamic_source_takes_units_pushed_while_it_drains() {
+	let mut source = DynamicWorkSource::new(vec![unit("a", "first")]);
+	assert_eq!(
+		source.take_next().map(|work| work.id().clone()),
+		Some(WorkId::new("a"))
+	);
+	assert!(source.take_next().is_none());
+	source.push(unit("b", "pushed"));
+	assert_eq!(source.known_total(), 2);
+	assert_eq!(source.remaining(), 1);
+	assert_eq!(
+		source.take_next().map(|work| work.id().clone()),
+		Some(WorkId::new("b"))
+	);
+}

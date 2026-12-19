@@ -23,11 +23,11 @@ impl Leaf for ProgressText {
 }
 
 fn rate_fragment(rate: &ReportRate) -> Fragment {
-	let value = format!("{:.1}", rate.value());
+	let value = format!("{rate_value:.1}", rate_value = rate.value());
 	let text = if rate.unit().is_empty() {
 		value
 	} else {
-		format!("{value} {}", rate.unit())
+		format!("{value} {unit}", unit = rate.unit())
 	};
 	Fragment::from(ProgressText(text))
 }

@@ -32,16 +32,16 @@ impl fmt::Display for Failure {
 		match self.clone() {
 			Self::Cancelled => f.write_str("lease acquisition cancelled"),
 			Self::CorruptHolder { path } => {
-				write!(f, "corrupt lease holder file {}", path.display())
+				write!(f, "corrupt lease holder file {path}", path = path.display())
 			}
 			Self::Held {
 				holder: Some(holder),
 				key,
 			} => write!(
 				f,
-				"lease `{key}` is held by process {} ({})",
-				holder.pid(),
-				holder.owner()
+				"lease `{key}` is held by process {pid} ({owner})",
+				pid = holder.pid(),
+				owner = holder.owner()
 			),
 			Self::Held { holder: None, key } => {
 				write!(f, "lease `{key}` is held")
@@ -51,9 +51,9 @@ impl fmt::Display for Failure {
 			Self::Io { kind, path } => {
 				write!(
 					f,
-					"lease io error at {}: {}",
-					path.display(),
-					io::Error::from(kind)
+					"lease io error at {path}: {error}",
+					path = path.display(),
+					error = io::Error::from(kind)
 				)
 			}
 			Self::NotLeased { port } => write!(f, "port {port} is not leased"),

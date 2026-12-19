@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::scheduler::completion::cleanup::{
-	finish_job_event, release_all_resources, skip_job_tree,
+	finish_job_event, release_every_resource, skip_job_tree,
 };
 use crate::scheduler::completion::outcome::WorkOutcome;
 use crate::scheduler::dispatch::{apply_release_stage, start_job};
@@ -78,7 +78,7 @@ pub(crate) fn complete_job(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
 		return;
 	}
 	apply_release_stage(scheduler, job_id, ReleaseStage::BeforeFinish);
-	release_all_resources(scheduler, job_id);
+	release_every_resource(scheduler, job_id);
 	let elapsed = scheduler.elapsed();
 	let Some(job) = scheduler.job_map.get_mut(job_id) else {
 		return;

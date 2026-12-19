@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use pipeline::{StopSignal, StopSwitch};
 
-use crate::scheduler::resource_state::WorkResources;
+use crate::scheduler::resource_state::WorkHolding;
 use crate::{JobId, JobSpec, ResourceGuard, ResourceRequest, WorkId, WorkOutcome, WorkUnit};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -145,7 +145,7 @@ pub(crate) struct WorkRuntime {
 	pub phase: WorkPhase,
 	pub readiness_pending: bool,
 	pub readiness_ready: bool,
-	pub resources: Option<WorkResources>,
+	pub resources: Option<WorkHolding>,
 	pub started_at: Option<Duration>,
 	pub stop_signal: Option<StopSignal>,
 	pub stop_switch: Option<StopSwitch>,

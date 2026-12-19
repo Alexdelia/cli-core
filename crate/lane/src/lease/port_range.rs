@@ -39,6 +39,6 @@ impl PortRange {
 
 impl fmt::Display for PortRange {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		write!(f, "{}-{}", self.start, self.end)
+		write!(f, "{start}-{end}", start = self.start, end = self.end)
 	}
 }

@@ -260,6 +260,24 @@ fn extra_is_flattened_into_entry_json_and_empty_map_preserves_bytes() {
 }
 
 #[test]
+fn extra_never_replaces_a_core_field() {
+	let mut clashing = entry(
+		"api-test",
+		ReportOutcome::Passed,
+		Vec::new(),
+		Vec::new(),
+		Some(3),
+		None,
+	);
+	for key in ["status", "name"] {
+		let _inserted = clashing.extra.insert(key.to_owned(), json!("forged"));
+	}
+	let json = ReportDocument::new(vec![clashing], true).to_json(false);
+	assert_eq!(json["check"][0]["status"], "passed");
+	assert_eq!(json["check"][0]["name"], "api-test");
+}
+
+#[test]
 fn extra_values_stay_attached_when_all_lifts_untouched() {
 	let mut extended_entry = entry(
 		"api-test",

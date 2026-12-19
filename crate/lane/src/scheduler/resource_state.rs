@@ -15,7 +15,7 @@ pub(crate) enum AcquireError {
 }
 
 #[derive(Debug)]
-pub(crate) struct WorkResources {
+pub(crate) struct WorkHolding {
 	pub grant: Option<Grant>,
 	pub guard_list: Vec<HeldResource>,
 }
@@ -23,7 +23,7 @@ pub(crate) struct WorkResources {
 #[derive(Debug)]
 pub(crate) struct AcquireMessage {
 	pub key: WorkKey,
-	pub result: Result<WorkResources, AcquireError>,
+	pub result: Result<WorkHolding, AcquireError>,
 }
 
 pub(crate) struct ResourceState<'run> {
@@ -48,18 +48,7 @@ impl<'run> ResourceState<'run> {
 		&self,
 		request_list: &[ResourceRequest],
 	) -> Result<Vec<HeldResource>, AcquireError> {
-		let combined = combine_request_list(request_list)?;
-		let mut held_list = Vec::new();
-		for request in combined {
-			match request_one(&self.pool_map, &request) {
-				Ok(held) => held_list.push(held),
-				Err(error) => {
-					drop(held_list);
-					return Err(error);
-				}
-			}
-		}
-		Ok(held_list)
+		request_from_pool_map(&self.pool_map, request_list)
 	}
 
 	pub(crate) fn set_budget(&mut self, budget: &'run dyn Budget) {
@@ -88,7 +77,7 @@ impl<'run> ResourceState<'run> {
 				Some(_) | None => None,
 			};
 			let result = request_from_pool_map(&pool_map, &request_list)
-				.map(|guard_list| WorkResources { grant, guard_list });
+				.map(|guard_list| WorkHolding { grant, guard_list });
 			AcquireMessage { key, result }
 		})
 	}
@@ -150,8 +139,8 @@ fn request_one(
 ) -> Result<HeldResource, AcquireError> {
 	let Some(pool) = pool_map.get(request.resource_id()) else {
 		return Err(AcquireError::Refused(format!(
-			"unknown resource `{}`",
-			request.resource_id()
+			"unknown resource `{resource}`",
+			resource = request.resource_id()
 		)));
 	};
 	match pool.request(request) {

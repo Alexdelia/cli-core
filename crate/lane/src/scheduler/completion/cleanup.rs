@@ -3,15 +3,15 @@ use std::time::Duration;
 
 use crate::scheduler::completion::finish_work;
 use crate::scheduler::completion::outcome::WorkOutcome;
-use crate::scheduler::dispatch::release_all_lanes;
-use crate::scheduler::dispatch::wake_waiting_resources;
+use crate::scheduler::dispatch::release_every_lane;
+use crate::scheduler::dispatch::wake_waiting_resource;
 use crate::scheduler::job_state::{
 	EventFlag, HeldResource, JobHealth, JobPhase, JobRuntime, WorkKey,
 };
 use crate::scheduler::runner::Scheduler;
 use crate::{EventPayload, JobId, JobSpec};
 
-pub(crate) fn release_all_resources(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
+pub(crate) fn release_every_resource(scheduler: &mut Scheduler<'_>, job_id: &JobId) {
 	let resource_list = {
 		let Some(job) = scheduler.job_map.get_mut(job_id) else {
 			return;
@@ -25,9 +25,9 @@ pub(crate) fn release_all_resources(scheduler: &mut Scheduler<'_>, job_id: &JobI
 			job_id: job_id.clone(),
 			request,
 		});
-		wake_waiting_resources(scheduler);
+		wake_waiting_resource(scheduler);
 	}
-	release_all_lanes(scheduler, job_id);
+	release_every_lane(scheduler, job_id);
 }
 
 pub(crate) fn finish_job_event(

@@ -17,13 +17,13 @@ pub(crate) fn dispatch(scheduler: &mut Scheduler<'_>) {
 			if is_terminal(scheduler) {
 				return;
 			}
-			changed |= dispatch_job_resources(scheduler, job_id);
+			changed |= dispatch_job_resource(scheduler, job_id);
 		}
 		for job_id in &job_id_list {
 			if is_terminal(scheduler) {
 				return;
 			}
-			changed |= dispatch_job_works(scheduler, job_id);
+			changed |= dispatch_job_work(scheduler, job_id);
 		}
 		if !changed {
 			return;
@@ -31,7 +31,7 @@ pub(crate) fn dispatch(scheduler: &mut Scheduler<'_>) {
 	}
 }
 
-fn dispatch_job_resources(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -> bool {
+fn dispatch_job_resource(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -> bool {
 	let Some(job) = scheduler.job_map.get(job_id) else {
 		return false;
 	};
@@ -62,7 +62,7 @@ fn dispatch_job_resources(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) 
 	}
 }
 
-fn dispatch_job_works(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -> bool {
+fn dispatch_job_work(scheduler: &mut Scheduler<'_>, job_id: &crate::JobId) -> bool {
 	let Some(job) = scheduler.job_map.get(job_id) else {
 		return false;
 	};

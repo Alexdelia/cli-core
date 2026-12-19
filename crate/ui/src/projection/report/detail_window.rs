@@ -67,5 +67,5 @@ impl DetailWindow {
 }
 
 fn framing_line_count(block: &ReportDetailBlock) -> usize {
-	HEADER_LINE_COUNT + usize::from(block.location.is_some())
+	HEADER_LINE_COUNT.saturating_add(usize::from(block.location.is_some()))
 }

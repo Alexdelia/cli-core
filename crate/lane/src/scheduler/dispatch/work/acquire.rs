@@ -6,7 +6,7 @@ use crate::scheduler::completion::{WorkOutcome, finish_work};
 use crate::scheduler::dispatch::lane::release_work_lane;
 use crate::scheduler::dispatch::work::state::work_runtime_mut;
 use crate::scheduler::job_state::{WorkKey, WorkPhase};
-use crate::scheduler::resource_state::{AcquireError, AcquireMessage, WorkResources};
+use crate::scheduler::resource_state::{AcquireError, AcquireMessage, WorkHolding};
 use crate::scheduler::runner::{Scheduler, refresh_progress};
 use pipeline::StopSignal;
 
@@ -28,7 +28,7 @@ pub(crate) fn handle_acquire(scheduler: &mut Scheduler<'_>, message: AcquireMess
 		.iter()
 		.map(|held| held.request.clone())
 		.collect();
-	let Some((unit, lane, signal)) = store_resources(scheduler, &key, acquired) else {
+	let Some((unit, lane, signal)) = store_resource_list(scheduler, &key, acquired) else {
 		return;
 	};
 	for request in request_list {
@@ -59,7 +59,7 @@ pub(crate) fn handle_acquire(scheduler: &mut Scheduler<'_>, message: AcquireMess
 	refresh_progress(scheduler);
 }
 
-pub(crate) fn wake_waiting_resources(scheduler: &mut Scheduler<'_>) {
+pub(crate) fn wake_waiting_resource(scheduler: &mut Scheduler<'_>) {
 	for job in scheduler.job_map.values_mut() {
 		for work in &mut job.work_runtime_list {
 			if work.phase == WorkPhase::WaitingResource {
@@ -86,10 +86,10 @@ fn handle_acquire_error(scheduler: &mut Scheduler<'_>, key: &WorkKey, error: Acq
 	}
 }
 
-fn store_resources(
+fn store_resource_list(
 	scheduler: &mut Scheduler<'_>,
 	key: &WorkKey,
-	resources: WorkResources,
+	resources: WorkHolding,
 ) -> Option<(WorkUnit, Option<Lane>, StopSignal)> {
 	let elapsed = scheduler.elapsed();
 	let (lane_index, unit, signal) = {
