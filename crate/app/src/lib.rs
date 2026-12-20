@@ -47,7 +47,11 @@ mod run_setting_test;
 mod run_test;
 mod session_run;
 #[cfg(test)]
-mod session_run_test;
+mod session_run_exit_test;
+#[cfg(test)]
+mod session_run_log_test;
+#[cfg(test)]
+mod session_run_setting_test;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
 

@@ -27,6 +27,8 @@ mod init_error_test;
 mod init_test;
 mod load;
 #[cfg(test)]
+mod load_schema_env_test;
+#[cfg(test)]
 mod load_test;
 mod loaded;
 mod origin;
