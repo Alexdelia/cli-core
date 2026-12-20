@@ -1,7 +1,8 @@
 use crate::runner::{ChildEvent, Runner as _, Signal, SpawnErrorKind};
+use crate::test_support::argv_program::program;
 use crate::test_support::child_chunk::child_chunk;
 use crate::test_support::millisecond::millisecond;
-use crate::test_support::replay_record::{clock, exit, program, replay, served, spawn_error};
+use crate::test_support::replay_record::{clock, exit, replay, served, spawn_error};
 use crate::test_support::task_record::{
 	task_finished, task_output, task_partial, task_started, task_started_without_invocation,
 };

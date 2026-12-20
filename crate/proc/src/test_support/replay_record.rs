@@ -14,10 +14,6 @@ pub(crate) fn clock() -> SystemClock {
 	SystemClock::at(at(0))
 }
 
-pub(crate) fn program(argv: &[&str]) -> Program {
-	Program::new(argv[0], "/").arg_list(&argv[1..])
-}
-
 pub(crate) fn replay_redacted(record_list: Vec<Record>, redaction: Redaction) -> Replay {
 	let tmp = tempfile::tempdir().unwrap();
 	let fixture: Vec<Record> = iter::once(run_started(SCHEMA)).chain(record_list).collect();

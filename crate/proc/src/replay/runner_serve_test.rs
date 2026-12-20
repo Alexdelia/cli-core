@@ -3,11 +3,12 @@ use crate::error::ProcError;
 use crate::program::Program;
 use crate::redaction::Redaction;
 use crate::runner::{ChildChunk, ChildEvent, Runner as _, SpawnErrorKind};
+use crate::test_support::argv_program::program;
 use crate::test_support::child_chunk::{child_chunk, partial_chunk};
 use crate::test_support::millisecond::millisecond;
 use crate::test_support::paused_session::paused_session;
 use crate::test_support::replay_record::{
-	clock, exit, program, replay, replay_redacted, served, spawn_error,
+	clock, exit, replay, replay_redacted, served, spawn_error,
 };
 use crate::test_support::task_record::{task_finished, task_output, task_partial, task_started};
 use clock::Clock as _;

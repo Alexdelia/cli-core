@@ -33,11 +33,15 @@ mod log_drain;
 #[cfg(test)]
 mod log_pointer_test;
 mod output_capture;
+#[cfg(test)]
+mod passthrough_background_test;
+#[cfg(test)]
+mod passthrough_foreground_test;
 mod passthrough_terminal;
 #[cfg(test)]
 mod passthrough_terminal_test;
 #[cfg(test)]
-mod passthrough_test;
+mod passthrough_wait_test;
 mod pending_chunk;
 mod refusal;
 #[cfg(test)]
@@ -52,7 +56,19 @@ mod report_row_test;
 mod run_hook;
 mod run_task;
 #[cfg(test)]
-mod run_task_test;
+mod run_task_capture_test;
+#[cfg(test)]
+mod run_task_failure_test;
+#[cfg(test)]
+mod run_task_leftover_test;
+#[cfg(test)]
+mod run_task_reader_test;
+#[cfg(test)]
+mod run_task_resize_test;
+#[cfg(test)]
+mod run_task_timing_test;
+#[cfg(test)]
+mod run_task_wiring_test;
 mod running_count;
 mod scope;
 #[cfg(test)]

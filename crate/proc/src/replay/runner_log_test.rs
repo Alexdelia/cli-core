@@ -1,10 +1,10 @@
 use super::{Replay, ReplayError};
 use crate::redaction::Redaction;
 use crate::runner::Runner;
+use crate::test_support::argv_program::program;
 use crate::test_support::event_file::{event_file, write_event_file};
 use crate::test_support::millisecond::millisecond;
 use crate::test_support::paused_session::paused_session;
-use crate::test_support::replay_record::program;
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
 use crate::test_support::task_record::{run_started, task_finished, task_started};

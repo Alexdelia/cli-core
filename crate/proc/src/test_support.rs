@@ -1,4 +1,6 @@
 #[cfg(test)]
+pub(crate) mod argv_program;
+#[cfg(test)]
 pub(crate) mod block_on;
 #[cfg(test)]
 pub(crate) mod cancel_script;
@@ -49,6 +51,8 @@ pub(crate) mod pager_override;
 #[cfg(test)]
 pub(crate) mod panicking_writer;
 #[cfg(test)]
+pub(crate) mod passthrough_front;
+#[cfg(test)]
 pub(crate) mod paused_input;
 #[cfg(test)]
 pub(crate) mod paused_run;
@@ -76,6 +80,8 @@ pub(crate) mod replay_record;
 pub(crate) mod reserved;
 #[cfg(test)]
 pub(crate) mod run_input;
+#[cfg(test)]
+pub(crate) mod run_task_script;
 pub(crate) mod running_child;
 pub(crate) mod scripted_behavior;
 pub mod scripted_child;
