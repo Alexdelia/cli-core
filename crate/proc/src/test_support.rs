@@ -28,6 +28,8 @@ pub mod interrupt_only_source;
 #[cfg(test)]
 mod interrupt_only_source_test;
 #[cfg(test)]
+pub(crate) mod journal_feed;
+#[cfg(test)]
 pub(crate) mod keyboard_session;
 #[cfg(test)]
 pub(crate) mod live_session;
@@ -36,6 +38,8 @@ pub mod live_terminal;
 mod live_terminal_test;
 #[cfg(test)]
 pub(crate) mod marking;
+#[cfg(test)]
+pub(crate) mod millisecond;
 #[cfg(test)]
 pub(crate) mod pager_override;
 #[cfg(test)]
@@ -60,6 +64,8 @@ mod refused_interrupt_test;
 pub(crate) mod refused_window_change;
 #[cfg(test)]
 mod refused_window_change_test;
+#[cfg(test)]
+pub(crate) mod replay_record;
 #[cfg(test)]
 pub(crate) mod reserved;
 #[cfg(test)]

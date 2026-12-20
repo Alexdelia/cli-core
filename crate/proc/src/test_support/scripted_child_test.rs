@@ -4,12 +4,9 @@ use clock::{Clock as _, SystemClock};
 use jiff::Timestamp;
 use ui::{ChildExit, ChildLine, Stream};
 
+use super::millisecond::millisecond;
 use super::scripted_child::ScriptedChild;
 use crate::runner::{Child as _, ChildChunk, ChildEvent, Signal};
-
-fn millisecond(count: u64) -> Duration {
-	Duration::from_millis(count)
-}
 
 #[tokio::test(start_paused = true)]
 async fn scripted_child_yields_each_event_at_its_offset() {
