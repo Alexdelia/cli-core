@@ -21,6 +21,8 @@ mod run_choice;
 mod run_choice_test;
 mod run_pick;
 #[cfg(test)]
+mod run_pick_failure_test;
+#[cfg(test)]
 mod run_pick_test;
 mod run_selector;
 #[cfg(test)]
@@ -29,6 +31,8 @@ mod scope_search;
 #[cfg(test)]
 mod scope_search_test;
 mod show_run;
+#[cfg(test)]
+mod show_run_failure_test;
 #[cfg(test)]
 mod show_run_test;
 #[cfg(any(test, feature = "test-util"))]

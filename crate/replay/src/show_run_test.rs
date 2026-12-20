@@ -1,22 +1,21 @@
-use std::fs;
-use std::path::PathBuf;
-use std::time::Duration;
-
+use crate::test_support::open_run::debug_run;
+use crate::test_support::open_run::{finished_task, open_log, started_task};
+use crate::test_support::scoped_app::{FIRST, SECOND, inside, scoped};
+use crate::test_support::shown::{executed, executed_in, shown, shown_in};
 use app::test_support::fixed_run_setting::FixedRunSetting;
 use app::test_support::sandbox::Sandbox;
 use app::{Exit, RunSetting};
-use ui::test_support::captured::{Captured, closed_stdout, failing};
+use std::path::PathBuf;
+use std::time::Duration;
+use ui::test_support::captured::Captured;
 use ui::test_support::captured_on::captured_on;
 use ui::test_support::run_input::START;
-use ui::{ChildLine, Level, Stream, TaskId, TaskOutcome, Terminal, TerminalSize, label};
+use ui::{ChildLine, Stream, TaskId, TaskOutcome, Terminal, TerminalSize, label};
 
-use crate::test_support::open_run::{finished_task, open_log, passed_task, started_task};
-use crate::test_support::scoped_app::{FIRST, SECOND, inside, scoped};
-use crate::test_support::shown::{executed, executed_in, run_with, shown, shown_in};
-
-const FOREIGN_RUN: &str = "2026-10-23T15:30:12+02:00_exec_1";
 const POINTED: bool = true;
+
 const UNPOINTED: bool = false;
+
 const SIZED_TERMINAL: Terminal = Terminal {
 	is_terminal: true,
 	size: Some(TerminalSize { cols: 80, rows: 24 }),
@@ -45,28 +44,6 @@ fn failed_run_with_output(sandbox: &Sandbox, pointed: bool) -> (PathBuf, Capture
 	let run_dir = log.run_dir().to_path_buf();
 	let _outcome = log.finish(START, Duration::ZERO).unwrap();
 	(run_dir, live)
-}
-
-fn debug_run(sandbox: &Sandbox) -> Captured {
-	let mut live = captured_on(Terminal::default());
-	let mut log = open_log(&mut live.stdio, &sandbox.log_root());
-	log.debug(
-		START,
-		Level::Warn,
-		"proc::session::run_task".to_owned(),
-		"cannot read stdout".to_owned(),
-	)
-	.unwrap();
-	passed_task(&mut log, 0, "build");
-	log.debug(
-		START,
-		Level::Debug,
-		"once::validity".to_owned(),
-		"cache hit".to_owned(),
-	)
-	.unwrap();
-	let _outcome = log.finish(START, Duration::ZERO).unwrap();
-	live
 }
 
 fn scoped_exec(sandbox: &mut Sandbox, run_setting: RunSetting, task_label: &str) -> String {
@@ -213,72 +190,6 @@ fn replay_error_follows_the_markup_flag() {
 			sandbox.log_root().display()
 		)
 	);
-}
-
-#[test]
-fn replay_other_schema_is_data_error() {
-	let sandbox = Sandbox::new().unwrap();
-	let run_dir = sandbox
-		.recorded_run(
-			FOREIGN_RUN,
-			"{\"seq\":0,\"event\":{\"run_started\":{\"schema\":99}}}\n",
-		)
-		.unwrap();
-	let (exit, replay) = shown(&sandbox, &["demo", "replay", FOREIGN_RUN]);
-	assert_eq!(exit, Exit::DataError);
-	assert_eq!(
-		replay.err.text().unwrap(),
-		format!(
-			"error: run {} has schema 99, this version reads schema 3\n",
-			run_dir.display()
-		)
-	);
-}
-
-#[test]
-fn report_corrupt_log_is_data_error() {
-	let sandbox = Sandbox::new().unwrap();
-	let _run_dir = sandbox.recorded_run(FOREIGN_RUN, "{\n").unwrap();
-	let (exit, _) = shown(&sandbox, &["demo", "report", FOREIGN_RUN]);
-	assert_eq!(exit, Exit::DataError);
-}
-
-#[test]
-fn replay_missing_event_log_is_io_error() {
-	let sandbox = Sandbox::new().unwrap();
-	fs::create_dir_all(sandbox.log_root().join(FOREIGN_RUN)).unwrap();
-	let (exit, replay) = shown(&sandbox, &["demo", "replay", FOREIGN_RUN]);
-	assert_eq!(exit, Exit::IoError);
-	let err = replay.err.text().unwrap();
-	assert!(
-		err.starts_with("error: cannot read the event log "),
-		"{err}"
-	);
-}
-
-#[test]
-fn replay_into_a_closed_pipe_ends_quietly() {
-	let sandbox = Sandbox::new().unwrap();
-	let _live = executed(&sandbox, "built");
-	for view in ["replay", "report"] {
-		let (mut stdio, err) = closed_stdout();
-		let exit = run_with(sandbox.context(&mut stdio), &["demo", view, "latest"]);
-		assert_eq!(exit, Exit::IoError, "{view}");
-		let stderr = err.text().unwrap();
-		assert!(stderr.is_empty(), "{view}: {stderr}");
-	}
-}
-
-#[test]
-fn replay_output_failure_is_io_error() {
-	let sandbox = Sandbox::new().unwrap();
-	let _live = debug_run(&sandbox);
-	for (out_budget, err_budget) in [(Some(0), None), (Some(0), Some(0)), (None, Some(0))] {
-		let mut stdio = failing(out_budget, err_budget);
-		let word_list = ["demo", "replay", "--debug", "latest"];
-		let exit = run_with(sandbox.context(&mut stdio), &word_list);
-		assert_eq!(exit, Exit::IoError, "{out_budget:?} {err_budget:?}");
-	}
 }
 
 #[test]
