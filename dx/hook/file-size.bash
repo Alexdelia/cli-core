@@ -1,10 +1,8 @@
 limit=300
 status=0
-test_file='(^|/)[^/]*(_test\.rs|\.test\.tsx?|_test\.py|_test\.bash)$'
-cargo_integration_test='^(crate/[^/]+/)?tests/'
 generated_or_legal_file='(^|/)(Cargo\.lock|flake\.lock|LICENSE)$'
 for path in "$@"; do
-	if [[ ${path} =~ ${test_file} || ${path} =~ ${cargo_integration_test} || ${path} =~ ${generated_or_legal_file} ]]; then
+	if [[ ${path} =~ ${generated_or_legal_file} ]]; then
 		continue
 	fi
 	line_count=$(wc -l <"${path}")
