@@ -61,6 +61,8 @@ pub(super) fn settled(
 	if cancelled && !abandoned && session.token_tree().first().is_some_and(hook.accepted) {
 		session.accept_interrupt();
 		TaskOutcome::Passed
+	} else if !cancelled && exit.is_some() && (hook.planned_stop)() {
+		TaskOutcome::Passed
 	} else {
 		outcome(exit, cancelled, program.accepted_exit_list())
 	}
