@@ -83,7 +83,11 @@ mod throttle_test;
 mod tone;
 mod transform;
 #[cfg(test)]
-mod tty_screen_test;
+mod tty_screen_partial_test;
+#[cfg(test)]
+mod tty_screen_redraw_test;
+#[cfg(test)]
+mod tty_screen_window_test;
 mod visible_char;
 mod weight;
 #[cfg(test)]

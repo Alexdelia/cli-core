@@ -6,7 +6,13 @@ mod live_region;
 mod live_region_test;
 mod terminal_view;
 #[cfg(test)]
-mod terminal_view_test;
+mod terminal_view_byte_stream_test;
+#[cfg(test)]
+mod terminal_view_fit_test;
+#[cfg(test)]
+mod terminal_view_live_region_test;
+#[cfg(test)]
+mod terminal_view_tick_test;
 mod truncate;
 #[cfg(test)]
 mod truncate_test;

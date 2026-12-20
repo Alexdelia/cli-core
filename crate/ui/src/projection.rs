@@ -1,6 +1,10 @@
 mod append;
 #[cfg(test)]
-mod append_test;
+mod append_run_log_test;
+#[cfg(test)]
+mod append_stream_test;
+#[cfg(test)]
+mod append_task_test;
 mod channel;
 mod contract;
 mod diagnostic_block;
@@ -73,6 +77,8 @@ pub use projector::Projector;
 pub(crate) use ready_seen::ReadySeen;
 pub(crate) use ready_watch::ReadyWatch;
 pub use report::Report;
+#[cfg(all(test, feature = "report"))]
+pub(crate) use report_view::{ReportAppend, ReportTty};
 #[cfg(feature = "report")]
 pub(crate) use report_view::{report_dispatch, report_projection, report_run_log};
 pub use run_state::RunState;
