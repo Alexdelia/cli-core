@@ -3,7 +3,11 @@ mod accepted_interrupt_test;
 #[cfg(test)]
 mod ask_test;
 #[cfg(test)]
-mod cancel_test;
+mod cancel_grace_test;
+#[cfg(test)]
+mod cancel_second_interrupt_test;
+#[cfg(test)]
+mod cancel_session_test;
 #[cfg(test)]
 mod close_test;
 #[cfg(test)]
@@ -20,7 +24,9 @@ mod held_terminal;
 mod hold;
 mod leader_follow;
 #[cfg(test)]
-mod leader_follow_test;
+mod leader_follow_echo_test;
+#[cfg(test)]
+mod leader_follow_end_test;
 mod leader_tail;
 mod lease_cell;
 mod log_drain;
@@ -34,9 +40,11 @@ mod passthrough_terminal_test;
 mod passthrough_test;
 mod pending_chunk;
 mod refusal;
-mod release_phase;
 #[cfg(test)]
-mod release_test;
+mod release_interrupt_test;
+#[cfg(test)]
+mod release_order_test;
+mod release_phase;
 #[cfg(feature = "report")]
 mod report_row_handle;
 #[cfg(test)]

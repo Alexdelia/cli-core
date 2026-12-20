@@ -1,6 +1,8 @@
 #[cfg(test)]
 pub(crate) mod block_on;
 #[cfg(test)]
+pub(crate) mod cancel_script;
+#[cfg(test)]
 pub(crate) mod cancelled;
 pub(crate) mod child_chunk;
 #[cfg(test)]
@@ -31,6 +33,8 @@ mod interrupt_only_source_test;
 pub(crate) mod journal_feed;
 #[cfg(test)]
 pub(crate) mod keyboard_session;
+#[cfg(test)]
+pub(crate) mod leader_log;
 #[cfg(test)]
 pub(crate) mod live_session;
 pub mod live_terminal;
@@ -65,6 +69,8 @@ pub(crate) mod refused_window_change;
 #[cfg(test)]
 mod refused_window_change_test;
 #[cfg(test)]
+pub(crate) mod release_script;
+#[cfg(test)]
 pub(crate) mod replay_record;
 #[cfg(test)]
 pub(crate) mod reserved;
@@ -85,6 +91,8 @@ mod scripted_runner_test;
 pub(crate) mod scripted_stream;
 #[cfg(test)]
 pub(crate) mod scripted_window_stream;
+#[cfg(test)]
+pub(crate) mod session_script;
 pub(crate) mod steady_window;
 #[cfg(test)]
 pub(crate) mod summary_outcome;
