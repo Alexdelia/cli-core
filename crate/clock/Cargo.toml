@@ -18,6 +18,7 @@ own = [
 	"tokio::time::timeout",
 	"tokio::time::interval",
 	"tokio::time::Instant::now",
+	"tokio::time::Instant::elapsed",
 ]
 
 [lib]
