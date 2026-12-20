@@ -1,7 +1,11 @@
 #[cfg(test)]
 mod attached;
 #[cfg(test)]
+mod child_line;
+#[cfg(test)]
 mod child_process;
+#[cfg(test)]
+mod child_signal;
 #[cfg(test)]
 mod detach;
 #[cfg(test)]
@@ -16,6 +20,8 @@ mod passthrough;
 mod pty;
 #[cfg(test)]
 mod pty_refusing_runner;
+#[cfg(test)]
+mod pty_stream;
 #[cfg(test)]
 mod real_session;
 #[cfg(test)]
