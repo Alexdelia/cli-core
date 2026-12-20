@@ -3,7 +3,11 @@ mod accepted_interrupt_test;
 #[cfg(test)]
 mod ask_test;
 #[cfg(test)]
-mod cancel_test;
+mod cancel_grace_test;
+#[cfg(test)]
+mod cancel_second_interrupt_test;
+#[cfg(test)]
+mod cancel_session_test;
 #[cfg(test)]
 mod close_test;
 #[cfg(test)]
@@ -20,23 +24,31 @@ mod held_terminal;
 mod hold;
 mod leader_follow;
 #[cfg(test)]
-mod leader_follow_test;
+mod leader_follow_echo_test;
+#[cfg(test)]
+mod leader_follow_end_test;
 mod leader_tail;
 mod lease_cell;
 mod log_drain;
 #[cfg(test)]
 mod log_pointer_test;
 mod output_capture;
+#[cfg(test)]
+mod passthrough_background_test;
+#[cfg(test)]
+mod passthrough_foreground_test;
 mod passthrough_terminal;
 #[cfg(test)]
 mod passthrough_terminal_test;
 #[cfg(test)]
-mod passthrough_test;
+mod passthrough_wait_test;
 mod pending_chunk;
 mod refusal;
-mod release_phase;
 #[cfg(test)]
-mod release_test;
+mod release_interrupt_test;
+#[cfg(test)]
+mod release_order_test;
+mod release_phase;
 #[cfg(feature = "report")]
 mod report_row_handle;
 #[cfg(test)]
@@ -44,7 +56,19 @@ mod report_row_test;
 mod run_hook;
 mod run_task;
 #[cfg(test)]
-mod run_task_test;
+mod run_task_capture_test;
+#[cfg(test)]
+mod run_task_failure_test;
+#[cfg(test)]
+mod run_task_leftover_test;
+#[cfg(test)]
+mod run_task_reader_test;
+#[cfg(test)]
+mod run_task_resize_test;
+#[cfg(test)]
+mod run_task_timing_test;
+#[cfg(test)]
+mod run_task_wiring_test;
 mod running_count;
 mod scope;
 #[cfg(test)]

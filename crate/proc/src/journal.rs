@@ -14,7 +14,17 @@ mod hand_over_request;
 mod latch;
 mod log_thread;
 #[cfg(test)]
-mod log_thread_test;
+mod log_thread_answer_test;
+#[cfg(test)]
+mod log_thread_budget_test;
+#[cfg(test)]
+mod log_thread_lifecycle_test;
+#[cfg(test)]
+mod log_thread_order_test;
+#[cfg(test)]
+mod log_thread_partial_test;
+#[cfg(test)]
+mod log_thread_write_failure_test;
 mod message;
 #[cfg(test)]
 mod message_test;

@@ -35,11 +35,19 @@ mod scheduler;
 #[cfg(test)]
 mod scheduler_constraint_test;
 #[cfg(test)]
+mod scheduler_failure_test;
+#[cfg(test)]
+mod scheduler_nested_test;
+#[cfg(test)]
 mod scheduler_policy_test;
+#[cfg(test)]
+mod scheduler_progress_test;
+#[cfg(test)]
+mod scheduler_readiness_test;
 #[cfg(test)]
 mod scheduler_refusal_test;
 #[cfg(test)]
-mod scheduler_test;
+mod scheduler_resource_test;
 #[cfg(test)]
 mod test_support;
 mod work_constraint;

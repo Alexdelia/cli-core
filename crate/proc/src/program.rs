@@ -1,6 +1,8 @@
 mod builder;
 #[cfg(test)]
 mod builder_test;
+#[cfg(test)]
+mod builder_wiring_test;
 mod child_env;
 mod env_base;
 mod env_setting;
