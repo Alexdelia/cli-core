@@ -7,7 +7,8 @@ use crate::test_support::paused_session::{
 use crate::test_support::release_script::{error_list, not_released};
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
-use crate::test_support::session_script::{finished_list, long_running, program, second};
+use crate::test_support::second::second;
+use crate::test_support::session_script::{finished_list, long_running, program};
 use crate::test_support::summary_outcome::summary_outcome;
 use crate::test_support::test_guard::{ReleaseList, TestGuard};
 use std::time::Duration;

@@ -7,7 +7,7 @@ use crate::test_support::passthrough_front::{EXIT, passthrough, question};
 use crate::test_support::raw_keyboard::{cooked, keyboard, occurrence_count, until_raw};
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
-use crate::test_support::session_script::second;
+use crate::test_support::second::second;
 use crate::test_support::task_record::{finished_seq, seq_where};
 use crate::test_support::until::ending;
 use std::cell::Cell;

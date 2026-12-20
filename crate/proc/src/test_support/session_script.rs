@@ -1,4 +1,4 @@
-use std::time::Duration;
+use crate::test_support::second::second;
 
 use jiff::Timestamp;
 use ui::{ChildExit, Event, Record, Stream};
@@ -7,10 +7,6 @@ use crate::program::Program;
 use crate::test_support::event_kind::is_task_finished;
 use crate::test_support::millisecond::millisecond;
 use crate::test_support::scripted_child::ScriptedChild;
-
-pub(crate) fn second(count: u64) -> Duration {
-	Duration::from_secs(count)
-}
 
 pub(crate) fn program(name: &str) -> Program {
 	Program::new(name, "/")

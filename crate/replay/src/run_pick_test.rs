@@ -1,6 +1,6 @@
 use crate::test_support::recorded_run::{FINISHED, UNFINISHED, recorded};
 use crate::test_support::run_pair::{
-	FINISHED_REPORT, NEW, OLD, OTHER_SCOPE, colorless, on_terminal, picked, picking, prompted,
+	FINISHED_REPORT, NEW, OLD, OTHER_SCOPE, colorless, on_terminal, picking, prompted,
 	report_shown, sandbox_with_run_pair, sandbox_with_run_triple,
 };
 use crate::test_support::scoped_app::scoped;
@@ -10,7 +10,7 @@ use app::{Exit, RunSetting};
 use std::fs;
 use std::os::unix::fs::symlink;
 use ui::label;
-use ui::test_support::captured::captured;
+use ui::test_support::captured::{Captured, captured};
 use ui::test_support::scripted_prompter::ScriptedAnswer;
 
 fn offered(sandbox: &Sandbox, word_list: &[&str]) -> Vec<String> {
@@ -29,6 +29,10 @@ fn run_name_list(sandbox: &Sandbox) -> Vec<String> {
 		.collect();
 	name_list.sort();
 	name_list
+}
+
+fn picked(picked: Option<usize>, word_list: &[&str]) -> (Exit, Captured) {
+	shown_in(&sandbox_with_run_pair(), picking(picked), word_list)
 }
 
 #[test]

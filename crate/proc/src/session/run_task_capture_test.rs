@@ -2,12 +2,25 @@ use crate::test_support::argv_program::program;
 use crate::test_support::event_kind::{is_task_output, is_task_partial};
 use crate::test_support::millisecond::millisecond;
 use crate::test_support::paused_session::paused_session;
-use crate::test_support::run_task_script::{output, partial};
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
 use jiff::Timestamp;
 use ui::test_support::run_input::at;
 use ui::{ChildExit, ChildLine, Event, Record, Stream, label};
+
+fn output(stream: Stream, text: &str) -> Event {
+	Event::TaskOutput {
+		stream,
+		line: ChildLine::new(text),
+	}
+}
+
+fn partial(stream: Stream, text: &str) -> Event {
+	Event::TaskPartial {
+		stream,
+		line: ChildLine::new(text),
+	}
+}
 
 #[test]
 fn capture_returns_each_stdout_line_with_newline() {

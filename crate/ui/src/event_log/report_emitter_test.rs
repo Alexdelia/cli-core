@@ -13,9 +13,8 @@ use crate::test_support::recorded::{event_list, recorded};
 use crate::test_support::report_log::{finish_row, open_report, waiting_row};
 use crate::test_support::run_input::task_start;
 use clock::Clock as _;
-use std::time::Duration;
-
 use std::fs;
+use std::time::Duration;
 
 fn mixed_report_run() -> (TaskOutcome, Vec<Event>) {
 	let tmp = tempfile::tempdir().unwrap();

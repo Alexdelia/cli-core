@@ -12,14 +12,13 @@ use crate::test_support::captured::captured;
 use crate::test_support::emit_input::{clock, header, line, task_end};
 use crate::test_support::preset_mode::{PLAIN, TTY};
 use crate::test_support::private_root::private_root;
+use crate::test_support::report_log::replay;
 use crate::test_support::run_input::{START, task_start};
 use clock::ManualClock;
 use clock::{Clock as _, SystemClock};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-
-use crate::test_support::report_log::replay;
 
 fn diagnostic_notice(untouched: bool) -> Notice {
 	let fragment = if untouched {

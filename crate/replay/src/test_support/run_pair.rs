@@ -1,8 +1,7 @@
 use crate::test_support::recorded_run::{FINISHED, UNFINISHED, recorded};
 use crate::test_support::scoped_app::{SECOND, scoped};
-use crate::test_support::shown::shown_in;
+use app::RunSetting;
 use app::test_support::sandbox::Sandbox;
-use app::{Exit, RunSetting};
 use ui::label;
 use ui::test_support::asked_list::AskedList;
 use ui::test_support::captured::{Captured, captured};
@@ -40,7 +39,7 @@ pub(crate) fn colorless(mut sandbox: Sandbox) -> Sandbox {
 	sandbox
 }
 
-pub(crate) fn with_run_pair(uncolored: Sandbox) -> Sandbox {
+fn with_run_pair(uncolored: Sandbox) -> Sandbox {
 	let sandbox = colorless(uncolored);
 	recorded(&sandbox, OLD, label!("hello"), None, FINISHED).unwrap();
 	recorded(&sandbox, NEW, label!("exec"), None, UNFINISHED).unwrap();
@@ -49,10 +48,6 @@ pub(crate) fn with_run_pair(uncolored: Sandbox) -> Sandbox {
 
 pub(crate) fn sandbox_with_run_pair() -> Sandbox {
 	with_run_pair(Sandbox::new().unwrap())
-}
-
-pub(crate) fn picked(picked: Option<usize>, word_list: &[&str]) -> (Exit, Captured) {
-	shown_in(&sandbox_with_run_pair(), picking(picked), word_list)
 }
 
 pub(crate) fn report_shown(captured: &Captured) -> bool {

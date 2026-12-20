@@ -7,7 +7,8 @@ use crate::test_support::debug_record::debug_message_list;
 use crate::test_support::paused_session::paused_session_interrupted;
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
-use crate::test_support::session_script::{finished_list, long_running, program, second};
+use crate::test_support::second::second;
+use crate::test_support::session_script::{finished_list, long_running, program};
 use ui::test_support::run_input::at;
 use ui::{ChildExit, Event, TaskOutcome, label};
 

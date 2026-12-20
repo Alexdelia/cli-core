@@ -11,7 +11,7 @@ use crate::test_support::passthrough_front::{EXIT, front, passthrough, question,
 use crate::test_support::raw_keyboard::{cooked, keyboard, press_all, until_raw};
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
-use crate::test_support::session_script::second;
+use crate::test_support::second::second;
 use crate::test_support::until::{ending, until};
 use rustix::fs::{OFlags, fcntl_getfl, fcntl_setfl};
 use std::cell::Cell;

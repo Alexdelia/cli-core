@@ -9,7 +9,7 @@ use crate::test_support::raw_keyboard::{
 };
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
-use crate::test_support::session_script::second;
+use crate::test_support::second::second;
 use crate::test_support::task_record::{finished_seq, first_seq};
 use crate::test_support::until::{ending, until};
 use rustix::io::write;

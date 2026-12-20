@@ -1,14 +1,17 @@
 use super::load;
-use crate::test_support::demo_load::loaded;
 use crate::test_support::demo_schema::DemoSchema;
 use crate::test_support::sandbox::Sandbox;
-use crate::{ConfigEnv, ConfigError, Origin};
+use crate::{ConfigEnv, ConfigError, Loaded, Origin};
 use app::test_support::demo_app::DEMO;
 use std::fs;
 use std::io;
 use std::time::Duration;
 
 const DAY: u64 = 86_400;
+
+fn loaded(sandbox: &Sandbox) -> Loaded<DemoSchema> {
+	load::<DemoSchema>(DEMO, &sandbox.env, &()).unwrap()
+}
 
 fn failure(sandbox: &Sandbox, text: &str) -> ConfigError {
 	sandbox.write(text).unwrap();

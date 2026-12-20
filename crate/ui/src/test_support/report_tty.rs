@@ -7,7 +7,7 @@ use crate::report::ReportConfig;
 use crate::test_support::preset_mode::TTY;
 use crate::test_support::solo::Solo;
 
-pub(crate) fn live_mode() -> Mode {
+fn live_mode() -> Mode {
 	Mode {
 		color: StreamColor {
 			stderr: false,

@@ -1,5 +1,4 @@
-use crate::test_support::open_run::debug_run;
-use crate::test_support::open_run::{finished_task, open_log, started_task};
+use crate::test_support::open_run::{debug_run, finished_task, open_log, started_task};
 use crate::test_support::scoped_app::{FIRST, SECOND, inside, scoped};
 use crate::test_support::shown::{executed, executed_in, shown, shown_in};
 use app::test_support::fixed_run_setting::FixedRunSetting;

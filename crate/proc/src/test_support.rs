@@ -98,6 +98,8 @@ pub(crate) mod scripted_stream;
 #[cfg(test)]
 pub(crate) mod scripted_window_stream;
 #[cfg(test)]
+pub(crate) mod second;
+#[cfg(test)]
 pub(crate) mod session_script;
 pub(crate) mod steady_window;
 #[cfg(test)]
