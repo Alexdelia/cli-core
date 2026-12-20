@@ -9,6 +9,7 @@ use crate::signal_source::Interrupt;
 pub struct RunHook<'hook> {
 	pub accepted: &'hook dyn Fn(Interrupt) -> bool,
 	pub line: &'hook dyn Fn(&ChildLine),
+	pub planned_stop: &'hook dyn Fn() -> bool,
 	pub spawned: &'hook dyn Fn(u32),
 	pub stderr_line: &'hook dyn Fn(&ChildLine),
 }
@@ -25,6 +26,7 @@ impl Default for RunHook<'_> {
 			spawned: &unreported,
 			accepted: &refused,
 			line: &ignored,
+			planned_stop: &unplanned,
 			stderr_line: &ignored,
 		}
 	}
@@ -47,3 +49,7 @@ const fn refused(_interrupt: Interrupt) -> bool {
 }
 
 const fn ignored(_line: &ChildLine) {}
+
+const fn unplanned() -> bool {
+	false
+}

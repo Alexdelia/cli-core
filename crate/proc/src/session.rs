@@ -43,6 +43,8 @@ mod passthrough_terminal_test;
 #[cfg(test)]
 mod passthrough_wait_test;
 mod pending_chunk;
+#[cfg(test)]
+mod planned_stop_test;
 mod refusal;
 #[cfg(test)]
 mod release_interrupt_test;
