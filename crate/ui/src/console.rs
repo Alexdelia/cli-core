@@ -4,6 +4,8 @@ mod color_enabled_test;
 mod color_env;
 mod detected_mode;
 #[cfg(test)]
+mod detected_mode_shape_test;
+#[cfg(test)]
 mod detected_mode_test;
 mod live_choice;
 #[cfg(test)]

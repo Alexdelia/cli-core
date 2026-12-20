@@ -49,7 +49,11 @@ mod render_run;
 #[cfg(test)]
 mod render_run_test;
 #[cfg(test)]
+mod report_emitter_progress_test;
+#[cfg(test)]
 mod report_emitter_test;
+#[cfg(test)]
+mod report_projection_progress_test;
 #[cfg(test)]
 mod report_projection_test;
 mod resize_listener;

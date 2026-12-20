@@ -49,6 +49,8 @@ mod recorded_test;
 pub(crate) mod redacted_record;
 #[cfg(test)]
 pub(crate) mod report;
+#[cfg(test)]
+pub(crate) mod report_log;
 pub mod run_input;
 mod sample;
 #[cfg(test)]
@@ -87,6 +89,8 @@ mod theme_meaning_test;
 pub(crate) mod transient_writer;
 #[cfg(test)]
 pub(crate) mod tty_terminal;
+#[cfg(test)]
+pub(crate) mod ui_env;
 #[cfg(test)]
 pub(crate) mod zone;
 
