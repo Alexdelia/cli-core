@@ -20,6 +20,7 @@ fn bare_run_keeps_stdout_and_the_stderr_tail() {
 	let end = ended(&Program::new("tool", "/"), child);
 	assert!(end.passed());
 	assert_eq!(end.stdout, "one\ntwo\n");
+	assert_eq!(end.stderr_first.as_deref(), Some("a"));
 	assert_eq!(end.stderr_tail, ["b", "c", "d"]);
 }
 
@@ -30,6 +31,7 @@ fn bare_run_skips_a_read_failure() {
 		.exit(Duration::ZERO, Some(ChildExit::Code(0)));
 	let end = ended(&Program::new("tool", "/"), child);
 	assert!(end.passed());
+	assert_eq!(end.stderr_first, None);
 	assert_eq!(end.stderr_tail, Vec::<String>::new());
 }
 

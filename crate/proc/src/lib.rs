@@ -39,7 +39,7 @@ pub use session::{
 };
 #[cfg(feature = "report")]
 pub use session::{ReportRowHandle, session_report};
-pub use signal_pid::{terminate_group, terminate_pid};
+pub use signal_pid::{kill_group, terminate_group, terminate_pid};
 pub use signal_source::{
 	Interrupt, InterruptStream, ProcessSignal, SignalSource, WindowChangeStream,
 };

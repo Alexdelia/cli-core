@@ -9,6 +9,7 @@ const STDERR_TAIL: usize = 3;
 #[derive(Debug)]
 pub struct BareEnd {
 	pub exit: Option<ChildExit>,
+	pub stderr_first: Option<String>,
 	pub stderr_tail: Vec<String>,
 	pub stdout: String,
 }
@@ -34,6 +35,7 @@ pub fn bare_run<'run>(
 pub fn bare_end<'run>(mut child: Box<dyn Child + 'run>) -> LocalFuture<'run, BareEnd> {
 	Box::pin(async move {
 		let mut stdout = Vec::new();
+		let mut stderr_first = None;
 		let mut stderr_tail = VecDeque::new();
 		let exit = loop {
 			match child.next().await {
@@ -43,8 +45,11 @@ pub fn bare_end<'run>(mut child: Box<dyn Child + 'run>) -> LocalFuture<'run, Bar
 							stdout.extend_from_slice(line.as_bytes());
 							stdout.push(b'\n');
 						} else {
-							stderr_tail
-								.push_back(String::from_utf8_lossy(line.as_bytes()).into_owned());
+							let text = String::from_utf8_lossy(line.as_bytes()).into_owned();
+							if stderr_first.is_none() && !text.trim().is_empty() {
+								stderr_first = Some(text.clone());
+							}
+							stderr_tail.push_back(text);
 							if stderr_tail.len() > STDERR_TAIL {
 								let _dropped = stderr_tail.pop_front();
 							}
@@ -58,6 +63,7 @@ pub fn bare_end<'run>(mut child: Box<dyn Child + 'run>) -> LocalFuture<'run, Bar
 		};
 		BareEnd {
 			exit,
+			stderr_first,
 			stderr_tail: stderr_tail.into(),
 			stdout: String::from_utf8_lossy(&stdout).into_owned(),
 		}
