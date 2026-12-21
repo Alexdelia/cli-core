@@ -88,3 +88,4 @@ pub use task_group::TaskGroup;
 pub use task_log::TaskLog;
 pub use task_state::TaskState;
 pub use tty::Tty;
+pub(crate) use tty::fit_line;

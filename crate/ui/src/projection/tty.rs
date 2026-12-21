@@ -1,4 +1,4 @@
-pub(crate) mod fit_line;
+mod fit_line;
 #[cfg(test)]
 mod fit_line_test;
 mod live_region;
@@ -20,4 +20,5 @@ mod window;
 #[cfg(test)]
 mod window_test;
 
+pub(crate) use fit_line::fit_line;
 pub use terminal_view::Tty;

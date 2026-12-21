@@ -21,6 +21,9 @@ mod joint;
 pub mod layout;
 mod leaf;
 mod level;
+mod live_board;
+#[cfg(test)]
+mod live_board_test;
 #[doc(hidden)]
 pub mod macro_support;
 #[cfg(test)]
@@ -121,6 +124,7 @@ pub use hue::Hue;
 pub use joint::Joint;
 pub use leaf::Leaf;
 pub use level::Level;
+pub use live_board::LiveBoard;
 pub use mark::Mark;
 pub use meaning::Meaning;
 pub use piece::Piece;
