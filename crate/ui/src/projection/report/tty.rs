@@ -7,7 +7,7 @@ use crate::console::Mode;
 use crate::event::Record;
 use crate::layout::LineShape;
 use crate::projection::fit::Fit;
-use crate::projection::tty::fit_line::fit_line;
+use crate::projection::fit_line;
 use crate::projection::{Frame, Projection, RunState, Sink};
 use crate::report::ReportConfig;
 use crate::serializer::{Ansi, Serializer as _};

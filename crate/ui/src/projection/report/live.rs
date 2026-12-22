@@ -8,7 +8,7 @@ use super::row::{RowPhase, RowState};
 use super::state::ReportState;
 use crate::layout::{self, LineShape};
 use crate::projection::RunState;
-use crate::projection::tty::fit_line::fit_line;
+use crate::projection::fit_line;
 use crate::resource::{Command, Label};
 use crate::serializer::Ansi;
 use crate::styled_line::StyledLine;
