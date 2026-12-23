@@ -1,16 +1,16 @@
 use std::fmt;
 use std::fs;
 use std::io;
+use std::mem;
 use std::path::{Path, PathBuf};
-use std::pin::pin;
 use std::sync::Arc;
 
 use clock::{Clock, SystemClock};
-use futures::future::{Either, LocalBoxFuture, select};
+use futures::future::LocalBoxFuture;
 use lockfile::LockFile;
 
-use crate::retry_backoff::RetryBackoff;
-use crate::slot_release::next_release;
+use crate::turn_queue::TurnQueue;
+use crate::until_taken::until_taken;
 use crate::{Budget, Grant};
 
 const SLOT_DIR: &str = "budget";
@@ -47,33 +47,41 @@ impl MachineBudget {
 	) -> LocalBoxFuture<'this, io::Result<Grant>> {
 		Box::pin(async move {
 			fs::create_dir_all(&self.slot_dir)?;
-			let mut backoff = RetryBackoff::new();
-			loop {
-				let mut released = pin!(next_release());
-				let _: bool = released.as_mut().enable();
-				if let Some(held) = self.try_take_all(min, limit())? {
-					let held_count = u32::try_from(held.len()).unwrap_or(u32::MAX);
-					return Ok(Grant::holding_slots(held, held_count));
-				}
-				if let Either::Right(_) = select(released, self.clock.sleep(backoff.delay())).await
-				{
-					backoff.advance();
-				}
+			if min == 0 {
+				return Ok(Grant::holding_slots((), 0));
 			}
+			let queue = TurnQueue::open(&self.slot_dir, self.clock.as_ref())?;
+			let turn = queue.take_turn().await?;
+			let held = self.take_slot_list(min, limit).await?;
+			let held_count = u32::try_from(held.len()).unwrap_or(u32::MAX);
+			let grant = Grant::holding_slots(held, held_count);
+			drop(turn);
+			Ok(grant)
 		})
 	}
 
-	fn try_take_all(&self, min: usize, limit: usize) -> io::Result<Option<Vec<LockFile>>> {
-		let mut held = Vec::new();
+	fn take_free_slot(&self, held: &mut Vec<Grant>, limit: usize) -> io::Result<()> {
 		for slot in 0..self.slot_count {
 			if held.len() >= limit {
 				break;
 			}
 			if let Some(lock) = LockFile::try_exclusive(&self.slot_path(slot))? {
-				held.push(lock);
+				held.push(Grant::holding(lock));
 			}
 		}
-		Ok((held.len() >= min).then_some(held))
+		Ok(())
+	}
+
+	fn take_slot_list<'this>(
+		&'this self,
+		min: usize,
+		limit: impl Fn() -> usize + 'this,
+	) -> LocalBoxFuture<'this, io::Result<Vec<Grant>>> {
+		let mut held = Vec::new();
+		until_taken(self.clock.as_ref(), move || {
+			self.take_free_slot(&mut held, limit())?;
+			Ok((held.len() >= min).then(|| mem::take(&mut held)))
+		})
 	}
 }
 
