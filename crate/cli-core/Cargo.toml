@@ -11,6 +11,7 @@ config = ["dep:config"]
 doctor = ["dep:doctor"]
 exec = ["dep:exec"]
 lockfile = ["dep:lockfile"]
+once = ["dep:once"]
 pipeline = ["dep:pipeline"]
 replay = ["dep:replay"]
 report = ["app/report", "proc/report", "ui/report"]
@@ -31,6 +32,7 @@ doctor = { workspace = true, optional = true }
 exec = { workspace = true, optional = true }
 lockfile = { workspace = true, optional = true }
 log_filter.workspace = true
+once = { workspace = true, optional = true }
 pipeline = { workspace = true, optional = true }
 proc.workspace = true
 replay = { workspace = true, optional = true }

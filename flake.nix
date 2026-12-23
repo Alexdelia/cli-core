@@ -79,7 +79,7 @@
           pnameSuffix = "-facade-feature";
           doInstallCargoArtifacts = false;
           buildPhaseCargoCommand = ''
-            for feature in exec config doctor shell replay lockfile pipeline; do
+            for feature in exec config doctor shell replay lockfile once pipeline; do
               cargo clippy --locked -p cli-core --lib --no-default-features --features "$feature" -- --deny warnings
             done
           '';
