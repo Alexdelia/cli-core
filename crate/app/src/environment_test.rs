@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::env::{current_dir, var_os};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -9,15 +8,12 @@ use ui::{ColorEnv, GlyphMode, Mode, OutputOption, Terminal, TerminalSize, UiEnv,
 
 use super::Environment;
 use crate::test_support::demo_app::DEMO;
+use crate::test_support::variable_lookup::variable_lookup;
 
 fn environment(variable_list: &[(&str, &str)]) -> Environment {
-	let variable_map: HashMap<String, OsString> = variable_list
-		.iter()
-		.map(|&(name, value)| (name.to_owned(), OsString::from(value)))
-		.collect();
 	Environment::from_lookup(
 		DEMO,
-		&|name| variable_map.get(name).cloned(),
+		&variable_lookup(variable_list),
 		1000,
 		Ok(PathBuf::from("/home")),
 	)
@@ -200,4 +196,19 @@ fn log_root_sits_under_tmpdir_per_app_and_user() {
 #[test]
 fn log_root_without_tmpdir_falls_back_to_tmp() {
 	assert_eq!(environment(&[]).log_root(), Path::new("/tmp/demo-1000/log"));
+}
+
+#[test]
+fn log_root_outlives_the_nix_shell() {
+	let env = environment(&[
+		("IN_NIX_SHELL", "impure"),
+		("NIX_BUILD_TOP", "/tmp/nix-shell.a1B2c3"),
+		("TMPDIR", "/tmp/nix-shell.a1B2c3"),
+	]);
+	assert_eq!(env.log_root(), Path::new("/tmp/demo-1000/log"));
+}
+
+#[test]
+fn any_agent_variable_forces_the_agent_output() {
+	assert!(environment(&[("CURSOR_AGENT", "1")]).ui.claude_code);
 }

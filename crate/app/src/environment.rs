@@ -9,6 +9,8 @@ use ui::run_dir::log_root;
 use ui::{ColorEnv, UiEnv};
 
 use crate::AppId;
+use crate::agent::runs_under_agent;
+use crate::tmpdir::lasting_tmpdir;
 
 const LOG_SUFFIX: &str = "LOG";
 const GLYPH_SUFFIX: &str = "GLYPHS";
@@ -49,11 +51,11 @@ impl Environment {
 			home: path("HOME"),
 			log_filter: LogFilter::parse(&log_variable, log_value.as_deref()),
 			path: lookup("PATH").unwrap_or_default(),
-			tmpdir: lookup("TMPDIR").map(PathBuf::from),
+			tmpdir: lasting_tmpdir(lookup),
 			ui: UiEnv {
 				glyph: text(&app.variable(GLYPH_SUFFIX)),
 				term: text("TERM"),
-				claude_code: lookup("CLAUDECODE").is_some(),
+				claude_code: runs_under_agent(lookup),
 				color: ColorEnv {
 					no_color: lookup("NO_COLOR").is_some_and(|value| !value.is_empty()),
 					clicolor_off: lookup("CLICOLOR").is_some_and(|value| value == CLICOLOR_OFF),

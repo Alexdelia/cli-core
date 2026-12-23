@@ -1,3 +1,6 @@
+mod agent;
+#[cfg(test)]
+mod agent_test;
 mod app_id;
 #[cfg(test)]
 mod app_id_test;
@@ -22,6 +25,9 @@ mod fail_test;
 mod fail_without_cwd;
 #[cfg(test)]
 mod fail_without_cwd_test;
+mod leading_output_flag;
+#[cfg(test)]
+mod leading_output_flag_test;
 mod main_entry;
 #[cfg(test)]
 mod main_entry_test;
@@ -40,6 +46,8 @@ mod report_session_run;
 #[cfg(test)]
 mod report_session_run_test;
 mod run;
+#[cfg(test)]
+mod run_bare_test;
 mod run_setting;
 #[cfg(test)]
 mod run_setting_test;
@@ -54,6 +62,9 @@ mod session_run_log_test;
 mod session_run_setting_test;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
+mod tmpdir;
+#[cfg(test)]
+mod tmpdir_test;
 
 pub use app_id::AppId;
 pub use augment::{Augment, unaugmented};
