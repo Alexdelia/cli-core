@@ -45,10 +45,12 @@ pub(crate) fn recorded(
 	text.push('\n');
 	if finished {
 		let summary = Event::Summary {
+			cached: None,
 			failed: None,
 			duration_ms: 250,
 			outcome: TaskOutcome::Passed,
 			passed: 1,
+			skipped: None,
 			total: 1,
 		};
 		text.push_str(&encode(&record(1, summary)));

@@ -82,9 +82,11 @@ fn second_interrupt_during_close_drops_queued_output() {
 				message,
 			},
 			&Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 1,
+				skipped: None,
 				total: 1,
 				duration_ms: 10,
 			},

@@ -11,14 +11,23 @@ pub(super) struct RunningCount {
 }
 
 impl RunningCount {
-	pub(super) const fn any(&self) -> bool {
+	pub(super) fn any(&self) -> bool {
 		self.held.any()
 	}
 
 	pub(super) fn enter(&self) -> Hold<'_> {
-		let hold = self.held.hold();
+		self.raise();
+		Hold::new(&self.held)
+	}
+
+	#[cfg(feature = "report")]
+	pub(super) fn lower(&self) {
+		self.held.lower();
+	}
+
+	pub(super) fn raise(&self) {
+		self.held.raise();
 		self.started.notify_one();
-		hold
 	}
 
 	pub(super) fn started(&self) -> Notified<'_> {

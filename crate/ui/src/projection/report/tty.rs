@@ -4,7 +4,7 @@ use super::block::{LineShapes, ReportLine};
 use super::live::live_line_list;
 use super::state::{Change, ReportState};
 use crate::console::Mode;
-use crate::event::Record;
+use crate::event::{Event, Record, ReportRowId};
 use crate::layout::LineShape;
 use crate::projection::fit::Fit;
 use crate::projection::fit_line;
@@ -16,15 +16,44 @@ use crate::terminal_escape::{AUTOWRAP_OFF, AUTOWRAP_ON, LINE_END, erase_live_reg
 use crate::throttle::Throttle;
 
 pub(crate) struct ReportTty {
+	drawn_sequence: u64,
 	held: usize,
 	live_height: usize,
 	serializer: Ansi,
 	show_debug: bool,
+	stale: bool,
+	start_throttle: Throttle,
 	state: ReportState,
 	throttle: Throttle,
 }
 
 impl ReportTty {
+	fn changed(&mut self, state: &RunState, record: &Record) -> String {
+		match self.state.process(record, state, shapes(), self.show_debug) {
+			Change::Permanent(line_list) => self.redraw(state, record.at, &line_list),
+			Change::Redraw => self.redraw(state, record.at, &[]),
+			Change::Refresh => {
+				self.stale = true;
+				self.refresh(state, record.at)
+			}
+			Change::Tick if self.is_live() => self.refresh(state, record.at),
+			Change::None | Change::Tick => String::new(),
+		}
+	}
+
+	fn claims_waiting_frame(&mut self, record: &Record) -> bool {
+		let undrawn = matches!(&record.event, Event::ReportRowStarted { label: _label })
+			&& self.start_throttle.due(record.at)
+			&& record
+				.task
+				.and_then(|id| self.state.row_map.get(&ReportRowId(id)))
+				.is_some_and(|row| row.sequence() >= self.drawn_sequence);
+		if undrawn {
+			self.start_throttle.mark(record.at);
+		}
+		undrawn
+	}
+
 	fn draw(&mut self, state: &RunState, permanent_list: &[ReportLine]) -> String {
 		let col_count = state.size().map(|size| usize::from(size.cols));
 		let live_list = if self.held == 0 {
@@ -47,15 +76,43 @@ impl ReportTty {
 			text.push_str(AUTOWRAP_ON);
 		}
 		self.live_height = live_list.len();
+		self.stale = false;
+		self.drawn_sequence = self.state.next_sequence;
 		text
+	}
+
+	const fn finishes_shown_row(&self, record: &Record) -> bool {
+		if let Event::ReportRowFinished {
+			duration_ms: _duration_ms,
+			outcome,
+		} = record.event
+		{
+			return self.state.config.shown.shows(outcome);
+		}
+		false
+	}
+
+	fn is_live(&self) -> bool {
+		self.stale || !self.state.row_map.is_empty() || !self.state.trace_map.is_empty()
+	}
+
+	fn last_live_state(&mut self, state: &RunState, record: &Record) -> String {
+		if self.stale && (self.finishes_shown_row(record) || self.claims_waiting_frame(record)) {
+			self.draw(state, &[])
+		} else {
+			String::new()
+		}
 	}
 
 	pub(crate) fn new(mode: Mode, show_debug: bool, config: ReportConfig) -> Self {
 		Self {
+			drawn_sequence: 0,
 			held: 0,
 			live_height: 0,
 			serializer: Ansi::new(mode.theme, mode.glyph, mode.color.stdout),
 			show_debug,
+			stale: false,
+			start_throttle: Throttle::default(),
 			state: ReportState::new(config),
 			throttle: Throttle::default(),
 		}
@@ -65,6 +122,14 @@ impl ReportTty {
 		let text = self.draw(state, permanent_list);
 		self.throttle.mark(at);
 		text
+	}
+
+	fn refresh(&mut self, state: &RunState, at: Timestamp) -> String {
+		if self.throttle.due(at) {
+			self.redraw(state, at, &[])
+		} else {
+			String::new()
+		}
 	}
 }
 
@@ -78,21 +143,13 @@ impl Projection for ReportTty {
 	}
 
 	fn apply(&mut self, state: &RunState, record: &Record, _line: Option<&StyledLine>) -> Frame {
-		let text = match self.state.process(record, state, shapes(), self.show_debug) {
-			Change::None => String::new(),
-			Change::Permanent(line_list) => self.redraw(state, record.at, &line_list),
-			Change::Redraw => self.redraw(state, record.at, &[]),
-			Change::Tick => {
-				if (!self.state.row_map.is_empty() || !self.state.trace_map.is_empty())
-					&& self.throttle.due(record.at)
-				{
-					self.redraw(state, record.at, &[])
-				} else {
-					String::new()
-				}
-			}
-		};
-		stdout_frame(text)
+		let last_live_state = self.last_live_state(state, record);
+		let changed = self.changed(state, record);
+		stdout_frame([last_live_state, changed].concat())
+	}
+
+	fn end_live(&mut self) -> Frame {
+		self.erase_live()
 	}
 
 	fn erase_live(&mut self) -> Frame {
@@ -119,6 +176,14 @@ impl Projection for ReportTty {
 	fn release_live(&mut self, state: &RunState) -> Frame {
 		self.held = self.held.saturating_sub(1);
 		stdout_frame(self.draw(state, &[]))
+	}
+
+	fn settle_live(&mut self, state: &RunState) -> Frame {
+		if !self.stale {
+			return Frame::default();
+		}
+		let latest_at = self.state.latest_at;
+		stdout_frame(self.redraw(state, latest_at, &[]))
 	}
 }
 

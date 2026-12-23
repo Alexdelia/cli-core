@@ -38,6 +38,7 @@ pub(super) enum ReportEntry {
 		id: ReportRowId,
 		label: Label,
 	},
+	SettleLive,
 }
 
 impl ReportEntry {
@@ -64,6 +65,7 @@ impl ReportEntry {
 			Self::RowWaiting { at, id, label } => {
 				latch.observe(log.report_waiting(at, id, label));
 			}
+			Self::SettleLive => latch.observe(log.settle_live()),
 		}
 	}
 }

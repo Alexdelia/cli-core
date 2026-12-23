@@ -1,4 +1,7 @@
-use super::{DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, ReportConfig};
+use super::{
+	DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, ReportConfig, ReportShown, ReportStream,
+	ReportTally,
+};
 
 #[test]
 fn default_config_is_human_report_with_cap_32() {
@@ -15,35 +18,70 @@ fn default_config_is_human_report_with_cap_32() {
 }
 
 #[test]
-fn all_lifts_detail_caps() {
+fn default_shape_is_neutral() {
+	let config = ReportConfig::default();
+	assert_eq!(config.run_diagnostic_limit, None);
+	assert_eq!(config.run_diagnostic_cap(), None);
+	assert_eq!(config.shown, ReportShown::default());
+	assert_eq!(config.stream, ReportStream::default());
+	assert_eq!(config.tally, ReportTally::default());
+	assert_eq!(config.shown, ReportShown::Every);
+	assert_eq!(config.stream, ReportStream::Split);
+	assert_eq!(config.tally, ReportTally::Executed);
+}
+
+#[test]
+fn all_lifts_detail_and_run_caps() {
+	let capped = ReportConfig {
+		run_diagnostic_limit: Some(3),
+		..ReportConfig::default()
+	};
+	assert_eq!(capped.run_diagnostic_cap(), Some(3));
 	let config = ReportConfig {
 		all: true,
-		..ReportConfig::default()
+		..capped
 	};
 	assert_eq!(config.detail_block_cap(), None);
 	assert_eq!(config.detail_line_cap(), None);
+	assert_eq!(config.run_diagnostic_cap(), None);
 }
 
 #[test]
 fn flags_and_limit_are_independent() {
 	let config = ReportConfig {
 		all: true,
-		detail_block_limit: 32,
-		detail_line_limit: 20,
 		diagnostic_limit: 7,
-		verbose: false,
+		..ReportConfig::default()
 	};
 	assert!(config.all);
 	assert!(!config.verbose);
 	assert_eq!(config.diagnostic_limit, 7);
 	let verbose = ReportConfig {
-		all: false,
-		detail_block_limit: 32,
-		detail_line_limit: 20,
 		diagnostic_limit: 1,
 		verbose: true,
+		..ReportConfig::default()
 	};
 	assert!(!verbose.all);
 	assert!(verbose.verbose);
 	assert_eq!(verbose.diagnostic_limit, 1);
+}
+
+#[test]
+fn complete_config_shows_everything_and_keeps_verbose_and_tally() {
+	let config = ReportConfig {
+		run_diagnostic_limit: Some(1),
+		shown: ReportShown::Failed,
+		tally: ReportTally::Every,
+		..ReportConfig::default()
+	};
+	assert_eq!(
+		config.complete(),
+		ReportConfig {
+			all: true,
+			run_diagnostic_limit: None,
+			shown: ReportShown::Every,
+			..config
+		}
+	);
+	assert!(!config.complete().verbose);
 }

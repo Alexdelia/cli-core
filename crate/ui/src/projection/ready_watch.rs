@@ -62,6 +62,10 @@ impl Projection for ReadyWatch {
 		self.inner.apply(state, record, line)
 	}
 
+	fn end_live(&mut self) -> Frame {
+		self.inner.end_live()
+	}
+
 	fn erase_live(&mut self) -> Frame {
 		self.inner.erase_live()
 	}
@@ -80,6 +84,10 @@ impl Projection for ReadyWatch {
 
 	fn resize(&mut self, size: Option<TerminalSize>) -> Frame {
 		self.inner.resize(size)
+	}
+
+	fn settle_live(&mut self, state: &RunState) -> Frame {
+		self.inner.settle_live(state)
 	}
 }
 

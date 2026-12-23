@@ -1,27 +1,26 @@
-use std::io;
 #[cfg(feature = "report")]
-use std::path::PathBuf;
+mod report;
+
+use std::io;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
-#[cfg(feature = "report")]
-use std::time::Duration;
 
 use jiff::Timestamp;
+#[cfg(feature = "report")]
+use tokio::sync::Notify;
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
 use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
-#[cfg(feature = "report")]
-use ui::{ReportDetailBlock, ReportOutcome, ReportProgress, ReportRowId};
 
+#[cfg(feature = "report")]
+pub(crate) use self::report::ReportJournal;
 use super::ask_request::AskRequest;
 use super::entry::Entry;
 use super::hand_over_request::HandOverRequest;
 use super::message::{MESSAGE_SLOT, Message};
 use super::queue_budget::{QueueBudget, QueuePermit};
-#[cfg(feature = "report")]
-use super::report_entry::ReportEntry;
 use crate::error::ProcError;
 use crate::runner::ChildChunk;
 
@@ -29,6 +28,8 @@ use crate::runner::ChildChunk;
 pub(crate) struct Journal {
 	broken: CancellationToken,
 	budget: QueueBudget,
+	#[cfg(feature = "report")]
+	live_change: Arc<Notify>,
 	next_id: Arc<AtomicU32>,
 	sender: Sender<Message>,
 }
@@ -144,6 +145,8 @@ impl Journal {
 		Self {
 			broken,
 			budget,
+			#[cfg(feature = "report")]
+			live_change: Arc::default(),
 			next_id: Arc::default(),
 			sender,
 		}
@@ -175,57 +178,8 @@ impl Journal {
 	}
 
 	#[cfg(feature = "report")]
-	pub(crate) fn report_detail(&self, at: Timestamp, id: ReportRowId, block: ReportDetailBlock) {
-		self.send(Entry::Report(ReportEntry::Detail {
-			at,
-			block: Box::new(block),
-			id,
-		}));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_finished(
-		&self,
-		at: Timestamp,
-		id: ReportRowId,
-		outcome: ReportOutcome,
-		duration: Duration,
-	) {
-		self.send(Entry::Report(ReportEntry::RowFinished {
-			at,
-			duration,
-			id,
-			outcome,
-		}));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_log_pointer(&self, at: Timestamp, id: ReportRowId, path: PathBuf) {
-		self.send(Entry::Report(ReportEntry::LogPointer { at, id, path }));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_progress(&self, at: Timestamp, id: ReportRowId, progress: ReportProgress) {
-		self.send(Entry::Report(ReportEntry::Progress {
-			at,
-			id,
-			progress: Box::new(progress),
-		}));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_row(&self) -> Result<ReportRowId, ProcError> {
-		self.allocate_id().map(ReportRowId)
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_started(&self, at: Timestamp, id: ReportRowId, label: Label) {
-		self.send(Entry::Report(ReportEntry::RowStarted { at, id, label }));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_waiting(&self, at: Timestamp, id: ReportRowId, label: Label) {
-		self.send(Entry::Report(ReportEntry::RowWaiting { at, id, label }));
+	pub(crate) const fn report(&self) -> ReportJournal<'_> {
+		ReportJournal::new(self)
 	}
 
 	pub(crate) fn reserve(&self, byte_count: usize) -> impl Future<Output = QueuePermit> + 'static {
@@ -264,8 +218,10 @@ impl Journal {
 				id,
 				start: Box::new(start),
 			}))
-			.map(|()| id)
-			.map_err(log_broken)
+			.map_err(log_broken)?;
+		#[cfg(feature = "report")]
+		self.live_change.notify_one();
+		Ok(id)
 	}
 
 	pub(crate) fn tick(&self, at: Timestamp, id: TaskId) {

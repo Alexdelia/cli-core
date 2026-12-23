@@ -22,6 +22,11 @@ mod report_progress_row_test;
 #[cfg(test)]
 mod report_progress_test;
 mod report_rate;
+mod report_shown;
+#[cfg(test)]
+mod report_shown_test;
+mod report_stream;
+mod report_tally;
 mod report_window;
 
 pub use diagnostic_window::{DiagnosticSelection, DiagnosticWindow};
@@ -36,4 +41,7 @@ pub use report_outcome::ReportOutcome;
 pub use report_progress::ReportProgress;
 pub use report_progress_row::ReportProgressRow;
 pub use report_rate::ReportRate;
+pub use report_shown::ReportShown;
+pub use report_stream::ReportStream;
+pub use report_tally::ReportTally;
 pub use report_window::WindowedList;

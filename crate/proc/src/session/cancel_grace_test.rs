@@ -70,9 +70,11 @@ fn cancelled_child_exiting_zero_is_failed() {
 				exit: Some(ChildExit::Code(0)),
 			},
 			Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
+				skipped: None,
 				total: 1,
 				duration_ms: 2000,
 			},

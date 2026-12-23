@@ -121,4 +121,8 @@ impl EventLog<'_> {
 		self.recorder
 			.emit(Some(id.0), Event::ReportRowWaiting { label })
 	}
+
+	pub fn settle_live(&mut self) -> Result<(), LogError> {
+		self.recorder.settle_live()
+	}
 }

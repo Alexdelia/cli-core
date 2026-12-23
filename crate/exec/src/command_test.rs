@@ -109,10 +109,12 @@ fn passing_child_ends_passed() {
 		.into_iter()
 		.filter_map(|event| {
 			if let Event::Summary {
+				cached: None,
 				failed: None,
 				duration_ms: _duration_ms,
 				outcome: summary,
 				passed: _passed,
+				skipped: None,
 				total: _total,
 			} = event
 			{

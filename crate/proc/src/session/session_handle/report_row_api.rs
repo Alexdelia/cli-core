@@ -15,7 +15,9 @@ impl Session<'_> {
 		if !self.report_mode {
 			return Err(ProcError::ReportModeRequired);
 		}
-		self.journal().report_detail(self.clock().now(), row, block);
+		self.journal()
+			.report()
+			.detail(self.clock().now(), row, block);
 		Ok(())
 	}
 
@@ -34,7 +36,8 @@ impl Session<'_> {
 
 	pub fn report_log_pointer(&self, row: ReportRowId, path: &Path) {
 		self.journal()
-			.report_log_pointer(self.clock().now(), row, path.to_path_buf());
+			.report()
+			.log_pointer(self.clock().now(), row, path.to_path_buf());
 	}
 
 	pub fn report_progress(
@@ -46,7 +49,8 @@ impl Session<'_> {
 			return Err(ProcError::ReportModeRequired);
 		}
 		self.journal()
-			.report_progress(self.clock().now(), row, progress);
+			.report()
+			.progress(self.clock().now(), row, progress);
 		Ok(())
 	}
 
@@ -54,12 +58,13 @@ impl Session<'_> {
 		if !self.report_mode {
 			return Err(ProcError::ReportModeRequired);
 		}
-		let id = self.journal().report_row()?;
-		Ok(ReportRowHandle::new(
+		let id = self.journal().report().row_id()?;
+		Ok(ReportRowHandle::open(
 			self.clock(),
 			id,
 			self.journal(),
 			label,
+			self.running(),
 		))
 	}
 

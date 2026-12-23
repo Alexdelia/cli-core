@@ -23,10 +23,12 @@ fn last_two(event_list: &[Event]) -> &[Event] {
 
 fn summary_event(duration_ms: u64, outcome: TaskOutcome, passed: u64, total: u64) -> Event {
 	Event::Summary {
+		cached: None,
 		duration_ms,
 		failed: None,
 		outcome,
 		passed,
+		skipped: None,
 		total,
 	}
 }

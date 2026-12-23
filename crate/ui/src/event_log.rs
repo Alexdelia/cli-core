@@ -49,13 +49,19 @@ mod render_run;
 #[cfg(test)]
 mod render_run_test;
 #[cfg(test)]
+mod report_closed_pipe_test;
+#[cfg(test)]
 mod report_emitter_progress_test;
 #[cfg(test)]
 mod report_emitter_test;
 #[cfg(test)]
+mod report_killed_run_test;
+#[cfg(test)]
 mod report_projection_progress_test;
 #[cfg(test)]
 mod report_projection_test;
+#[cfg(test)]
+mod report_run_log_test;
 mod resize_listener;
 mod run_close;
 mod run_lock;
@@ -85,8 +91,8 @@ pub use log_error::LogError;
 pub use record_append::record_appended;
 pub use recorded_size::recorded_size;
 pub use render_error::RenderError;
-#[cfg(feature = "report")]
-pub use render_run::render_report_with;
 pub use render_run::{render_report, render_run};
+#[cfg(feature = "report")]
+pub use render_run::{render_report_with, render_run_with};
 pub use resize_listener::ResizeListener;
 pub use task_input::{TaskEnd, TaskStart};

@@ -78,6 +78,12 @@ impl RowState {
 		&self.detail_list
 	}
 
+	pub(crate) fn enter(&mut self, phase: RowPhase, label: Label, at: Timestamp) {
+		self.label = label;
+		self.phase = phase;
+		self.started_at = at;
+	}
+
 	pub(crate) fn failing(&self) -> &[Notice] {
 		&self.failing
 	}
@@ -129,17 +135,6 @@ impl RowState {
 
 	pub(crate) const fn sequence(&self) -> u64 {
 		self.sequence
-	}
-
-	pub(crate) fn set_running(&mut self, label: Label, at: Timestamp) {
-		self.label = label;
-		self.phase = RowPhase::Running;
-		self.started_at = at;
-	}
-
-	pub(crate) fn set_waiting(&mut self, label: Label) {
-		self.label = label;
-		self.phase = RowPhase::Waiting;
 	}
 
 	pub(crate) const fn started_at(&self) -> Timestamp {

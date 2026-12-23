@@ -10,12 +10,14 @@ use crate::report::ReportOutcome;
 
 #[derive(Debug, Default)]
 pub(super) struct RunTally {
+	cached: Option<u64>,
 	failed: bool,
 	failed_count: Option<u64>,
 	passed: u64,
 	#[cfg(feature = "report")]
 	report_open: Vec<ReportRowId>,
 	running_list: Vec<(TaskId, Timestamp)>,
+	skipped: Option<u64>,
 	total: u64,
 }
 
@@ -33,7 +35,7 @@ impl RunTally {
 	}
 
 	#[cfg(feature = "report")]
-	const fn count_report(&mut self, outcome: ReportOutcome) {
+	fn count_report(&mut self, outcome: ReportOutcome) {
 		match outcome {
 			ReportOutcome::Passed => {
 				self.passed = self.passed.saturating_add(1);
@@ -41,14 +43,11 @@ impl RunTally {
 			}
 			ReportOutcome::Failed => {
 				self.failed = true;
-				let failed = match self.failed_count {
-					Some(count) => count.saturating_add(1),
-					None => 0,
-				};
-				self.failed_count = Some(failed);
+				increase(&mut self.failed_count);
 				self.total = self.total.saturating_add(1);
 			}
-			ReportOutcome::Cached | ReportOutcome::Skipped => {}
+			ReportOutcome::Cached => increase(&mut self.cached),
+			ReportOutcome::Skipped => increase(&mut self.skipped),
 		}
 	}
 
@@ -63,11 +62,13 @@ impl RunTally {
 	#[cfg(feature = "report")]
 	pub(super) const fn report() -> Self {
 		Self {
+			cached: Some(0),
 			failed: false,
 			failed_count: Some(0),
 			passed: 0,
 			report_open: Vec::new(),
 			running_list: Vec::new(),
+			skipped: Some(0),
 			total: 0,
 		}
 	}
@@ -120,10 +121,12 @@ impl RunTally {
 
 	pub(super) const fn summary(&self, outcome: TaskOutcome, duration_ms: u64) -> Event {
 		Event::Summary {
+			cached: self.cached,
 			duration_ms,
 			failed: self.failed_count,
 			outcome,
 			passed: self.passed,
+			skipped: self.skipped,
 			total: self.total,
 		}
 	}
@@ -136,4 +139,9 @@ impl RunTally {
 	pub(super) fn take_running(&mut self) -> Vec<(TaskId, Timestamp)> {
 		mem::take(&mut self.running_list)
 	}
+}
+
+#[cfg(feature = "report")]
+fn increase(count: &mut Option<u64>) {
+	*count = count.map(|known| known.saturating_add(1));
 }

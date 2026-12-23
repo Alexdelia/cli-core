@@ -25,6 +25,13 @@ impl Projector {
 			.collect()
 	}
 
+	pub fn end_live(&mut self) -> Vec<(Sink, String)> {
+		self.projection_list
+			.iter_mut()
+			.flat_map(|projection| projection.end_live().0)
+			.collect()
+	}
+
 	pub fn erase_live(&mut self) -> Vec<(Sink, String)> {
 		self.projection_list
 			.iter_mut()
@@ -58,6 +65,13 @@ impl Projector {
 		self.projection_list
 			.iter_mut()
 			.flat_map(|projection| projection.resize(size).0)
+			.collect()
+	}
+
+	pub fn settle_live(&mut self) -> Vec<(Sink, String)> {
+		self.projection_list
+			.iter_mut()
+			.flat_map(|projection| projection.settle_live(&self.state).0)
 			.collect()
 	}
 

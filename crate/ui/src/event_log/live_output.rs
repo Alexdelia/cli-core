@@ -85,7 +85,7 @@ impl<'stdio> LiveOutput<'stdio> {
 					Box::new(TaskLog),
 				],
 			),
-			sink: SinkWriter::new(stdio, run_dir),
+			sink: SinkWriter::new(stdio, run_dir).surviving_closed_pipe(),
 		}
 	}
 
@@ -98,6 +98,12 @@ impl<'stdio> LiveOutput<'stdio> {
 			.and(released)
 			.and_then(|()| self.write_frame(frame));
 		(shown, dropped_line_count)
+	}
+
+	#[cfg(feature = "report")]
+	pub(super) fn settle_live(&mut self) -> io::Result<()> {
+		let frame = self.projector.settle_live();
+		self.write_frame(frame)
 	}
 
 	pub(super) fn size(&self) -> Option<TerminalSize> {

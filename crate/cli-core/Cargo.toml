@@ -11,7 +11,7 @@ config = ["dep:config"]
 doctor = ["dep:doctor"]
 exec = ["dep:exec"]
 replay = ["dep:replay"]
-report = ["app/report", "proc/report", "ui/report"]
+report = ["app/report", "proc/report", "replay?/report", "ui/report"]
 shell = ["dep:clap_complete", "dep:completion"]
 signal = ["dep:signal"]
 

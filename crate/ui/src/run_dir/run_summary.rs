@@ -59,10 +59,12 @@ const fn summarized(
 
 fn summary_in(line: &str) -> Option<(TaskOutcome, u64)> {
 	let Event::Summary {
+		cached: _cached,
 		duration_ms,
 		failed: _failed,
 		outcome,
 		passed: _passed,
+		skipped: _skipped,
 		total: _total,
 	} = decode(line).ok()?.event
 	else {

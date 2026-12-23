@@ -1,6 +1,8 @@
 #[cfg(test)]
 pub(crate) mod argv_program;
 #[cfg(test)]
+pub(crate) mod awaited_screen;
+#[cfg(test)]
 pub(crate) mod block_on;
 #[cfg(test)]
 pub(crate) mod cancel_script;
@@ -54,6 +56,8 @@ pub(crate) mod panicking_writer;
 pub(crate) mod passthrough_front;
 #[cfg(test)]
 pub(crate) mod paused_input;
+#[cfg(test)]
+pub(crate) mod paused_report;
 #[cfg(test)]
 pub(crate) mod paused_run;
 #[cfg(test)]

@@ -29,6 +29,8 @@ mod leader_follow_echo_test;
 mod leader_follow_end_test;
 mod leader_tail;
 mod lease_cell;
+#[cfg(feature = "report")]
+mod live_settle;
 mod log_drain;
 #[cfg(test)]
 mod log_pointer_test;
@@ -51,10 +53,18 @@ mod release_interrupt_test;
 #[cfg(test)]
 mod release_order_test;
 mod release_phase;
+#[cfg(test)]
+mod report_closed_pipe_test;
 #[cfg(feature = "report")]
 mod report_row_handle;
 #[cfg(test)]
+mod report_row_handle_test;
+#[cfg(test)]
+mod report_row_live_test;
+#[cfg(test)]
 mod report_row_test;
+#[cfg(feature = "report")]
+mod row_hold;
 mod run_hook;
 mod run_task;
 #[cfg(test)]

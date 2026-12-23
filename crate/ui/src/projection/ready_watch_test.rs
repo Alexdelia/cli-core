@@ -22,6 +22,10 @@ impl Projection for Marking {
 		mark("apply")
 	}
 
+	fn end_live(&mut self) -> Frame {
+		mark("end")
+	}
+
 	fn erase_live(&mut self) -> Frame {
 		mark("erase")
 	}
@@ -40,6 +44,10 @@ impl Projection for Marking {
 
 	fn resize(&mut self, _: Option<TerminalSize>) -> Frame {
 		mark("resize")
+	}
+
+	fn settle_live(&mut self, _: &RunState) -> Frame {
+		mark("settle")
 	}
 }
 
@@ -92,11 +100,13 @@ fn worst_task_end_is_kept_until_ready() {
 #[test]
 fn every_projection_call_reaches_the_inner_one() {
 	let (mut watch, _seen) = watched();
+	assert_eq!(watch.end_live(), mark("end"));
 	assert_eq!(watch.erase_live(), mark("erase"));
 	assert_eq!(watch.resize(None), mark("resize"));
 	assert_eq!(watch.redraw_live(), mark("redraw"));
 	assert_eq!(watch.hold_live(), mark("hold"));
 	assert_eq!(watch.release_live(), mark("release"));
+	assert_eq!(watch.settle_live(), mark("settle"));
 	let mut bare = ReadyWatch::new(Box::new(Marking), ReadySeen::default());
 	assert_eq!(bare.abandon(), mark("abandon"));
 }

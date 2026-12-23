@@ -4,7 +4,7 @@ use crate::console::Mode;
 use crate::event::{Record, Stream};
 use crate::layout::LineShape;
 use crate::projection::{Frame, Projection, RunState, Sink};
-use crate::report::ReportConfig;
+use crate::report::{ReportConfig, ReportStream};
 use crate::serializer::{Plain, Serializer};
 use crate::styled_line::StyledLine;
 
@@ -13,7 +13,6 @@ pub(crate) struct ReportAppend {
 	serializer: Box<dyn Serializer>,
 	shape: LineShape,
 	show_debug: bool,
-	split_stderr: bool,
 	state: ReportState,
 	stderr_serializer: Option<Box<dyn Serializer>>,
 	target: Sink,
@@ -21,37 +20,32 @@ pub(crate) struct ReportAppend {
 
 impl ReportAppend {
 	pub(crate) fn new(mode: Mode, show_debug: bool, config: ReportConfig) -> Self {
+		let (diagnostic_shape, stderr_serializer) = match config.stream {
+			ReportStream::Split => (mode.stderr_shape, Some(mode.serializer(Stream::Stderr))),
+			ReportStream::Stdout => (LineShape::Log, None),
+		};
 		Self {
-			diagnostic_shape: mode.stderr_shape,
+			diagnostic_shape,
 			serializer: mode.serializer(Stream::Stdout),
 			shape: LineShape::Log,
 			show_debug,
-			split_stderr: true,
 			state: ReportState::new(config),
-			stderr_serializer: Some(mode.serializer(Stream::Stderr)),
+			stderr_serializer,
 			target: Sink::Stdout,
 		}
 	}
 
 	fn render(&self, entry: ReportLine) -> (Sink, String) {
-		let sink = if entry.diagnostic && self.split_stderr {
-			Sink::Stderr
-		} else {
-			self.target
+		let (sink, serializer) = match self.stderr_serializer.as_deref() {
+			Some(stderr) if entry.diagnostic => (Sink::Stderr, stderr),
+			Some(_) | None => (self.target, self.serializer.as_ref()),
 		};
 		let line = if sink.console_stream().is_some() {
 			entry.line
 		} else {
 			entry.line.redacted()
 		};
-		let serializer = if sink == Sink::Stderr {
-			self.stderr_serializer
-				.as_deref()
-				.unwrap_or_else(|| self.serializer.as_ref())
-		} else {
-			self.serializer.as_ref()
-		};
-		(sink, format!("{}\n", serializer.line(&line)))
+		(sink, format!("{text}\n", text = serializer.line(&line)))
 	}
 
 	pub(crate) fn run_log(mode: Mode, config: ReportConfig) -> Self {
@@ -60,8 +54,7 @@ impl ReportAppend {
 			serializer: Box::new(Plain::new(mode.theme)),
 			shape: LineShape::Log,
 			show_debug: false,
-			split_stderr: false,
-			state: ReportState::new(config),
+			state: ReportState::new(config.complete()),
 			stderr_serializer: None,
 			target: Sink::RunLog,
 		}
@@ -87,7 +80,7 @@ impl Projection for ReportAppend {
 					.map(|entry| self.render(entry))
 					.collect(),
 			),
-			Change::None | Change::Redraw | Change::Tick => Frame::default(),
+			Change::None | Change::Redraw | Change::Refresh | Change::Tick => Frame::default(),
 		}
 	}
 }

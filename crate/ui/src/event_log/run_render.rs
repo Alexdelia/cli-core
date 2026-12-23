@@ -41,15 +41,18 @@ impl RunRender {
 				.next_record()
 				.map_err(|error| self.failed(error))?
 			else {
-				return Ok(Drained::End);
+				let frame = self.projector.settle_live();
+				return write_console(stdio, frame).map(|()| Drained::End);
 			};
 			self.ended |= matches!(
 				record.event,
 				Event::Summary {
+					cached: _cached,
 					duration_ms: _duration_ms,
 					failed: _failed,
 					outcome: _outcome,
 					passed: _passed,
+					skipped: _skipped,
 					total: _total,
 				}
 			);
@@ -57,6 +60,11 @@ impl RunRender {
 			write_console(stdio, frame)?;
 		}
 		Ok(Drained::Chunk)
+	}
+
+	pub(super) fn end_live(&mut self, stdio: &mut Stdio) -> Result<(), RenderError> {
+		let frame = self.projector.end_live();
+		write_console(stdio, frame)
 	}
 
 	pub(super) fn erase_live(&mut self, stdio: &mut Stdio) -> Result<(), RenderError> {

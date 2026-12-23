@@ -138,10 +138,12 @@ async fn replay_ignores_events_that_are_not_child_lines() {
 			target: "proc".to_owned(),
 		}),
 		ignored(Event::Summary {
+			cached: None,
 			failed: None,
 			duration_ms: 0,
 			outcome: TaskOutcome::Passed,
 			passed: 1,
+			skipped: None,
 			total: 1,
 		}),
 		task_finished(0, 0, 0, Some(ChildExit::Code(0))),

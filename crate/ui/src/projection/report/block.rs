@@ -1,12 +1,15 @@
 use std::time::Duration;
 
 use super::detail;
+use super::diagnostic_budget::DiagnosticBudget;
+use super::notice_line::{notice_line_list, runner_line_list};
 use super::row::{NoticeKind, RowState};
-use crate::event::{Notice, TaskOutcome};
-use crate::layout::{self, LineShape, RunCount};
+use super::row_finding::RowFinding;
+use crate::event::Notice;
+use crate::layout::{self, LineShape};
 use crate::projection::fit::Fit;
 use crate::prose;
-use crate::report::{DiagnosticWindow, ReportConfig, ReportOutcome};
+use crate::report::{ReportConfig, ReportOutcome, WindowedList};
 use crate::resource::{self, word};
 use crate::styled_line::StyledLine;
 
@@ -49,6 +52,19 @@ impl ReportLine {
 	}
 }
 
+fn failing_line_list(failing: &WindowedList<Notice>, shapes: LineShapes) -> Vec<ReportLine> {
+	let mut line_list: Vec<ReportLine> = failing
+		.shown
+		.iter()
+		.flat_map(|notice| notice_line_list(NoticeKind::Error, notice, shapes))
+		.collect();
+	if failing.hidden > 0 {
+		let more = hidden_notice(failing.hidden);
+		line_list.extend(notice_line_list(NoticeKind::Error, &more, shapes));
+	}
+	line_list
+}
+
 fn hidden_notice(hidden: usize) -> Notice {
 	let count = u64::try_from(hidden).unwrap_or(u64::MAX);
 	Notice::from(prose!("+{} {}", resource::number(count), word::more()))
@@ -56,54 +72,30 @@ fn hidden_notice(hidden: usize) -> Notice {
 
 pub(crate) fn row_block(
 	config: ReportConfig,
+	budget: &mut DiagnosticBudget,
 	row: &RowState,
 	outcome: ReportOutcome,
 	duration_ms: u64,
 	shapes: LineShapes,
 ) -> Vec<ReportLine> {
-	let window = DiagnosticWindow::new(config);
-	let selection = window.select(row.failing().to_vec(), row.untouched().to_vec());
+	let finding = RowFinding::select(config, budget, row);
 	let mut line_list = vec![ReportLine::cut(layout::report_row(
 		outcome,
 		row.label(),
 		Some(Duration::from_millis(duration_ms)),
 		shapes.main,
 	))];
-	for notice in &selection.failing.shown {
-		line_list.extend(
-			layout::error(notice, shapes.diagnostic)
-				.into_iter()
-				.map(ReportLine::diagnostic),
-		);
-	}
-	if selection.failing.hidden > 0 {
-		let more = hidden_notice(selection.failing.hidden);
-		line_list.extend(
-			layout::error(&more, shapes.diagnostic)
-				.into_iter()
-				.map(ReportLine::diagnostic),
-		);
-	}
-	for runner in row.runner() {
-		let rendered = match runner.kind {
-			NoticeKind::Error => layout::error(&runner.notice, shapes.diagnostic),
-			NoticeKind::Warn => layout::warn(&runner.notice, shapes.diagnostic),
-		};
-		line_list.extend(rendered.into_iter().map(ReportLine::diagnostic));
-	}
-	line_list.extend(detail::detail_line_list(row.detail_list(), config, shapes));
+	line_list.extend(failing_line_list(&finding.failing, shapes));
+	line_list.extend(runner_line_list(row.runner(), shapes));
+	line_list.extend(detail::detail_line_list(&finding.detail, shapes));
 	if let Some(pointer) = row.pointer() {
 		line_list.push(ReportLine::whole(layout::report_log_pointer(
 			pointer,
 			shapes.main,
 		)));
 	}
-	for notice in &selection.untouched {
-		line_list.extend(
-			layout::warn(notice, shapes.diagnostic)
-				.into_iter()
-				.map(ReportLine::diagnostic),
-		);
+	for notice in &finding.untouched {
+		line_list.extend(notice_line_list(NoticeKind::Warn, notice, shapes));
 	}
 	if config.verbose {
 		for fragment_list in row.info_list() {
@@ -111,20 +103,4 @@ pub(crate) fn row_block(
 		}
 	}
 	line_list
-}
-
-pub(crate) fn summary_line(
-	failed: Option<u64>,
-	outcome: TaskOutcome,
-	passed: u64,
-	total: u64,
-	duration_ms: u64,
-	shapes: LineShapes,
-) -> ReportLine {
-	let count = RunCount {
-		failed: failed.unwrap_or(0),
-		passed,
-		total,
-	};
-	ReportLine::cut(layout::summary(outcome, count, duration_ms, shapes.main))
 }
