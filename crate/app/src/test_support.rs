@@ -1,3 +1,5 @@
+#[cfg(test)]
+pub mod bare_cli;
 pub mod demo_app;
 #[cfg(test)]
 pub mod demo_cli;
@@ -11,3 +13,5 @@ pub mod sandbox;
 mod sandbox_test;
 #[cfg(test)]
 pub mod session_run_call;
+#[cfg(test)]
+pub mod variable_lookup;

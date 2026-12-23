@@ -34,6 +34,9 @@ mod loaded;
 mod origin;
 #[cfg(test)]
 mod origin_test;
+mod project_file;
+#[cfg(test)]
+mod project_file_test;
 mod render;
 #[cfg(test)]
 mod render_test;
@@ -61,5 +64,6 @@ pub use init_error::InitError;
 pub use load::load;
 pub use loaded::Loaded;
 pub use origin::Origin;
+pub use project_file::project_file;
 pub use schema::Schema;
 pub use schema_view::SchemaView;

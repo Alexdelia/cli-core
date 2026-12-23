@@ -10,6 +10,8 @@ default = ["config", "doctor", "exec", "replay", "shell"]
 config = ["dep:config"]
 doctor = ["dep:doctor"]
 exec = ["dep:exec"]
+lockfile = ["dep:lockfile"]
+pipeline = ["dep:pipeline"]
 replay = ["dep:replay"]
 report = ["app/report", "proc/report", "ui/report"]
 shell = ["dep:clap_complete", "dep:completion"]
@@ -22,11 +24,14 @@ name = "cli_core"
 app.workspace = true
 clap.workspace = true
 clap_complete = { workspace = true, optional = true }
+clock.workspace = true
 completion = { workspace = true, optional = true }
 config = { workspace = true, optional = true }
 doctor = { workspace = true, optional = true }
 exec = { workspace = true, optional = true }
+lockfile = { workspace = true, optional = true }
 log_filter.workspace = true
+pipeline = { workspace = true, optional = true }
 proc.workspace = true
 replay = { workspace = true, optional = true }
 signal = { workspace = true, optional = true }
