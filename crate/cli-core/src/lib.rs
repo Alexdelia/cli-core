@@ -39,6 +39,8 @@ pub use exec;
 #[cfg(feature = "lockfile")]
 pub use lockfile;
 pub use log_filter;
+#[cfg(feature = "notification")]
+pub use notification;
 #[cfg(feature = "once")]
 pub use once;
 #[cfg(feature = "pipeline")]
