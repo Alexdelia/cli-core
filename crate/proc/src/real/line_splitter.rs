@@ -4,14 +4,14 @@ use std::ops::Range;
 use ui::ChildLine;
 
 #[derive(Default)]
-pub(super) struct LineSplitter {
+pub(crate) struct LineSplitter {
 	segment: Range<usize>,
 	tail_start: Option<usize>,
 	unterminated: Vec<u8>,
 }
 
 impl LineSplitter {
-	pub(super) fn finish(&mut self) -> Option<ChildLine> {
+	pub(crate) fn finish(&mut self) -> Option<ChildLine> {
 		self.forget_segment();
 		(!self.unterminated.is_empty()).then(|| ChildLine::new(mem::take(&mut self.unterminated)))
 	}
@@ -29,7 +29,7 @@ impl LineSplitter {
 			.or_else(|| self.unterminated.get(self.segment.clone()))
 	}
 
-	pub(super) fn push(&mut self, byte_list: &[u8]) -> Vec<ChildLine> {
+	pub(crate) fn push(&mut self, byte_list: &[u8]) -> Vec<ChildLine> {
 		let mut piece_list = byte_list.split(|byte| *byte == b'\n');
 		let last = piece_list.next_back().unwrap_or_default();
 		let line_list: Vec<ChildLine> = piece_list

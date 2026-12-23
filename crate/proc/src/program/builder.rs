@@ -6,12 +6,12 @@ use ui::Invocation;
 use ui::resource::Command;
 
 use super::EnvSetting;
-use super::child_env::child_env_list;
-use super::env_base::EnvBase;
+use super::child_env::ChildEnv;
 use super::interaction::Interaction;
 use super::interrupt_scope::InterruptScope;
 use super::screen::Screen;
 use super::stderr_capture::StderrCapture;
+use super::stdin_content::StdinContent;
 use super::wiring::Wiring;
 use super::{recorded_invocation, task_command};
 
@@ -20,14 +20,14 @@ pub struct Program {
 	accepted_exit_list: Vec<RangeInclusive<i32>>,
 	argv: Vec<OsString>,
 	capture_stdout: bool,
+	child_env: ChildEnv,
 	cwd: PathBuf,
-	env_base: EnvBase,
-	env_list: Vec<EnvSetting>,
 	hide_stdout: bool,
 	interaction: Interaction,
 	interrupt_scope: InterruptScope,
 	screen: Screen,
 	stderr_capture: StderrCapture,
+	stdin: Option<StdinContent>,
 }
 
 impl Program {
@@ -99,9 +99,7 @@ impl Program {
 	pub const fn capture_stdout_hidden(mut self) -> Self {
 		self.capture_stdout = true;
 		self.hide_stdout = true;
-		if matches!(self.interaction, Interaction::Passthrough) {
-			self.interaction = Interaction::Recorded;
-		}
+		self.interaction = self.interaction.without_passthrough();
 		self
 	}
 
@@ -116,13 +114,13 @@ impl Program {
 	}
 
 	#[must_use]
-	pub(crate) fn child_env_list(&self) -> Vec<EnvSetting> {
-		child_env_list(&self.env_list, self.wiring())
+	pub(crate) const fn child_env(&self) -> &ChildEnv {
+		&self.child_env
 	}
 
 	#[must_use]
 	pub const fn clears_env(&self) -> bool {
-		matches!(self.env_base, EnvBase::Cleared)
+		self.child_env.is_cleared()
 	}
 
 	#[must_use]
@@ -136,23 +134,33 @@ impl Program {
 	}
 
 	#[must_use]
-	pub fn env<N, V>(self, name: N, value: V) -> Self
+	pub fn env<N, V>(mut self, name: N, value: V) -> Self
 	where
 		N: Into<OsString>,
 		V: Into<OsString>,
 	{
-		self.setting(name.into(), value.into(), false)
+		self.child_env.set(name.into(), value.into(), false);
+		self
 	}
 
 	#[must_use]
 	pub const fn env_clear(mut self) -> Self {
-		self.env_base = EnvBase::Cleared;
+		self.child_env.clear();
 		self
 	}
 
 	#[must_use]
 	pub fn env_list(&self) -> &[EnvSetting] {
-		&self.env_list
+		self.child_env.setting_list()
+	}
+
+	#[must_use]
+	pub fn env_remove<N>(mut self, name: N) -> Self
+	where
+		N: Into<OsString>,
+	{
+		self.child_env.remove(name.into());
+		self
 	}
 
 	#[must_use]
@@ -215,14 +223,14 @@ impl Program {
 			accepted_exit_list: Vec::new(),
 			argv: vec![program.into()],
 			capture_stdout: false,
+			child_env: ChildEnv::inherited(),
 			cwd: cwd.into(),
-			env_base: EnvBase::Inherited,
-			env_list: Vec::new(),
 			hide_stdout: false,
 			interaction: Interaction::Recorded,
 			interrupt_scope: InterruptScope::Group,
 			screen: Screen::Pipe,
 			stderr_capture: StderrCapture::Discarded,
+			stdin: None,
 		}
 	}
 
@@ -238,7 +246,7 @@ impl Program {
 
 	#[must_use]
 	pub const fn passthrough(mut self) -> Self {
-		if !self.hide_stdout {
+		if !self.hide_stdout && self.stdin.is_none() {
 			self.interaction = Interaction::Passthrough;
 		}
 		self
@@ -257,31 +265,32 @@ impl Program {
 	}
 
 	#[must_use]
-	pub fn secret_env<N, V>(self, name: N, value: V) -> Self
+	pub fn secret_env<N, V>(mut self, name: N, value: V) -> Self
 	where
 		N: Into<OsString>,
 		V: Into<OsString>,
 	{
-		self.setting(name.into(), value.into(), true)
+		self.child_env.set(name.into(), value.into(), true);
+		self
 	}
 
-	fn setting(mut self, name: OsString, value: OsString, secret: bool) -> Self {
-		self.env_list.push(EnvSetting {
-			name,
-			secret,
-			value,
-		});
+	#[must_use]
+	pub fn stdin_byte_list(&self) -> Option<&[u8]> {
+		self.stdin.as_ref().map(StdinContent::byte_list)
+	}
+
+	#[must_use]
+	pub fn stdin_bytes<B>(mut self, byte_list: B) -> Self
+	where
+		B: Into<Vec<u8>>,
+	{
+		self.stdin = Some(StdinContent::new(byte_list.into()));
+		self.interaction = self.interaction.without_passthrough();
 		self
 	}
 
 	#[must_use]
 	pub(crate) const fn wiring(&self) -> Wiring {
-		match (self.interaction, self.screen) {
-			(Interaction::Attached, _) => Wiring::Attached,
-			(Interaction::Passthrough, Screen::Interactive) => Wiring::Passthrough,
-			(_, Screen::Pipe) => Wiring::Pipe,
-			_ if self.capture_stdout => Wiring::StderrPty,
-			_ => Wiring::Pty,
-		}
+		Wiring::of(self.interaction, self.screen, self.capture_stdout)
 	}
 }

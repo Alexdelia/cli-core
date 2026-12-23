@@ -1,5 +1,7 @@
 #[cfg(feature = "report")]
 mod report_entry;
+#[cfg(feature = "report")]
+mod report_sender;
 
 mod ask_request;
 mod backlog;
@@ -23,6 +25,8 @@ mod log_thread_lifecycle_test;
 mod log_thread_order_test;
 #[cfg(test)]
 mod log_thread_partial_test;
+#[cfg(test)]
+mod log_thread_path_test;
 #[cfg(test)]
 mod log_thread_write_failure_test;
 mod message;

@@ -29,6 +29,7 @@ fn missing_started() -> Event {
 			cwd: "/".to_owned(),
 			env: Vec::new(),
 			env_cleared: false,
+			env_removed: Vec::new(),
 		}),
 	}
 }

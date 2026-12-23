@@ -8,10 +8,10 @@ use tokio::runtime::{Builder, Runtime};
 use ui::TerminalSize;
 use ui::test_support::size_handle::SizeHandle;
 
-use super::console::Screen;
+use super::console::{Screen, console};
 use super::interactive::{in_foreground, interactive};
 use super::real_run::{InteractiveRun, RealRun, Time};
-use super::run::run;
+use super::run::{run, run_in};
 
 pub(crate) const REAL: Real = Real::new(UninheritedEnv::NONE);
 
@@ -98,6 +98,24 @@ pub(crate) fn real_session_on_own_stdio_on<T>(
 	run(
 		Screen::OwnStdio,
 		runner,
+		&ScriptedInterrupt::new(Vec::new()),
+		async move |session, _| body(session).await,
+	)
+}
+
+pub(crate) fn real_session_on_paused_time<T>(
+	body: impl AsyncFnOnce(&Session<'_>) -> T,
+) -> RealRun<T> {
+	let runtime = Builder::new_current_thread()
+		.enable_all()
+		.start_paused(true)
+		.build()
+		.unwrap();
+	let _entered = runtime.enter();
+	run_in(
+		&runtime,
+		console(Screen::Pipe),
+		&REAL,
 		&ScriptedInterrupt::new(Vec::new()),
 		async move |session, _| body(session).await,
 	)

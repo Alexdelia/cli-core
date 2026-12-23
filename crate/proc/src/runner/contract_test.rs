@@ -70,6 +70,11 @@ fn leader_child_signal_defaults_to_the_leader_signal() {
 }
 
 #[test]
+fn child_reports_no_early_exit_by_default() {
+	assert!(!StubChild::default().has_exited());
+}
+
+#[test]
 fn child_hands_out_no_input_by_default() {
 	assert!(StubChild::default().take_input().is_none());
 }

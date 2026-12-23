@@ -103,6 +103,14 @@ fn detached_child_has_null_standard_stream() {
 }
 
 #[test]
+fn detached_child_reads_the_given_stdin_bytes() {
+	let tmp = tempfile::tempdir().unwrap();
+	let marker = tmp.path().join("marker");
+	started(&sh(&format!("cat > {path}", path = marker.display())).stdin_bytes("given\n"));
+	assert_eq!(wait_for_content(&marker), "given\n");
+}
+
+#[test]
 fn detached_missing_program_is_not_found() {
 	let error = detach(
 		&Program::new("demo-no-such-program", "/"),

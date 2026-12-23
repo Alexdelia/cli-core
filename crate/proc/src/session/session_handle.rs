@@ -2,7 +2,7 @@
 mod report_row_api;
 
 use std::cell::Cell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use clock::Clock;
 use jiff::Timestamp;
@@ -10,10 +10,14 @@ use tokio::sync::watch;
 use ui::resource::Command;
 use ui::{AskError, Fragment, Label, Notice, Prose, RenderError, TaskId, TerminalSize};
 
+use super::asked::asked;
+use super::bounded_run::BoundedRun;
 use super::finished::Finished;
 use super::held_count::HeldCount;
 use super::leader_follow::follow_leader;
 use super::lease_cell::LeaseCell;
+use super::output_silence::OutputSilence;
+use super::run_bound::RunBound;
 use super::run_hook::RunHook;
 use super::run_task::run_task;
 use super::running_count::RunningCount;
@@ -37,6 +41,7 @@ pub struct Session<'setup> {
 	journal: Journal,
 	log_hold: HeldCount,
 	on_terminal: bool,
+	output_silence: OutputSilence,
 	#[cfg(feature = "report")]
 	report_mode: bool,
 	runner: &'setup dyn Runner,
@@ -49,25 +54,6 @@ pub struct Session<'setup> {
 impl<'setup> Session<'setup> {
 	pub(super) fn accept_interrupt(&self) {
 		self.interrupt_accepted.set(true);
-	}
-
-	fn asking<'session, T, F>(
-		&'session self,
-		ask: impl FnOnce(Timestamp) -> F + 'session,
-	) -> LocalFuture<'session, Result<T, AskError>>
-	where
-		F: Future<Output = Result<T, AskError>>,
-	{
-		Box::pin(async move {
-			let _lease = match self.terminal_lease().await {
-				TerminalAccess::Leased(lease) => Some(lease),
-				TerminalAccess::Absent => None,
-				TerminalAccess::Background => return Err(AskError::NoTerminal),
-				TerminalAccess::Cancelled => return Err(AskError::Interrupted),
-			};
-			let _hold = self.log_hold.hold();
-			ask(self.clock.now()).await
-		})
 	}
 
 	pub fn cancel(&self) {
@@ -84,7 +70,7 @@ impl<'setup> Session<'setup> {
 	}
 
 	pub fn confirm(&self, question: Vec<Fragment>) -> LocalFuture<'_, Result<bool, AskError>> {
-		self.asking(move |at| self.journal.confirm(at, question))
+		asked(self, move |at| self.journal.confirm(at, question))
 	}
 
 	pub fn error<N>(&self, task: Option<TaskId>, notice: N)
@@ -150,6 +136,10 @@ impl<'setup> Session<'setup> {
 		&self.log_hold
 	}
 
+	pub fn log_path(&self, task: TaskId) -> LocalFuture<'_, Option<PathBuf>> {
+		Box::pin(self.journal.log_path(task))
+	}
+
 	pub fn log_pointer(&self, task: Option<TaskId>, label: &Label) {
 		self.journal
 			.log_pointer(self.clock.now(), task, label.clone());
@@ -174,6 +164,7 @@ impl<'setup> Session<'setup> {
 			journal,
 			log_hold: HeldCount::default(),
 			on_terminal,
+			output_silence: OutputSilence::default(),
 			#[cfg(feature = "report")]
 			report_mode,
 			runner,
@@ -188,11 +179,15 @@ impl<'setup> Session<'setup> {
 		self.on_terminal
 	}
 
+	pub(super) const fn output_silence(&self) -> &OutputSilence {
+		&self.output_silence
+	}
+
 	pub fn pick(
 		&self,
 		item_list: Vec<Fragment>,
 	) -> LocalFuture<'_, Result<Option<usize>, AskError>> {
-		self.asking(move |at| self.journal.pick(at, item_list))
+		asked(self, move |at| self.journal.pick(at, item_list))
 	}
 
 	pub fn proceed(&self) -> Result<(), ProcError> {
@@ -208,6 +203,21 @@ impl<'setup> Session<'setup> {
 		self.run_hooked(label, command, program, RunHook::default())
 	}
 
+	pub fn run_bounded<'session>(
+		&'session self,
+		label: Label,
+		command: Option<Command>,
+		program: Program,
+		bound: RunBound<'session>,
+	) -> LocalFuture<'session, Result<BoundedRun, ProcError>> {
+		run_task(self, label, command, program, bound)
+	}
+
+	#[must_use]
+	pub fn run_dir(&self) -> &Path {
+		self.journal.run_dir()
+	}
+
 	pub fn run_hooked<'session>(
 		&'session self,
 		label: Label,
@@ -215,7 +225,8 @@ impl<'setup> Session<'setup> {
 		program: Program,
 		hook: RunHook<'session>,
 	) -> LocalFuture<'session, Result<Finished, ProcError>> {
-		run_task(self, label, command, program, hook)
+		let run = self.run_bounded(label, command, program, hook.into());
+		Box::pin(async move { run.await.map(|bounded| bounded.finished) })
 	}
 
 	pub fn run_reporting<'session>(
@@ -249,13 +260,7 @@ impl<'setup> Session<'setup> {
 		label: Label,
 		command: Option<Command>,
 	) -> Result<TaskHandle<'_>, ProcError> {
-		TaskHandle::start(
-			&self.journal,
-			self.clock,
-			self.running.enter(),
-			label,
-			command,
-		)
+		TaskHandle::start(self, label, command)
 	}
 
 	pub(super) fn terminal_lease(&self) -> LocalFuture<'_, TerminalAccess<'_>> {

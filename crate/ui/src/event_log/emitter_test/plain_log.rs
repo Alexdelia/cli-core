@@ -66,11 +66,12 @@ fn run_file_holds_plain_projection() {
 	.unwrap();
 	failed_cargo_build(&mut log, &clock);
 	let run_dir = log.run_dir().to_path_buf();
+	let log_path = run_dir.join("build.log");
+	assert_eq!(log.log_path(TaskId(0)), Some(log_path.as_path()));
 	assert_eq!(
 		log.finish(clock.now(), clock.elapsed()).unwrap(),
 		TaskOutcome::Failed
 	);
-	let log_path = run_dir.join("build.log");
 	assert_eq!(
 		fs::read_to_string(&log_path).unwrap(),
 		"100% done\nwarning\n"

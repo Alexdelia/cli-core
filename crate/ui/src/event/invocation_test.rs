@@ -14,10 +14,36 @@ fn invocation_shape() {
 			value: None,
 		}],
 		env_cleared: false,
+		env_removed: Vec::new(),
 	};
 	assert_eq!(
 		serde_json::to_string(&invocation).unwrap(),
 		r#"{"argv":["git","commit"],"cwd":"~/dev/demo","env":[{"name":"TOKEN"}]}"#
+	);
+}
+
+#[test]
+fn invocation_shows_a_removed_env_name() {
+	let invocation = Invocation {
+		env_removed: vec!["GIT_DIR".to_owned()],
+		..Invocation::from_os(&[OsString::from("api")], Path::new("/"), Vec::new())
+	};
+	let text = serde_json::to_string(&invocation).unwrap();
+	assert_eq!(
+		text,
+		r#"{"argv":["api"],"cwd":"/","env":[],"env_removed":["GIT_DIR"]}"#
+	);
+	assert_eq!(
+		serde_json::from_str::<Invocation>(&text).unwrap(),
+		invocation
+	);
+}
+
+#[test]
+fn invocation_of_an_older_log_removed_no_env() {
+	assert_eq!(
+		serde_json::from_str::<Invocation>(r#"{"argv":["api"],"cwd":"/","env":[]}"#).unwrap(),
+		Invocation::from_os(&[OsString::from("api")], Path::new("/"), Vec::new())
 	);
 }
 

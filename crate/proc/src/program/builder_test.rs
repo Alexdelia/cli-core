@@ -27,6 +27,7 @@ fn program_invocation_hides_secret_value() {
 				},
 			],
 			env_cleared: false,
+			env_removed: Vec::new(),
 		}
 	);
 }
@@ -120,35 +121,8 @@ fn program_hidden_capture_also_captures() {
 }
 
 #[test]
-fn program_inherits_env_and_interrupts_its_group_by_default() {
-	let program = Program::new("api", "/");
-	assert!(!program.clears_env());
-	assert!(!program.interrupts_leader());
-	assert!(!program.invocation().env_cleared);
-}
-
-#[test]
-fn env_cleared_program_records_it_and_keeps_its_env() {
-	let program = Program::new("api", "/")
-		.env_clear()
-		.env("A", "1")
-		.secret_env("TOKEN", "hunter2");
-	assert!(program.clears_env());
-	let invocation = program.invocation();
-	assert!(invocation.env_cleared);
-	assert_eq!(
-		invocation.env,
-		[
-			EnvOverride {
-				name: "A".to_owned(),
-				value: Some("1".to_owned()),
-			},
-			EnvOverride {
-				name: "TOKEN".to_owned(),
-				value: None,
-			},
-		]
-	);
+fn program_interrupts_its_group_by_default() {
+	assert!(!Program::new("api", "/").interrupts_leader());
 }
 
 #[test]

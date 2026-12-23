@@ -5,6 +5,7 @@ use std::process::Stdio;
 
 use tokio::process::{Child, Command};
 
+use crate::child_stdin::child_stdin;
 use crate::detach::{launcher, require_target};
 use crate::program::{Program, UninheritedEnv, argument_list, executable, uninherited_name_list};
 use crate::runner::SpawnError;
@@ -26,10 +27,12 @@ pub(super) fn spawn_with(
 	stdout: Stdio,
 	stderr: Stdio,
 ) -> Result<Child, SpawnError> {
-	recorded_command(program, uninherited, launcher()).map_or_else(Err, |mut command| {
-		let _: &mut Command = command.stdin(Stdio::null()).stdout(stdout).stderr(stderr);
-		spawn(program, &mut command)
-	})
+	recorded_command(program, uninherited, launcher())
+		.and_then(|command| child_stdin(program, Stdio::null()).map(|stdin| (command, stdin)))
+		.map_or_else(Err, |(mut command, stdin)| {
+			let _: &mut Command = command.stdin(stdin).stdout(stdout).stderr(stderr);
+			spawn(program, &mut command)
+		})
 }
 
 pub(super) fn recorded_command(
@@ -57,12 +60,14 @@ pub(super) fn spawn_attached(
 	program: &Program,
 	uninherited: UninheritedEnv,
 ) -> Result<Child, SpawnError> {
-	let mut command = command(program, uninherited);
-	let _: &mut Command = command
-		.stdin(Stdio::inherit())
-		.stdout(Stdio::inherit())
-		.stderr(Stdio::inherit());
-	spawn(program, &mut command)
+	child_stdin(program, Stdio::inherit()).map_or_else(Err, |stdin| {
+		let mut command = command(program, uninherited);
+		let _: &mut Command = command
+			.stdin(stdin)
+			.stdout(Stdio::inherit())
+			.stderr(Stdio::inherit());
+		spawn(program, &mut command)
+	})
 }
 
 pub(super) fn spawn_in_session(
@@ -131,13 +136,17 @@ fn running(
 	for name in uninherited_name_list(uninherited, program) {
 		let _: &mut Command = command.env_remove(name);
 	}
+	for name in program.child_env().removed_list() {
+		let _: &mut Command = command.env_remove(name);
+	}
 	let _: &mut Command = command
 		.kill_on_drop(true)
 		.args(argument_list)
 		.current_dir(program.cwd())
 		.envs(
 			program
-				.child_env_list()
+				.child_env()
+				.list(program.wiring())
 				.into_iter()
 				.map(|setting| (setting.name, setting.value)),
 		);

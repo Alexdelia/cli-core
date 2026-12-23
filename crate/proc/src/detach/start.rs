@@ -5,6 +5,7 @@ use tokio::process::Command;
 
 use super::executable_lookup::{launcher, require_target};
 use super::launched::Launched;
+use crate::child_stdin::child_stdin;
 use crate::program::{Program, UninheritedEnv, uninherited_name_list};
 use crate::runner::SpawnError;
 
@@ -25,13 +26,16 @@ fn launch(
 	program: &Program,
 	uninherited: UninheritedEnv,
 ) -> Result<Launched, SpawnError> {
-	require_target(program).map_or_else(Err, |()| {
-		launch_command(launcher, program, uninherited)
-			.as_std_mut()
-			.spawn()
-			.map(Launched::of)
-			.map_err(SpawnError::from_io)
-	})
+	require_target(program)
+		.and_then(|()| child_stdin(program, Stdio::null()))
+		.map_or_else(Err, |stdin| {
+			launch_command(launcher, program, uninherited)
+				.stdin(stdin)
+				.as_std_mut()
+				.spawn()
+				.map(Launched::of)
+				.map_err(SpawnError::from_io)
+		})
 }
 
 pub(super) fn launch_command(
@@ -43,6 +47,9 @@ pub(super) fn launch_command(
 	for name in uninherited_name_list(uninherited, program) {
 		let _: &mut Command = command.env_remove(name);
 	}
+	for name in program.child_env().removed_list() {
+		let _: &mut Command = command.env_remove(name);
+	}
 	let _: &mut Command = command
 		.args(program.argv())
 		.current_dir(program.cwd())
@@ -52,7 +59,6 @@ pub(super) fn launch_command(
 				.iter()
 				.map(|setting| (&setting.name, &setting.value)),
 		)
-		.stdin(Stdio::null())
 		.stdout(Stdio::null())
 		.stderr(Stdio::null());
 	command

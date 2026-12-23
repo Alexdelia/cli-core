@@ -42,6 +42,10 @@ impl Child for AttachedChild {
 		self.unreaped_pid().is_some()
 	}
 
+	fn has_exited(&mut self) -> bool {
+		matches!(self.process.try_wait(), Ok(Some(_)))
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(self.next_event())
 	}
