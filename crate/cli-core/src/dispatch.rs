@@ -7,6 +7,13 @@ use ui::OutputOption;
 
 use crate::{Command, Mount};
 
+#[cfg(any(
+	feature = "config",
+	feature = "doctor",
+	feature = "exec",
+	feature = "replay",
+	feature = "shell"
+))]
 #[must_use]
 pub fn dispatch(
 	command: &Command,
@@ -48,4 +55,22 @@ pub fn dispatch(
 			completion::shell_command(shell_command, mount.shell_extra, context)
 		}
 	}
+}
+
+#[cfg(not(any(
+	feature = "config",
+	feature = "doctor",
+	feature = "exec",
+	feature = "replay",
+	feature = "shell"
+)))]
+#[must_use]
+pub const fn dispatch(
+	_command: &Command,
+	_argument_list: &[OsString],
+	_option: OutputOption,
+	_mount: &Mount<'_>,
+	_context: Context<'_>,
+) -> Exit {
+	Exit::Ok
 }
