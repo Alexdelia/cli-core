@@ -1,30 +1,13 @@
 use std::fs;
-use std::path::PathBuf;
 use std::time::Duration;
 
 use clock::{Clock as _, SystemClock};
 use futures::FutureExt as _;
 use lockfile::LockFile;
-use tempfile::TempDir;
 use tokio::time::advance;
 
-use crate::{Budget as _, MachineBudget};
-
-fn slot_path(root: &TempDir, slot: u32) -> PathBuf {
-	root.path().join("budget").join(format!("slot-{slot}.lock"))
-}
-
-fn slot_is_held(root: &TempDir, slot: u32) -> bool {
-	LockFile::try_exclusive(&slot_path(root, slot))
-		.unwrap()
-		.is_none()
-}
-
-fn free_slot_count(root: &TempDir, slot_count: u32) -> usize {
-	(0..slot_count)
-		.filter(|slot| !slot_is_held(root, *slot))
-		.count()
-}
+use crate::test_support::{free_slot_count, slot_is_held, slot_path};
+use crate::{Budget as _, Grant, MachineBudget};
 
 #[tokio::test(start_paused = true)]
 async fn weight_waits_for_free_slot() {
@@ -40,13 +23,13 @@ async fn weight_waits_for_free_slot() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn waiting_weight_holds_no_slot() {
+async fn waiting_weight_keeps_the_free_slot_it_found() {
 	let root = tempfile::tempdir().unwrap();
 	let budget = MachineBudget::open(root.path(), 3);
 	let first = budget.acquire(2).await.unwrap();
 	let mut waiting = budget.acquire(2);
 	assert!((&mut waiting).now_or_never().is_none());
-	assert_eq!(free_slot_count(&root, 3), 1);
+	assert_eq!(free_slot_count(&root, 3), 0);
 	drop(first);
 }
 
@@ -157,13 +140,13 @@ async fn at_least_takes_every_free_slot_beyond_the_minimum() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn at_least_waits_for_its_minimum_and_holds_nothing_meanwhile() {
+async fn at_least_waits_for_its_minimum_and_keeps_the_free_slot_meanwhile() {
 	let root = tempfile::tempdir().unwrap();
 	let budget = MachineBudget::open(root.path(), 3);
 	let first = budget.acquire(2).await.unwrap();
 	let mut waiting = budget.acquire_at_least(2, &|| 1);
 	assert!((&mut waiting).now_or_never().is_none());
-	assert_eq!(free_slot_count(&root, 3), 1);
+	assert_eq!(free_slot_count(&root, 3), 0);
 	drop(first);
 	assert_eq!(waiting.await.unwrap().held(), 3);
 }
@@ -245,7 +228,7 @@ async fn unrelated_same_process_wakes_leave_the_backoff_where_it_was() {
 	let mut waiting = budget.acquire(2);
 	assert!((&mut waiting).now_or_never().is_none());
 	for _ in 0_u8..4 {
-		drop(budget.acquire(1).await.unwrap());
+		drop(Grant::holding(()));
 		assert!((&mut waiting).now_or_never().is_none());
 	}
 	drop(other_process);

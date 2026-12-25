@@ -3,16 +3,30 @@ use std::time::Duration;
 
 use crate::retry_backoff::RetryBackoff;
 
-#[test]
-fn backoff_doubles_from_ten_milliseconds_to_a_half_second_cap() {
-	let mut backoff = RetryBackoff::new();
-	let delay_list: Vec<Duration> = iter::repeat_with(|| {
+fn delay_list(mut backoff: RetryBackoff) -> Vec<Duration> {
+	iter::repeat_with(|| {
 		let delay = backoff.delay();
 		backoff.advance();
 		delay
 	})
-	.take(9)
-	.collect();
-	let expected_millisecond = [10, 20, 40, 80, 160, 320, 500, 500, 500];
-	assert_eq!(delay_list, expected_millisecond.map(Duration::from_millis));
+	.take(6)
+	.collect()
+}
+
+#[test]
+fn slot_backoff_doubles_from_ten_to_a_hundred_milliseconds() {
+	let expected_millisecond = [10, 20, 40, 80, 100, 100];
+	assert_eq!(
+		delay_list(RetryBackoff::for_slot()),
+		expected_millisecond.map(Duration::from_millis)
+	);
+}
+
+#[test]
+fn queue_backoff_doubles_from_two_to_twenty_milliseconds() {
+	let expected_millisecond = [2, 4, 8, 16, 20, 20];
+	assert_eq!(
+		delay_list(RetryBackoff::for_queue()),
+		expected_millisecond.map(Duration::from_millis)
+	);
 }

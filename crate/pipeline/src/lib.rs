@@ -22,6 +22,8 @@ mod keep_running_test;
 mod machine_budget;
 #[cfg(test)]
 mod machine_budget_test;
+#[cfg(test)]
+mod machine_budget_turn_test;
 mod part_estimate;
 #[cfg(test)]
 mod part_estimate_test;
@@ -46,7 +48,14 @@ mod task_id_test;
 mod task_spec;
 #[cfg(test)]
 mod test_support;
+mod turn_queue;
+#[cfg(test)]
+mod turn_queue_fallback_test;
+#[cfg(test)]
+mod turn_queue_test;
+mod turn_ticket;
 mod unstarted_end;
+mod until_taken;
 mod work_end;
 
 pub use budget::Budget;
