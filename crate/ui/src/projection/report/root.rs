@@ -20,6 +20,9 @@ mod diagnostic_budget_test;
 mod dispatch;
 #[cfg(test)]
 mod dispatch_test;
+mod heartbeat;
+#[cfg(test)]
+mod heartbeat_test;
 mod live;
 #[cfg(test)]
 mod live_test;
@@ -33,9 +36,14 @@ mod progress_line;
 mod row;
 mod row_change;
 mod row_finding;
+mod silent;
+#[cfg(test)]
+mod silent_test;
 mod state;
 #[cfg(test)]
 mod state_test;
+#[cfg(test)]
+mod summary_label_test;
 mod trace;
 mod tty;
 #[cfg(test)]

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::time::Duration;
 
 use jiff::Timestamp;
 
@@ -76,6 +77,10 @@ impl RowState {
 
 	pub(crate) fn detail_list(&self) -> &[ReportDetailBlock] {
 		&self.detail_list
+	}
+
+	pub(crate) fn elapsed(&self, at: Timestamp) -> Duration {
+		Duration::try_from(at.duration_since(self.started_at)).unwrap_or_default()
 	}
 
 	pub(crate) fn enter(&mut self, phase: RowPhase, label: Label, at: Timestamp) {

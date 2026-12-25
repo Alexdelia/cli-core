@@ -43,6 +43,8 @@ mod refusal;
 mod refusal_test;
 #[cfg(test)]
 mod report_closed_pipe_test;
+#[cfg(test)]
+mod report_quiet_test;
 #[cfg(feature = "report")]
 mod report_session_run;
 #[cfg(test)]

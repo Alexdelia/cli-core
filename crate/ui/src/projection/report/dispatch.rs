@@ -1,11 +1,13 @@
+use std::convert::identity;
 use std::fmt::{self, Debug, Formatter};
 
 use super::append::ReportAppend;
+use super::silent::ReportSilent;
 use super::tty::ReportTty;
 use crate::console::Mode;
 use crate::event::{Event, Record, TerminalSize};
 use crate::projection::{Frame, Projection, RunState, mode_projection, mode_report};
-use crate::report::ReportConfig;
+use crate::report::{ReportConfig, ReportStream};
 use crate::styled_line::StyledLine;
 
 pub(crate) struct ReportDispatch {
@@ -26,7 +28,7 @@ impl ReportDispatch {
 			Event::RunStarted(header) if header.report_mode
 		);
 		let projection = if report_mode {
-			report_projection(self.mode, self.show_debug, self.config)
+			past_projection(self.mode, self.show_debug, self.config)
 		} else {
 			(self.standard)(self.mode, self.show_debug)
 		};
@@ -99,8 +101,27 @@ impl Projection for ReportDispatch {
 	}
 }
 
+fn console_projection(
+	mode: Mode,
+	show_debug: bool,
+	config: ReportConfig,
+	append: fn(ReportAppend) -> ReportAppend,
+) -> Box<dyn Projection> {
+	if config.stream == ReportStream::Silent {
+		Box::new(ReportSilent)
+	} else if mode.live {
+		Box::new(ReportTty::new(mode, show_debug, config))
+	} else {
+		Box::new(append(ReportAppend::new(mode, show_debug, config)))
+	}
+}
+
 fn final_line_report(mode: Mode, show_debug: bool) -> Box<dyn Projection> {
 	Box::new(mode_report(mode, show_debug))
+}
+
+fn past_projection(mode: Mode, show_debug: bool, config: ReportConfig) -> Box<dyn Projection> {
+	console_projection(mode, show_debug, config, ReportAppend::replayed)
 }
 
 pub(crate) fn replay_dispatch(
@@ -133,11 +154,7 @@ pub(crate) fn report_projection(
 	show_debug: bool,
 	config: ReportConfig,
 ) -> Box<dyn Projection> {
-	if mode.live {
-		Box::new(ReportTty::new(mode, show_debug, config))
-	} else {
-		Box::new(ReportAppend::new(mode, show_debug, config))
-	}
+	console_projection(mode, show_debug, config, identity)
 }
 
 pub(crate) fn report_run_log(mode: Mode, config: ReportConfig) -> Box<dyn Projection> {

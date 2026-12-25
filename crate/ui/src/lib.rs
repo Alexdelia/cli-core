@@ -138,8 +138,8 @@ pub use render_run_list::render_run_list;
 pub use report::{
 	DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, DEFAULT_DIAGNOSTIC_LIMIT,
 	DiagnosticSelection, DiagnosticWindow, ReportConfig, ReportDetailBlock, ReportDiagnostic,
-	ReportDocument, ReportEntry, ReportOutcome, ReportProgress, ReportProgressRow, ReportRate,
-	ReportShown, ReportStream, ReportTally, WindowedList,
+	ReportDocument, ReportEntry, ReportHeartbeat, ReportOutcome, ReportProgress, ReportProgressRow,
+	ReportRate, ReportShown, ReportStream, ReportTally, WindowedList,
 };
 pub use resource::{Label, LabelError};
 pub use run_file_name::EVENT_FILE_NAME;

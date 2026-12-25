@@ -32,7 +32,7 @@ pub(super) fn ask_pick(
 }
 
 fn ready_to_ask(recorder: &mut Recorder<'_>) -> Result<bool, LogError> {
-	if !recorder.stdio().can_ask() {
+	if !recorder.can_ask() {
 		return Ok(false);
 	}
 	recorder.hand_over()?;

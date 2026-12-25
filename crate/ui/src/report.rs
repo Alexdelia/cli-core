@@ -14,6 +14,7 @@ mod report_document;
 #[cfg(test)]
 mod report_document_test;
 mod report_entry;
+mod report_heartbeat;
 mod report_outcome;
 mod report_progress;
 mod report_progress_row;
@@ -37,6 +38,7 @@ pub use report_detail_block::ReportDetailBlock;
 pub use report_diagnostic::ReportDiagnostic;
 pub use report_document::ReportDocument;
 pub use report_entry::ReportEntry;
+pub use report_heartbeat::ReportHeartbeat;
 pub use report_outcome::ReportOutcome;
 pub use report_progress::ReportProgress;
 pub use report_progress_row::ReportProgressRow;

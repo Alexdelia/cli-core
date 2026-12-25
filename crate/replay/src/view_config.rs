@@ -1,12 +1,40 @@
-use ui::{ReportConfig, ReportTally};
+use ui::{ReportConfig, ReportShown, ReportTally};
 
 use crate::{ReportSelector, View};
 
-pub(crate) fn view_config(view: View, selector: ReportSelector) -> ReportConfig {
+pub(crate) fn past_run_config() -> ReportConfig {
 	ReportConfig {
-		all: selector.all,
 		tally: ReportTally::Every,
-		verbose: selector.verbose || matches!(view, View::Replay),
 		..ReportConfig::default()
+	}
+}
+
+pub(crate) fn view_config(
+	view: View,
+	selector: ReportSelector,
+	report: ReportConfig,
+) -> ReportConfig {
+	match view {
+		View::Replay => {
+			let verbose = ReportSelector {
+				verbose: true,
+				..selector
+			};
+			widened(verbose, past_run_config())
+		}
+		View::Report => widened(selector, report),
+	}
+}
+
+const fn widened(selector: ReportSelector, report: ReportConfig) -> ReportConfig {
+	ReportConfig {
+		all: report.all || selector.all,
+		shown: if selector.all || selector.verbose {
+			ReportShown::Every
+		} else {
+			report.shown
+		},
+		verbose: report.verbose || selector.verbose,
+		..report
 	}
 }

@@ -6,6 +6,7 @@ use std::mem;
 use std::path::{Path, PathBuf};
 
 use super::buffer_capacity::BUFFER_CAPACITY;
+use super::console_state::ConsoleState;
 use crate::console::Stdio;
 use crate::event::{Stream, TerminalSize};
 use crate::projection::{RunState, Sink};
@@ -15,7 +16,7 @@ use crate::terminal_escape::{AUTOWRAP_ON, CURSOR_SHOWN, LINE_END};
 pub(super) const HELD_CONSOLE_LIMIT: usize = 10_000;
 
 pub(super) struct SinkWriter<'stdio> {
-	console_failed: bool,
+	console: ConsoleState,
 	dropped_line_count: usize,
 	failed_file_list: HashSet<Sink>,
 	file_map: HashMap<Sink, BufWriter<File>>,
@@ -41,6 +42,10 @@ impl<'stdio> SinkWriter<'stdio> {
 			return Ok(());
 		}
 		result
+	}
+
+	pub(super) fn can_ask(&self) -> bool {
+		self.console.takes_prompt() && self.stdio.can_ask()
 	}
 
 	pub(super) fn draw(&mut self, byte_list: &[u8]) -> io::Result<()> {
@@ -80,7 +85,7 @@ impl<'stdio> SinkWriter<'stdio> {
 
 	fn is_skipped(&self, sink: Sink) -> bool {
 		if sink.console_stream().is_some() {
-			self.console_failed
+			!self.console.is_open()
 		} else {
 			self.failed_file_list.contains(&sink)
 		}
@@ -88,7 +93,7 @@ impl<'stdio> SinkWriter<'stdio> {
 
 	fn mark_failed(&mut self, sink: Sink) {
 		if sink.console_stream().is_some() {
-			self.console_failed = true;
+			self.console = ConsoleState::Failed;
 		} else {
 			let _first_failure = self.failed_file_list.insert(sink);
 		}
@@ -96,7 +101,7 @@ impl<'stdio> SinkWriter<'stdio> {
 
 	pub(super) fn new(stdio: &'stdio mut Stdio, run_dir: &Path) -> Self {
 		Self {
-			console_failed: false,
+			console: ConsoleState::Open,
 			dropped_line_count: 0,
 			failed_file_list: HashSet::new(),
 			file_map: HashMap::new(),
@@ -127,6 +132,14 @@ impl<'stdio> SinkWriter<'stdio> {
 		self.attempt(Sink::Stdout, |writer| {
 			writer.stdio.write_raw(restore.as_bytes())
 		})
+	}
+
+	#[cfg(feature = "report")]
+	pub(super) fn silenced(self) -> Self {
+		Self {
+			console: ConsoleState::Silent,
+			..self
+		}
 	}
 
 	pub(super) fn size(&self) -> Option<TerminalSize> {

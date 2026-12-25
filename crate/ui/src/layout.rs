@@ -74,6 +74,8 @@ pub use report_progress_line::{
 	report_progress_active, report_progress_total, report_progress_waiting,
 };
 #[cfg(feature = "report")]
+pub(crate) use report_summary_line::report_failed_summary;
+#[cfg(feature = "report")]
 pub use report_summary_line::report_summary;
 pub use run_count::RunCount;
 pub use run_line::run_line;

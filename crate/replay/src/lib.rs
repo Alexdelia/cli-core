@@ -41,6 +41,8 @@ mod show_run;
 #[cfg(test)]
 mod show_run_failure_test;
 #[cfg(test)]
+mod show_run_report_test;
+#[cfg(test)]
 mod show_run_test;
 #[cfg(any(test, feature = "test-util"))]
 pub mod test_support;
@@ -58,4 +60,6 @@ pub use resolved_run::{ResolvedRun, resolved_run};
 pub use run_choice::RunChoice;
 pub use run_selector::{ANY_SCOPE_ARG_ID, RUN_ARG_ID, RunSelector};
 pub use show_run::show_run;
+#[cfg(feature = "report")]
+pub use show_run::show_run_with;
 pub use view::{REPLAY_ABOUT, REPORT_ABOUT, View};
