@@ -168,7 +168,10 @@ fn closed<T>(
 	let clock = session.clock();
 	let closing = log_thread.close(
 		clock.now(),
-		clock.elapsed().saturating_sub(start),
+		clock
+			.elapsed()
+			.saturating_sub(start)
+			.saturating_add(session.earlier()),
 		failed(session),
 		session.token_tree().kill().is_cancelled(),
 	);

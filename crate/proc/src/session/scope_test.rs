@@ -157,6 +157,27 @@ fn forced_failure_fails_a_run_without_failed_task() {
 }
 
 #[test]
+fn work_done_before_the_session_counts_in_the_run_duration() {
+	let runner = ScriptedRunner::default();
+	let run = paused_session(&runner, async |session| {
+		session.count_earlier(Duration::from_millis(40));
+		SystemClock::at(at(0)).sleep(Duration::from_millis(2)).await;
+	});
+	assert_eq!(
+		run.record_list.last().unwrap().event,
+		Event::Summary {
+			cached: None,
+			failed: None,
+			outcome: TaskOutcome::Passed,
+			passed: 0,
+			skipped: None,
+			total: 0,
+			duration_ms: 42,
+		}
+	);
+}
+
+#[test]
 fn flushed_returns_once_an_earlier_message_is_written() {
 	let runner = ScriptedRunner::default();
 	let out = SharedBuffer::default();
