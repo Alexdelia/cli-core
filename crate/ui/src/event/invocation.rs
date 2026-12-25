@@ -12,6 +12,8 @@ pub struct Invocation {
 	pub env: Vec<EnvOverride>,
 	#[serde(default, skip_serializing_if = "std::ops::Not::not")]
 	pub env_cleared: bool,
+	#[serde(default, skip_serializing_if = "Vec::is_empty")]
+	pub env_removed: Vec<String>,
 }
 
 impl Invocation {
@@ -25,6 +27,7 @@ impl Invocation {
 			cwd: cwd.to_string_lossy().into_owned(),
 			env,
 			env_cleared: false,
+			env_removed: Vec::new(),
 		}
 	}
 }

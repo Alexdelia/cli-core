@@ -55,6 +55,7 @@ fn git_log(env: Vec<EnvOverride>) -> Invocation {
 		cwd: "/".to_owned(),
 		env,
 		env_cleared: false,
+		env_removed: Vec::new(),
 	}
 }
 

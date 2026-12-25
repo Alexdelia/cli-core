@@ -52,6 +52,24 @@ fn oversized_chunk_reserves_the_limit() {
 	});
 }
 
+#[test]
+fn immediate_reservation_never_waits_and_still_fills_the_budget() {
+	held_budget(|journal, log_thread, gate| {
+		for line in ["first", "second"] {
+			let chunk = child_chunk(Stream::Stdout, &[line]);
+			let permit = journal.reserve_chunk_now(&chunk);
+			journal.output(at(2), TaskId(0), chunk, permit);
+		}
+		let mut waiting = pin!(journal.reserve(1));
+		assert!(poll_once(waiting.as_mut()).is_none());
+		gate.open();
+		drop(block_on(waiting));
+		drop(block_on(journal.reserve(BUDGET_LIMIT)));
+		let _: TaskOutcome =
+			closed(log_thread.close(at(3), Duration::from_millis(3), false, false)).unwrap();
+	});
+}
+
 fn waiting_for_a_full_budget(
 	journal: &Journal,
 	id: TaskId,

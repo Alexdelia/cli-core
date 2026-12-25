@@ -3,9 +3,11 @@ use std::time::Duration;
 
 use ui::{ChildExit, TaskEnd, TaskId, TaskOutcome};
 
+use super::bounded_run::BoundedRun;
 use super::finished::{End, Finished};
 use super::refusal::Refusal;
 use super::run_hook::RunHook;
+use super::run_stop::RunStop;
 use super::session_handle::Session;
 use crate::error::ProcError;
 use crate::program::Program;
@@ -13,6 +15,28 @@ use crate::runner::SpawnErrorKind;
 
 const STOPPED_AFTER_EXIT: &str = "stopped reading output held after exit";
 const STOPPED_WITHOUT_EXIT: &str = "stopped reading output of a child that never reported its exit";
+
+pub(super) fn call_off(session: &Session<'_>, id: TaskId) -> BoundedRun {
+	let stop = RunStop::Stopped;
+	let end = TaskEnd {
+		outcome: stop.outcome(),
+		duration: Duration::ZERO,
+		exit: None,
+	};
+	session
+		.journal()
+		.finish_task(session.clock().now(), id, end);
+	BoundedRun {
+		finished: Finished {
+			id,
+			outcome: stop.outcome(),
+			end: End::Exited(None),
+			stderr: Vec::new(),
+			stdout: Vec::new(),
+		},
+		stop: Some(stop),
+	}
+}
 
 pub(super) fn refuse(
 	session: &Session<'_>,

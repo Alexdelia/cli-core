@@ -29,6 +29,11 @@ impl Child for ReplayChild<'_> {
 		false
 	}
 
+	fn has_exited(&mut self) -> bool {
+		let offset = self.clock.elapsed().saturating_sub(self.origin);
+		self.event_list.back().is_none_or(|last| last.0 <= offset)
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(async move {
 			let offset = self.event_list.front()?.0;

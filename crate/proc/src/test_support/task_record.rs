@@ -30,6 +30,7 @@ pub(crate) fn task_started(task: u32, millisecond: i64, argv: &[&str], cwd: &str
 		cwd: cwd.to_owned(),
 		env: Vec::new(),
 		env_cleared: false,
+		env_removed: Vec::new(),
 	};
 	started(task, millisecond, Some(invocation))
 }

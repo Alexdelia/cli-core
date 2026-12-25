@@ -24,12 +24,15 @@ impl Debug for ReportRowHandle<'_> {
 
 impl<'session> ReportRowHandle<'session> {
 	pub fn detail(&self, block: ReportDetailBlock) {
-		self.journal.report_detail(self.clock.now(), self.id, block);
+		self.journal
+			.report()
+			.detail(self.clock.now(), self.id, block);
 	}
 
 	pub fn finished(self, outcome: ReportOutcome, duration: Duration) {
 		self.journal
-			.report_finished(self.clock.now(), self.id, outcome, duration);
+			.report()
+			.finished(self.clock.now(), self.id, outcome, duration);
 	}
 
 	#[must_use]
@@ -53,16 +56,19 @@ impl<'session> ReportRowHandle<'session> {
 
 	pub fn progress(&self, progress: ReportProgress) {
 		self.journal
-			.report_progress(self.clock.now(), self.id, progress);
+			.report()
+			.progress(self.clock.now(), self.id, progress);
 	}
 
 	pub fn started(&self) {
 		self.journal
-			.report_started(self.clock.now(), self.id, self.label.clone());
+			.report()
+			.started(self.clock.now(), self.id, self.label.clone());
 	}
 
 	pub fn waiting(&self) {
 		self.journal
-			.report_waiting(self.clock.now(), self.id, self.label.clone());
+			.report()
+			.waiting(self.clock.now(), self.id, self.label.clone());
 	}
 }

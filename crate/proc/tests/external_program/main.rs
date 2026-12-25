@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod attached;
 #[cfg(test)]
+mod bounded_run;
+#[cfg(test)]
 mod child_line;
 #[cfg(test)]
 mod child_process;
@@ -9,13 +11,23 @@ mod child_signal;
 #[cfg(test)]
 mod detach;
 #[cfg(test)]
+mod dropped_run;
+#[cfg(test)]
 mod early_signal;
 #[cfg(test)]
 mod env_clear;
 #[cfg(test)]
+mod env_remove;
+#[cfg(test)]
+mod exit_check;
+#[cfg(test)]
 mod live_terminal;
 #[cfg(test)]
+mod log_path;
+#[cfg(test)]
 mod passthrough;
+#[cfg(test)]
+mod process_exit;
 #[cfg(test)]
 mod pty;
 #[cfg(test)]
@@ -26,6 +38,8 @@ mod pty_stream;
 mod real_session;
 #[cfg(test)]
 mod signal;
+#[cfg(test)]
+mod stdin_bytes;
 #[cfg(test)]
 mod terminal_input;
 #[cfg(test)]

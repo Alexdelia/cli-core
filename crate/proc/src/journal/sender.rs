@@ -1,19 +1,14 @@
 use std::io;
-#[cfg(feature = "report")]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
-#[cfg(feature = "report")]
-use std::time::Duration;
 
 use jiff::Timestamp;
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
 use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
-#[cfg(feature = "report")]
-use ui::{ReportDetailBlock, ReportOutcome, ReportProgress, ReportRowId};
 
 use super::ask_request::AskRequest;
 use super::entry::Entry;
@@ -21,7 +16,7 @@ use super::hand_over_request::HandOverRequest;
 use super::message::{MESSAGE_SLOT, Message};
 use super::queue_budget::{QueueBudget, QueuePermit};
 #[cfg(feature = "report")]
-use super::report_entry::ReportEntry;
+use super::report_sender::ReportSender;
 use crate::error::ProcError;
 use crate::runner::ChildChunk;
 
@@ -30,11 +25,12 @@ pub(crate) struct Journal {
 	broken: CancellationToken,
 	budget: QueueBudget,
 	next_id: Arc<AtomicU32>,
+	run_dir: Arc<Path>,
 	sender: Sender<Message>,
 }
 
 impl Journal {
-	fn allocate_id(&self) -> Result<TaskId, ProcError> {
+	pub(super) fn allocate_id(&self) -> Result<TaskId, ProcError> {
 		self.writable()?;
 		Ok(TaskId(self.next_id.fetch_add(1, Ordering::Relaxed)))
 	}
@@ -132,6 +128,15 @@ impl Journal {
 		});
 	}
 
+	pub(crate) fn log_path(&self, task: TaskId) -> impl Future<Output = Option<PathBuf>> + 'static {
+		let sender = self.sender.clone();
+		async move {
+			let (reply, answer) = oneshot::channel();
+			let _unreceived = sender.send(Message::LogPath { reply, task });
+			answer.await.ok().flatten()
+		}
+	}
+
 	pub(crate) fn log_pointer(&self, at: Timestamp, task: Option<TaskId>, label: Label) {
 		self.send(Entry::LogPointer { at, label, task });
 	}
@@ -140,11 +145,13 @@ impl Journal {
 		sender: Sender<Message>,
 		broken: CancellationToken,
 		budget: QueueBudget,
+		run_dir: PathBuf,
 	) -> Self {
 		Self {
 			broken,
 			budget,
 			next_id: Arc::default(),
+			run_dir: run_dir.into(),
 			sender,
 		}
 	}
@@ -175,57 +182,8 @@ impl Journal {
 	}
 
 	#[cfg(feature = "report")]
-	pub(crate) fn report_detail(&self, at: Timestamp, id: ReportRowId, block: ReportDetailBlock) {
-		self.send(Entry::Report(ReportEntry::Detail {
-			at,
-			block: Box::new(block),
-			id,
-		}));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_finished(
-		&self,
-		at: Timestamp,
-		id: ReportRowId,
-		outcome: ReportOutcome,
-		duration: Duration,
-	) {
-		self.send(Entry::Report(ReportEntry::RowFinished {
-			at,
-			duration,
-			id,
-			outcome,
-		}));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_log_pointer(&self, at: Timestamp, id: ReportRowId, path: PathBuf) {
-		self.send(Entry::Report(ReportEntry::LogPointer { at, id, path }));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_progress(&self, at: Timestamp, id: ReportRowId, progress: ReportProgress) {
-		self.send(Entry::Report(ReportEntry::Progress {
-			at,
-			id,
-			progress: Box::new(progress),
-		}));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_row(&self) -> Result<ReportRowId, ProcError> {
-		self.allocate_id().map(ReportRowId)
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_started(&self, at: Timestamp, id: ReportRowId, label: Label) {
-		self.send(Entry::Report(ReportEntry::RowStarted { at, id, label }));
-	}
-
-	#[cfg(feature = "report")]
-	pub(crate) fn report_waiting(&self, at: Timestamp, id: ReportRowId, label: Label) {
-		self.send(Entry::Report(ReportEntry::RowWaiting { at, id, label }));
+	pub(crate) const fn report(&self) -> ReportSender<'_> {
+		ReportSender::new(self)
 	}
 
 	pub(crate) fn reserve(&self, byte_count: usize) -> impl Future<Output = QueuePermit> + 'static {
@@ -236,8 +194,11 @@ impl Journal {
 		&self,
 		chunk: &ChildChunk,
 	) -> impl Future<Output = QueuePermit> + 'static {
-		self.budget
-			.reserve(chunk.byte_len().saturating_add(MESSAGE_SLOT))
+		self.budget.reserve(chunk_cost(chunk))
+	}
+
+	pub(crate) fn reserve_chunk_now(&self, chunk: &ChildChunk) -> QueuePermit {
+		self.budget.reserve_now(chunk_cost(chunk))
 	}
 
 	pub(crate) fn reserve_raw(
@@ -248,11 +209,15 @@ impl Journal {
 			.reserve(byte_list.len().saturating_add(MESSAGE_SLOT))
 	}
 
+	pub(crate) fn run_dir(&self) -> &Path {
+		&self.run_dir
+	}
+
 	pub(crate) fn run_tick(&self, at: Timestamp, permit: QueuePermit) {
 		self.send(Entry::RunTick { at, permit });
 	}
 
-	fn send(&self, entry: Entry) {
+	pub(super) fn send(&self, entry: Entry) {
 		let _unreceived = self.sender.send(Message::Entry(entry));
 	}
 
@@ -289,6 +254,10 @@ impl Journal {
 		}
 		Ok(())
 	}
+}
+
+fn chunk_cost(chunk: &ChildChunk) -> usize {
+	chunk.byte_len().saturating_add(MESSAGE_SLOT)
 }
 
 fn log_broken<T>(_: T) -> ProcError {

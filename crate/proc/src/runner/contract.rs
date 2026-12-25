@@ -25,6 +25,10 @@ pub trait Runner {
 pub trait Child {
 	fn group_alive(&self) -> bool;
 
+	fn has_exited(&mut self) -> bool {
+		false
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>>;
 
 	fn pid(&self) -> Option<u32>;

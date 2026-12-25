@@ -9,6 +9,7 @@ use ui::{EventLog, TerminalSize};
 
 use super::heartbeat::tick_while_running;
 use super::log_drain::drain_log;
+use super::output_silence::tick_after_output;
 use super::release_phase::release_phase;
 use super::session_end::SessionEnd;
 use super::session_error::SessionError;
@@ -125,9 +126,9 @@ where
 		let dispatch = journal_dispatch(session.journal().clone(), clock.detached(), log_filter);
 		pre_session.flush(session.journal(), clock.now());
 		let redraw = redraw_on_window_change(window_change, session.journal(), clock);
-		let heartbeat = tick_while_running(&session);
+		let ticking = alongside(tick_while_running(&session), tick_after_output(&session));
 		let value = runtime.block_on(alongside(
-			alongside(alongside(body_then_release, redraw), heartbeat),
+			alongside(alongside(body_then_release, redraw), ticking),
 			watch(&mut *stream, session.token_tree()),
 		));
 		pre_session.flush(session.journal(), clock.now());

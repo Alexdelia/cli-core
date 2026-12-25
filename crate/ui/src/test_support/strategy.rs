@@ -159,12 +159,14 @@ fn invocation() -> impl Strategy<Value = Invocation> {
 		TEXT,
 		prop::collection::vec(env_override(), 0..3),
 		any::<bool>(),
+		prop::collection::vec(TEXT, 0..3),
 	)
-		.prop_map(|(argv, cwd, env, env_cleared)| Invocation {
+		.prop_map(|(argv, cwd, env, env_cleared, env_removed)| Invocation {
 			argv,
 			cwd,
 			env,
 			env_cleared,
+			env_removed,
 		})
 }
 
