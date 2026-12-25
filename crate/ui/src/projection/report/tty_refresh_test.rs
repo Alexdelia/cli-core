@@ -79,6 +79,26 @@ fn burst_of_opened_and_started_rows_draws_the_first_state_and_one_waiting_state(
 }
 
 #[test]
+fn rows_run_in_turn_draw_one_live_state_each_and_two_waiting_states() {
+	let mut solo = tty(false);
+	step(&mut solo, &report::report_run_started(Some((24, 60))));
+	let in_turn: String = (1..=43)
+		.flat_map(|id| {
+			let name = format!("row-{id}");
+			[
+				report::row_waiting(id, &name),
+				report::row_started(id, &name),
+				report::row_finished(id, ReportOutcome::Passed, 1),
+			]
+		})
+		.map(|record| apply_text(&mut solo, &record))
+		.collect();
+	assert_eq!(in_turn.matches("WAIT row-").count(), 2, "{in_turn:?}");
+	assert_eq!(in_turn.matches("RUN row-").count(), 43, "{in_turn:?}");
+	assert_eq!(in_turn.matches(AUTOWRAP_OFF).count(), 45, "{in_turn:?}");
+}
+
+#[test]
 fn finished_row_draws_the_pending_state_then_its_line_at_once() {
 	let mut solo = tty(false);
 	step(&mut solo, &report::report_run_started(Some((6, 60))));
