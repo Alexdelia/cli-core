@@ -8,8 +8,10 @@ use ui::{Event, Record, Stream, TaskId, TaskOutcome, label};
 
 use super::{Session, TaskHandle};
 use crate::runner::LocalFuture;
+use crate::test_support::keyboard_session::paused_interactive_session;
 use crate::test_support::millisecond::millisecond;
 use crate::test_support::paused_session::{manual_clock_session, paused_session};
+use crate::test_support::raw_keyboard::{keyboard, occurrence_count};
 use crate::test_support::scripted_runner::ScriptedRunner;
 
 fn task_tick_list(record_list: &[Record]) -> Vec<(Timestamp, TaskId)> {
@@ -48,6 +50,21 @@ fn last_output_of_a_burst_is_followed_by_one_tick() {
 		task_tick_list(&run.record_list),
 		[(at(70), TaskId(0)), (at(570), TaskId(0))]
 	);
+}
+
+#[test]
+fn last_output_of_a_burst_reaches_the_screen_before_the_beat() {
+	let runner = ScriptedRunner::default();
+	let (_master, input) = keyboard();
+	let run = paused_interactive_session(&runner, input, async |session| {
+		let task = session.task(label!("check"), None).unwrap();
+		task.output(Stream::Stdout, "first\n");
+		session.clock().sleep(millisecond(10)).await;
+		task.output(Stream::Stdout, "last\n");
+		session.clock().sleep(millisecond(100)).await;
+		let _finished = task.finish(TaskOutcome::Passed);
+	});
+	assert!(occurrence_count(&run.screen, b"last") > 0);
 }
 
 #[test]

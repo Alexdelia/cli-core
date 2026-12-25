@@ -38,8 +38,8 @@ pub(super) fn run_task<'session>(
 		let mut stop_watch = StopWatch::new(bound.limit, bound.stopped);
 		let acquired = tokio::select! {
 			biased;
-			acquired = acquire_terminal(session, &wired) => Some(acquired),
 			() = stop_watch.asked() => None,
+			acquired = acquire_terminal(session, &wired) => Some(acquired),
 		};
 		let Some((attached, held_terminal)) = acquired else {
 			return start(session, label, command, &wired).map(|id| call_off(session, id));

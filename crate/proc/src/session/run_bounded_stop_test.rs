@@ -1,4 +1,6 @@
 use std::cell::RefCell;
+use std::future;
+use std::task::Poll;
 use std::time::Duration;
 
 use rustix::io::Errno;
@@ -93,9 +95,45 @@ fn stopped_child_ignoring_terminate_is_killed_after_the_grace() {
 #[test]
 fn stop_due_at_the_spawn_ends_the_child_at_once() {
 	let script = long_running();
-	let run = run_until(Duration::ZERO, None, &script);
+	let runner = ScriptedRunner::default().child(&["serve"], script.clone());
+	let run = paused_session(&runner, async |session| {
+		let bound = RunBound {
+			stopped: Some(Box::pin(future::poll_fn(|_| {
+				if runner.spawn_list().is_empty() {
+					Poll::Pending
+				} else {
+					Poll::Ready(())
+				}
+			}))),
+			..RunBound::default()
+		};
+		session
+			.run_bounded(label!("serve"), None, program("serve"), bound)
+			.await
+			.unwrap()
+	});
 	assert_eq!(script.signal_list(), [(Duration::ZERO, Signal::Terminate)]);
 	assert_eq!(run.end.value.stop, Some(RunStop::Stopped));
+}
+
+#[test]
+fn stop_asked_before_the_run_spawns_nothing() {
+	let runner = ScriptedRunner::default();
+	let run = paused_session(&runner, async |session| {
+		let bound = RunBound {
+			stopped: Some(Box::pin(future::ready(()))),
+			..RunBound::default()
+		};
+		session
+			.run_bounded(label!("serve"), None, program("serve"), bound)
+			.await
+			.unwrap()
+	});
+	assert_eq!(runner.spawn_list().len(), 0);
+	assert_eq!(run.end.value.stop, Some(RunStop::Stopped));
+	assert_eq!(run.end.value.finished.outcome, TaskOutcome::Skipped);
+	assert_eq!(run.end.value.finished.end, End::Exited(None));
+	assert_eq!(finished_list(&run.record_list).len(), 1);
 }
 
 #[test]
