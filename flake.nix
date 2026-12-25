@@ -10,7 +10,7 @@
     };
 
     check = {
-      url = "github:Alexdelia/check/v1.0.0";
+      url = "github:Alexdelia/check/v1.0.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         crane.follows = "crane";
