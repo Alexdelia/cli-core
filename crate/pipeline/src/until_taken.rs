@@ -9,10 +9,10 @@ use crate::slot_release::next_release;
 
 pub(crate) fn until_taken<'this, Taken>(
 	clock: &'this dyn Clock,
+	mut backoff: RetryBackoff,
 	mut attempt: impl FnMut() -> io::Result<Option<Taken>> + 'this,
 ) -> LocalBoxFuture<'this, io::Result<Taken>> {
 	Box::pin(async move {
-		let mut backoff = RetryBackoff::new();
 		loop {
 			let mut released = pin!(next_release());
 			let _: bool = released.as_mut().enable();

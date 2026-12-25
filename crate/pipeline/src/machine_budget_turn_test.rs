@@ -202,18 +202,28 @@ async fn at_least_reads_the_share_when_its_minimum_is_met() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn queue_that_is_no_directory_is_an_error() {
-	let root = tempfile::tempdir().unwrap();
-	fs::create_dir_all(root.path().join("budget")).unwrap();
-	fs::write(root.path().join("budget").join("queue"), b"").unwrap();
-	let budget = MachineBudget::open(root.path(), 1);
-	drop(budget.acquire(1).await.unwrap_err());
-}
-
-#[tokio::test(start_paused = true)]
 async fn unopenable_turn_is_an_error() {
 	let root = tempfile::tempdir().unwrap();
 	fs::create_dir_all(turn_path(&root)).unwrap();
 	let budget = MachineBudget::open(root.path(), 1);
 	drop(budget.acquire(1).await.unwrap_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn long_wait_still_sees_a_slot_of_another_process_within_a_hundred_milliseconds() {
+	let root = tempfile::tempdir().unwrap();
+	fs::create_dir_all(root.path().join("budget")).unwrap();
+	let other_process = LockFile::try_exclusive(&slot_path(&root, 0))
+		.unwrap()
+		.unwrap();
+	let budget = MachineBudget::open(root.path(), 1);
+	let mut waiting = budget.acquire(1);
+	for _ in 0_u8..10 {
+		assert!((&mut waiting).now_or_never().is_none());
+		advance(Duration::from_millis(500)).await;
+	}
+	assert!((&mut waiting).now_or_never().is_none());
+	drop(other_process);
+	advance(Duration::from_millis(100)).await;
+	assert!(waiting.now_or_never().is_some());
 }

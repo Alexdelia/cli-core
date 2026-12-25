@@ -9,6 +9,7 @@ use clock::{Clock, SystemClock};
 use futures::future::LocalBoxFuture;
 use lockfile::LockFile;
 
+use crate::retry_backoff::RetryBackoff;
 use crate::turn_queue::TurnQueue;
 use crate::until_taken::until_taken;
 use crate::{Budget, Grant};
@@ -50,7 +51,7 @@ impl MachineBudget {
 			if min == 0 {
 				return Ok(Grant::holding_slots((), 0));
 			}
-			let queue = TurnQueue::open(&self.slot_dir, self.clock.as_ref())?;
+			let queue = TurnQueue::new(&self.slot_dir, self.clock.as_ref());
 			let turn = queue.take_turn().await?;
 			let held = self.take_slot_list(min, limit).await?;
 			let held_count = u32::try_from(held.len()).unwrap_or(u32::MAX);
@@ -78,7 +79,7 @@ impl MachineBudget {
 		limit: impl Fn() -> usize + 'this,
 	) -> LocalBoxFuture<'this, io::Result<Vec<Grant>>> {
 		let mut held = Vec::new();
-		until_taken(self.clock.as_ref(), move || {
+		until_taken(self.clock.as_ref(), RetryBackoff::for_slot(), move || {
 			self.take_free_slot(&mut held, limit())?;
 			Ok((held.len() >= min).then(|| mem::take(&mut held)))
 		})

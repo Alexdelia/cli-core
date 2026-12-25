@@ -8,6 +8,7 @@ use futures::future::LocalBoxFuture;
 use lockfile::LockFile;
 
 use crate::Grant;
+use crate::retry_backoff::RetryBackoff;
 use crate::turn_ticket::TurnTicket;
 use crate::until_taken::until_taken;
 
@@ -35,6 +36,21 @@ impl<'this> TurnQueue<'this> {
 		Ok(None)
 	}
 
+	fn front_ticket(&self) -> LocalBoxFuture<'_, io::Result<TurnTicket>> {
+		Box::pin(async move {
+			fs::create_dir_all(self.slot_dir.join(QUEUE_DIR))?;
+			let ticket = self.until_queued(|| self.try_join()).await?;
+			while let Some(front) = self.front_before(&ticket)? {
+				self.until_queued(move || once_left(&front)).await?;
+			}
+			Ok(ticket)
+		})
+	}
+
+	pub(crate) const fn new(slot_dir: &'this Path, clock: &'this dyn Clock) -> Self {
+		Self { clock, slot_dir }
+	}
+
 	fn number_list(&self) -> io::Result<Vec<u64>> {
 		fs::read_dir(self.slot_dir.join(QUEUE_DIR)).map(|entry_list| {
 			entry_list
@@ -44,27 +60,20 @@ impl<'this> TurnQueue<'this> {
 		})
 	}
 
-	pub(crate) fn open(slot_dir: &'this Path, clock: &'this dyn Clock) -> io::Result<Self> {
-		fs::create_dir_all(slot_dir.join(QUEUE_DIR)).map(|()| Self { clock, slot_dir })
-	}
-
 	pub(crate) fn take_turn(&self) -> LocalBoxFuture<'_, io::Result<Grant>> {
 		Box::pin(async move {
-			let ticket = until_taken(self.clock, || self.try_join()).await?;
-			while let Some(front) = self.front_before(&ticket)? {
-				until_taken(self.clock, || once_left(&front)).await?;
-			}
+			let ticket = self.front_ticket().await.ok();
 			let turn_path = self.slot_dir.join(TURN_FILE);
-			let turn = until_taken(self.clock, || LockFile::try_exclusive(&turn_path)).await?;
+			let turn = self
+				.until_queued(|| LockFile::try_exclusive(&turn_path))
+				.await?;
 			drop(ticket);
 			Ok(Grant::holding(turn))
 		})
 	}
 
 	fn ticket_path(&self, number: u64) -> PathBuf {
-		self.slot_dir
-			.join(QUEUE_DIR)
-			.join(format!("{number}{TICKET_SUFFIX}"))
+		self.slot_dir.join(QUEUE_DIR).join(ticket_name(number))
 	}
 
 	fn try_join(&self) -> io::Result<Option<TurnTicket>> {
@@ -77,15 +86,25 @@ impl<'this> TurnQueue<'this> {
 		drop(joining);
 		ticket
 	}
+
+	fn until_queued<'wait, Taken>(
+		&'wait self,
+		attempt: impl FnMut() -> io::Result<Option<Taken>> + 'wait,
+	) -> LocalBoxFuture<'wait, io::Result<Taken>> {
+		until_taken(self.clock, RetryBackoff::for_queue(), attempt)
+	}
 }
 
 fn once_left(front: &Path) -> io::Result<Option<()>> {
 	LockFile::is_held(front).map(|held| (!held).then_some(()))
 }
 
+fn ticket_name(number: u64) -> String {
+	format!("{number}{TICKET_SUFFIX}")
+}
+
 fn ticket_number(file_name: &OsStr) -> Option<u64> {
-	let number = file_name
-		.to_str()
-		.and_then(|name| name.strip_suffix(TICKET_SUFFIX))?;
-	number.parse().ok()
+	let name = file_name.to_str()?;
+	let number = name.strip_suffix(TICKET_SUFFIX)?.parse().ok()?;
+	(ticket_name(number) == name).then_some(number)
 }

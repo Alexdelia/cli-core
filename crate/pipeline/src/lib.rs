@@ -50,6 +50,8 @@ mod task_spec;
 mod test_support;
 mod turn_queue;
 #[cfg(test)]
+mod turn_queue_fallback_test;
+#[cfg(test)]
 mod turn_queue_test;
 mod turn_ticket;
 mod unstarted_end;
