@@ -1,14 +1,16 @@
+mod notice_api;
 #[cfg(feature = "report")]
 mod report_row_api;
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use clock::Clock;
 use jiff::Timestamp;
 use tokio::sync::watch;
 use ui::resource::Command;
-use ui::{AskError, Fragment, Label, Notice, Prose, RenderError, TaskId, TerminalSize};
+use ui::{AskError, Fragment, Label, RenderError, TaskId, TerminalSize};
 
 use super::asked::asked;
 use super::bounded_run::BoundedRun;
@@ -35,6 +37,7 @@ use crate::runner::{LocalFuture, Runner};
 pub struct Session<'setup> {
 	cancel: TokenTree,
 	clock: &'setup dyn Clock,
+	earlier: Cell<Duration>,
 	failure_forced: Cell<bool>,
 	guard_list: GuardList,
 	interrupt_accepted: Cell<bool>,
@@ -73,21 +76,12 @@ impl<'setup> Session<'setup> {
 		asked(self, move |at| self.journal.confirm(at, question))
 	}
 
-	pub fn error<N>(&self, task: Option<TaskId>, notice: N)
-	where
-		N: Into<Notice>,
-	{
-		self.journal.error(self.clock.now(), task, notice);
+	pub fn count_earlier(&self, duration: Duration) {
+		self.earlier.set(duration);
 	}
 
-	pub fn error_with_help(&self, task: Option<TaskId>, prose: Prose, help: Prose) {
-		self.error(
-			task,
-			Notice {
-				prose,
-				help: Some(help),
-			},
-		);
+	pub(super) const fn earlier(&self) -> Duration {
+		self.earlier.get()
 	}
 
 	pub(super) const fn failure_forced(&self) -> bool {
@@ -158,6 +152,7 @@ impl<'setup> Session<'setup> {
 		Self {
 			cancel,
 			clock,
+			earlier: Cell::default(),
 			failure_forced: Cell::default(),
 			guard_list: GuardList::default(),
 			interrupt_accepted: Cell::default(),
@@ -273,22 +268,5 @@ impl<'setup> Session<'setup> {
 
 	pub(super) const fn token_tree(&self) -> &TokenTree {
 		&self.cancel
-	}
-
-	pub fn warn<N>(&self, task: Option<TaskId>, notice: N)
-	where
-		N: Into<Notice>,
-	{
-		self.journal.warn(self.clock.now(), task, notice);
-	}
-
-	pub fn warn_with_help(&self, task: Option<TaskId>, prose: Prose, help: Prose) {
-		self.warn(
-			task,
-			Notice {
-				prose,
-				help: Some(help),
-			},
-		);
 	}
 }
