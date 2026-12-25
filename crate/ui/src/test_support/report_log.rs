@@ -23,11 +23,20 @@ pub(crate) fn open_report_with<'stdio>(
 	root: &Path,
 	config: ReportConfig,
 ) -> EventLog<'stdio> {
+	open_report_in(stdio, root, PLAIN, config)
+}
+
+pub(crate) fn open_report_in<'stdio>(
+	stdio: &'stdio mut Stdio,
+	root: &Path,
+	mode: Mode,
+	config: ReportConfig,
+) -> EventLog<'stdio> {
 	EventLog::open_report(
 		stdio,
 		root,
 		header(),
-		PLAIN,
+		mode,
 		clock().now(),
 		DEFAULT_RETENTION,
 		config,

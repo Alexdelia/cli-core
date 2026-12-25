@@ -1,5 +1,6 @@
 mod ask_record;
 pub(crate) mod buffer_capacity;
+mod console_state;
 mod drained;
 mod emitter;
 #[cfg(test)]
@@ -55,6 +56,8 @@ mod report_emitter_progress_test;
 #[cfg(test)]
 mod report_emitter_test;
 #[cfg(test)]
+mod report_heartbeat_test;
+#[cfg(test)]
 mod report_killed_run_test;
 #[cfg(test)]
 mod report_projection_progress_test;
@@ -62,6 +65,10 @@ mod report_projection_progress_test;
 mod report_projection_test;
 #[cfg(test)]
 mod report_run_log_test;
+#[cfg(test)]
+mod report_silent_test;
+#[cfg(test)]
+mod report_summary_test;
 mod resize_listener;
 mod run_close;
 mod run_lock;

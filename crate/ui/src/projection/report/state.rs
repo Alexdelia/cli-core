@@ -1,16 +1,18 @@
 use std::collections::HashMap;
+use std::mem;
 
 use jiff::Timestamp;
 
 use super::block::{LineShapes, ReportLine};
 use super::diagnostic_budget::DiagnosticBudget;
-use super::row::RowState;
+use super::row::{RowPhase, RowState};
 use super::{attachment, row_change, trace};
 use crate::event::{Event, Record, ReportRowId, TaskId, TaskOutcome};
 use crate::layout::{self, ReportCount, RunCount};
 use crate::level::Level;
 use crate::projection::RunState;
-use crate::report::{ReportConfig, ReportTally};
+use crate::report::{ReportConfig, ReportTally, WindowedList};
+use crate::resource::Label;
 
 #[derive(Clone, Debug)]
 pub(crate) enum Change {
@@ -25,6 +27,7 @@ pub(crate) enum Change {
 pub(crate) struct ReportState {
 	pub budget: DiagnosticBudget,
 	pub config: ReportConfig,
+	pub failed_label_list: Vec<Label>,
 	pub latest_at: Timestamp,
 	pub next_sequence: u64,
 	pub row_map: HashMap<ReportRowId, RowState>,
@@ -52,8 +55,13 @@ impl ReportState {
 			run,
 			skipped: shown(skipped),
 		};
-		let line = layout::report_summary(outcome, count, duration_ms, shapes.main);
-		Change::Permanent(vec![ReportLine::cut(line)])
+		let failed = self.take_failed(run.failed);
+		let line = layout::report_failed_summary(outcome, count, duration_ms, &failed, shapes.main);
+		Change::Permanent(vec![if failed.shown.is_empty() {
+			ReportLine::cut(line)
+		} else {
+			ReportLine::whole(line)
+		}])
 	}
 
 	fn event_change(
@@ -106,14 +114,28 @@ impl ReportState {
 		}
 	}
 
+	pub(crate) fn first_running(&self) -> Option<&RowState> {
+		self.row_map
+			.values()
+			.filter(|row| row.phase() == RowPhase::Running)
+			.min_by_key(|row| (row.started_at(), row.sequence()))
+	}
+
 	pub(crate) fn new(config: ReportConfig) -> Self {
 		Self {
 			budget: DiagnosticBudget::new(config),
 			config,
+			failed_label_list: Vec::new(),
 			latest_at: Timestamp::UNIX_EPOCH,
 			next_sequence: 0,
 			row_map: HashMap::new(),
 			trace_map: HashMap::new(),
+		}
+	}
+
+	pub(crate) fn note_failed(&mut self, label: &Label) {
+		if self.failed_label_list.len() < self.config.failed_label_limit {
+			self.failed_label_list.push(label.clone());
 		}
 	}
 
@@ -126,6 +148,14 @@ impl ReportState {
 	) -> Change {
 		self.latest_at = self.latest_at.max(record.at);
 		self.event_change(record, run_state, shapes, show_debug)
+	}
+
+	fn take_failed(&mut self, failed_count: u64) -> WindowedList<Label> {
+		let shown = mem::take(&mut self.failed_label_list);
+		let hidden = usize::try_from(failed_count)
+			.unwrap_or(usize::MAX)
+			.saturating_sub(shown.len());
+		WindowedList { hidden, shown }
 	}
 
 	pub(crate) const fn take_sequence(&mut self) -> u64 {

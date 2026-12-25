@@ -34,6 +34,10 @@ impl<'stdio> Recorder<'stdio> {
 		self.last_at = self.last_at.max(at);
 	}
 
+	pub(super) fn can_ask(&self) -> bool {
+		self.output.can_ask()
+	}
+
 	pub(super) fn check_size(&mut self) -> Result<(), LogError> {
 		let polled = self
 			.size_watch

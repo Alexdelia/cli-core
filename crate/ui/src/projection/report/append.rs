@@ -1,8 +1,9 @@
 use super::block::{LineShapes, ReportLine};
+use super::heartbeat::Heartbeat;
 use super::state::{Change, ReportState};
 use crate::console::Mode;
 use crate::event::{Record, Stream};
-use crate::layout::LineShape;
+use crate::layout::{self, LineShape};
 use crate::projection::{Frame, Projection, RunState, Sink};
 use crate::report::{ReportConfig, ReportStream};
 use crate::serializer::{Plain, Serializer};
@@ -10,6 +11,7 @@ use crate::styled_line::StyledLine;
 
 pub(crate) struct ReportAppend {
 	diagnostic_shape: LineShape,
+	heartbeat: Heartbeat,
 	serializer: Box<dyn Serializer>,
 	shape: LineShape,
 	show_debug: bool,
@@ -19,13 +21,44 @@ pub(crate) struct ReportAppend {
 }
 
 impl ReportAppend {
+	fn beat(&mut self) -> Vec<ReportLine> {
+		let at = self.state.latest_at;
+		if !self.heartbeat.is_due(at) {
+			return Vec::new();
+		}
+		let Some(row) = self.state.first_running() else {
+			return Vec::new();
+		};
+		self.heartbeat.beat(at);
+		vec![ReportLine::cut(layout::report_running(
+			row.label(),
+			row.elapsed(at),
+			self.shape,
+		))]
+	}
+
+	fn changed(&mut self, state: &RunState, record: &Record) -> Vec<ReportLine> {
+		let shapes = self.shapes();
+		let change = self.state.process(record, state, shapes, self.show_debug);
+		self.heartbeat.open(self.state.latest_at);
+		match change {
+			Change::Permanent(line_list) => {
+				self.heartbeat.printed(self.state.latest_at);
+				line_list
+			}
+			Change::Tick => self.beat(),
+			Change::None | Change::Redraw | Change::Refresh => Vec::new(),
+		}
+	}
+
 	pub(crate) fn new(mode: Mode, show_debug: bool, config: ReportConfig) -> Self {
 		let (diagnostic_shape, stderr_serializer) = match config.stream {
 			ReportStream::Split => (mode.stderr_shape, Some(mode.serializer(Stream::Stderr))),
-			ReportStream::Stdout => (LineShape::Log, None),
+			ReportStream::Silent | ReportStream::Stdout => (LineShape::Log, None),
 		};
 		Self {
 			diagnostic_shape,
+			heartbeat: Heartbeat::new(config.heartbeat),
 			serializer: mode.serializer(Stream::Stdout),
 			shape: LineShape::Log,
 			show_debug,
@@ -48,9 +81,17 @@ impl ReportAppend {
 		(sink, format!("{text}\n", text = serializer.line(&line)))
 	}
 
+	pub(crate) fn replayed(self) -> Self {
+		Self {
+			heartbeat: self.heartbeat.replayed(),
+			..self
+		}
+	}
+
 	pub(crate) fn run_log(mode: Mode, config: ReportConfig) -> Self {
 		Self {
 			diagnostic_shape: LineShape::Log,
+			heartbeat: Heartbeat::new(None),
 			serializer: Box::new(Plain::new(mode.theme)),
 			shape: LineShape::Log,
 			show_debug: false,
@@ -70,17 +111,27 @@ impl ReportAppend {
 
 impl Projection for ReportAppend {
 	fn apply(&mut self, state: &RunState, record: &Record, _line: Option<&StyledLine>) -> Frame {
-		match self
-			.state
-			.process(record, state, self.shapes(), self.show_debug)
-		{
-			Change::Permanent(line_list) => Frame(
-				line_list
-					.into_iter()
-					.map(|entry| self.render(entry))
-					.collect(),
-			),
-			Change::None | Change::Redraw | Change::Refresh | Change::Tick => Frame::default(),
-		}
+		let line_list = self.changed(state, record);
+		Frame(
+			line_list
+				.into_iter()
+				.map(|entry| self.render(entry))
+				.collect(),
+		)
+	}
+
+	fn hold_live(&mut self) -> Frame {
+		self.heartbeat.hold();
+		Frame::default()
+	}
+
+	fn release_live(&mut self, _state: &RunState) -> Frame {
+		self.heartbeat.release(self.state.latest_at);
+		Frame::default()
+	}
+
+	fn settle_live(&mut self, _state: &RunState) -> Frame {
+		self.heartbeat.catch_up();
+		Frame::default()
 	}
 }

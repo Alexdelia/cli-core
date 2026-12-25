@@ -44,8 +44,7 @@ fn active_row_line(row: &RowState, latest_at: Timestamp) -> ActiveLine {
 			label: row.label().clone(),
 		},
 		RowPhase::Running => ActiveLine::RowRunning {
-			elapsed: Duration::try_from(latest_at.duration_since(row.started_at()))
-				.unwrap_or_default(),
+			elapsed: row.elapsed(latest_at),
 			label: row.label().clone(),
 		},
 	}

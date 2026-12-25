@@ -1,6 +1,8 @@
+use std::time::Duration;
+
 use super::{
-	DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, ReportConfig, ReportShown, ReportStream,
-	ReportTally,
+	DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, ReportConfig, ReportHeartbeat,
+	ReportShown, ReportStream, ReportTally,
 };
 
 #[test]
@@ -20,6 +22,8 @@ fn default_config_is_human_report_with_cap_32() {
 #[test]
 fn default_shape_is_neutral() {
 	let config = ReportConfig::default();
+	assert_eq!(config.failed_label_limit, 0);
+	assert_eq!(config.heartbeat, None);
 	assert_eq!(config.run_diagnostic_limit, None);
 	assert_eq!(config.run_diagnostic_cap(), None);
 	assert_eq!(config.shown, ReportShown::default());
@@ -69,6 +73,11 @@ fn flags_and_limit_are_independent() {
 #[test]
 fn complete_config_shows_everything_and_keeps_verbose_and_tally() {
 	let config = ReportConfig {
+		failed_label_limit: 5,
+		heartbeat: Some(ReportHeartbeat {
+			after: Duration::from_secs(20),
+			every: Duration::from_mins(1),
+		}),
 		run_diagnostic_limit: Some(1),
 		shown: ReportShown::Failed,
 		tally: ReportTally::Every,
@@ -78,6 +87,7 @@ fn complete_config_shows_everything_and_keeps_verbose_and_tally() {
 		config.complete(),
 		ReportConfig {
 			all: true,
+			heartbeat: None,
 			run_diagnostic_limit: None,
 			shown: ReportShown::Every,
 			..config

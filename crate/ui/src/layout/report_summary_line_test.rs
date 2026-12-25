@@ -1,6 +1,10 @@
-use super::{LineShape, ReportCount, RunCount, report_summary, summary};
+use super::{
+	LineShape, ReportCount, RunCount, report_failed_summary, report_row, report_summary, summary,
+};
 use crate::event::TaskOutcome;
 use crate::glyph::GlyphMode;
+use crate::label;
+use crate::report::{ReportOutcome, WindowedList};
 use crate::styled_line::StyledLine;
 use crate::test_support::shown::{ansi_line, markup_line, plain_line};
 
@@ -29,6 +33,35 @@ fn cached_and_skipped_sit_between_count_and_duration() {
 		plain_line(&line(58, 1, LineShape::Terminal)),
 		"OK   3|0/3 CACHE 58 SKIP 1\t2s 010ms"
 	);
+}
+
+#[test]
+fn failed_label_has_the_look_of_its_row() {
+	let count = ReportCount {
+		cached: 0,
+		run: RUN,
+		skipped: 0,
+	};
+	let failed = WindowedList {
+		hidden: 4,
+		shown: vec![label!("clippy")],
+	};
+	let line = report_failed_summary(TaskOutcome::Failed, count, 9, &failed, LineShape::Log);
+	let markup = markup_line(&line);
+	let (_, hidden) = markup
+		.split_once("{duration}9ms{/} {label}clippy{/} +")
+		.unwrap();
+	assert!(hidden.ends_with("4{/}"), "{hidden:?}");
+	let row = report_row(
+		ReportOutcome::Failed,
+		&label!("clippy"),
+		None,
+		LineShape::Log,
+	);
+	let row_look = ansi_line(GlyphMode::Ascii, &row);
+	let label_look = row_look.split_once(' ').unwrap().1;
+	assert!(label_look.contains("clippy"), "{label_look:?}");
+	assert!(ansi_line(GlyphMode::Ascii, &line).contains(label_look));
 }
 
 #[test]

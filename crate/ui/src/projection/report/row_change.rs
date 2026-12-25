@@ -34,6 +34,9 @@ pub(crate) fn finished(
 	let Some(row) = state.row_map.remove(&id) else {
 		return Change::None;
 	};
+	if outcome == ReportOutcome::Failed {
+		state.note_failed(row.label());
+	}
 	if !state.config.shown.shows(outcome) {
 		return hidden(&row, shapes);
 	}

@@ -9,7 +9,7 @@ use crate::projection::{Append, Projector, RunState, Sink, TaskLog, mode_project
 #[cfg(feature = "report")]
 use crate::projection::{report_projection, report_run_log};
 #[cfg(feature = "report")]
-use crate::report::ReportConfig;
+use crate::report::{ReportConfig, ReportStream};
 use crate::serializer::Plain;
 
 pub(super) struct LiveOutput<'stdio> {
@@ -26,6 +26,10 @@ impl<'stdio> LiveOutput<'stdio> {
 	pub(super) fn apply(&mut self, record: &Record) -> io::Result<()> {
 		let frame = self.projector.apply(record);
 		self.write_each(frame)
+	}
+
+	pub(super) fn can_ask(&self) -> bool {
+		self.sink.can_ask()
 	}
 
 	pub(super) fn draw(&mut self, byte_list: &[u8]) -> io::Result<()> {
@@ -76,6 +80,7 @@ impl<'stdio> LiveOutput<'stdio> {
 		config: ReportConfig,
 	) -> Self {
 		let run_log = report_run_log(mode, config);
+		let sink = SinkWriter::new(stdio, run_dir).surviving_closed_pipe();
 		Self {
 			projector: Projector::new(
 				run_dir.to_path_buf(),
@@ -85,7 +90,11 @@ impl<'stdio> LiveOutput<'stdio> {
 					Box::new(TaskLog),
 				],
 			),
-			sink: SinkWriter::new(stdio, run_dir).surviving_closed_pipe(),
+			sink: if config.stream == ReportStream::Silent {
+				sink.silenced()
+			} else {
+				sink
+			},
 		}
 	}
 
