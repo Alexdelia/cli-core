@@ -27,6 +27,7 @@ pub use mount::Mount;
 pub use theme::THEME;
 
 pub use app;
+pub use clock;
 #[cfg(feature = "shell")]
 pub use completion;
 #[cfg(feature = "config")]
@@ -35,7 +36,15 @@ pub use config;
 pub use doctor;
 #[cfg(feature = "exec")]
 pub use exec;
+#[cfg(feature = "lockfile")]
+pub use lockfile;
 pub use log_filter;
+#[cfg(feature = "notification")]
+pub use notification;
+#[cfg(feature = "once")]
+pub use once;
+#[cfg(feature = "pipeline")]
+pub use pipeline;
 pub use proc;
 #[cfg(feature = "replay")]
 pub use replay;
