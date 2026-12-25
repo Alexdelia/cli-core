@@ -1,5 +1,9 @@
 mod builder;
 #[cfg(test)]
+mod builder_env_test;
+#[cfg(test)]
+mod builder_stdin_test;
+#[cfg(test)]
 mod builder_test;
 #[cfg(test)]
 mod builder_wiring_test;
@@ -13,6 +17,9 @@ mod interrupt_scope;
 mod recorded_invocation;
 mod screen;
 mod stderr_capture;
+mod stdin_content;
+#[cfg(test)]
+mod stdin_content_test;
 mod target;
 #[cfg(test)]
 mod target_test;

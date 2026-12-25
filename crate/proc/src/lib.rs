@@ -1,4 +1,5 @@
 mod cancel;
+mod child_stdin;
 mod detach;
 mod diagnostic;
 mod error;
@@ -34,8 +35,8 @@ pub use runner::{
 	spawn_refusal_prose,
 };
 pub use session::{
-	End, Finished, RunHook, Session, SessionEnd, SessionError, SessionSetup, TaskHandle,
-	TerminalInput, session,
+	BoundedRun, End, Finished, RunBound, RunHook, RunStop, Session, SessionEnd, SessionError,
+	SessionSetup, TaskHandle, TerminalInput, session,
 };
 #[cfg(feature = "report")]
 pub use session::{ReportRowHandle, session_report};

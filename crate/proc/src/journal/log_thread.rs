@@ -1,4 +1,5 @@
 use std::iter;
+use std::path::{Path, PathBuf, absolute};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::Scope;
 use std::time::Duration;
@@ -56,9 +57,15 @@ pub(crate) fn log_thread<'scope, 'env>(
 	let state = CloseState::new(budget.clone());
 	let latch = Latch::new(cancel, broken.clone());
 	let backlog = Backlog::new(state.clone());
+	let run_dir = absolute_path(log.run_dir());
 	let _driver = scope.spawn(move || drive(log, receiver, latch, backlog));
-	let journal = Journal::new(sender.clone(), broken, budget);
+	let journal = Journal::new(sender.clone(), broken, budget, run_dir);
 	(journal, LogThread { sender, state })
+}
+
+fn absolute_path(path: &Path) -> PathBuf {
+	let given = path.to_path_buf();
+	absolute(path).unwrap_or(given)
 }
 
 fn drive(
@@ -103,6 +110,11 @@ fn serve(
 					}
 					Message::HandOver(request) => {
 						latch.hand_over(log, request);
+						None
+					}
+					Message::LogPath { reply, task } => {
+						latch.flush(log);
+						let _unreceived = reply.send(log.log_path(task).map(absolute_path));
 						None
 					}
 				});

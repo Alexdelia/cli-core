@@ -11,7 +11,7 @@ pub(crate) mod interrupt_rule;
 #[cfg(test)]
 mod interrupt_rule_test;
 mod leader_child;
-mod line_splitter;
+pub(crate) mod line_splitter;
 #[cfg(test)]
 mod line_splitter_test;
 mod output_decoder;

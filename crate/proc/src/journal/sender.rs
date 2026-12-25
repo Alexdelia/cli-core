@@ -2,6 +2,7 @@
 mod report;
 
 use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
@@ -31,11 +32,12 @@ pub(crate) struct Journal {
 	#[cfg(feature = "report")]
 	live_change: Arc<Notify>,
 	next_id: Arc<AtomicU32>,
+	run_dir: Arc<Path>,
 	sender: Sender<Message>,
 }
 
 impl Journal {
-	fn allocate_id(&self) -> Result<TaskId, ProcError> {
+	pub(super) fn allocate_id(&self) -> Result<TaskId, ProcError> {
 		self.writable()?;
 		Ok(TaskId(self.next_id.fetch_add(1, Ordering::Relaxed)))
 	}
@@ -133,6 +135,15 @@ impl Journal {
 		});
 	}
 
+	pub(crate) fn log_path(&self, task: TaskId) -> impl Future<Output = Option<PathBuf>> + 'static {
+		let sender = self.sender.clone();
+		async move {
+			let (reply, answer) = oneshot::channel();
+			let _unreceived = sender.send(Message::LogPath { reply, task });
+			answer.await.ok().flatten()
+		}
+	}
+
 	pub(crate) fn log_pointer(&self, at: Timestamp, task: Option<TaskId>, label: Label) {
 		self.send(Entry::LogPointer { at, label, task });
 	}
@@ -141,6 +152,7 @@ impl Journal {
 		sender: Sender<Message>,
 		broken: CancellationToken,
 		budget: QueueBudget,
+		run_dir: PathBuf,
 	) -> Self {
 		Self {
 			broken,
@@ -148,6 +160,7 @@ impl Journal {
 			#[cfg(feature = "report")]
 			live_change: Arc::default(),
 			next_id: Arc::default(),
+			run_dir: run_dir.into(),
 			sender,
 		}
 	}
@@ -190,8 +203,11 @@ impl Journal {
 		&self,
 		chunk: &ChildChunk,
 	) -> impl Future<Output = QueuePermit> + 'static {
-		self.budget
-			.reserve(chunk.byte_len().saturating_add(MESSAGE_SLOT))
+		self.budget.reserve(chunk_cost(chunk))
+	}
+
+	pub(crate) fn reserve_chunk_now(&self, chunk: &ChildChunk) -> QueuePermit {
+		self.budget.reserve_now(chunk_cost(chunk))
 	}
 
 	pub(crate) fn reserve_raw(
@@ -202,11 +218,15 @@ impl Journal {
 			.reserve(byte_list.len().saturating_add(MESSAGE_SLOT))
 	}
 
+	pub(crate) fn run_dir(&self) -> &Path {
+		&self.run_dir
+	}
+
 	pub(crate) fn run_tick(&self, at: Timestamp, permit: QueuePermit) {
 		self.send(Entry::RunTick { at, permit });
 	}
 
-	fn send(&self, entry: Entry) {
+	pub(super) fn send(&self, entry: Entry) {
 		let _unreceived = self.sender.send(Message::Entry(entry));
 	}
 
@@ -245,6 +265,10 @@ impl Journal {
 		}
 		Ok(())
 	}
+}
+
+fn chunk_cost(chunk: &ChildChunk) -> usize {
+	chunk.byte_len().saturating_add(MESSAGE_SLOT)
 }
 
 fn log_broken<T>(_: T) -> ProcError {
