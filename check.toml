@@ -1,0 +1,71 @@
+preset = [
+	"ascii-only",
+	"file-size",
+	"merge-conflict",
+	"no-comment",
+	"no-lint-suppression",
+	"no-node",
+	"private-key",
+	"syntax",
+	"typos",
+	"deadnix",
+	"statix",
+	"nixfmt",
+	"rustfmt",
+	"tombi",
+	"tombi-format",
+	"outdated",
+]
+
+[shell]
+nix = true
+
+[check.shellcheck]
+argument = ["--shell=bash", "--enable=all"]
+
+[check.shfmt]
+file = ["*.bash", "*.envrc"]
+
+[check.yamlfmt]
+config = "dx/format/yamlfmt.yaml"
+
+[check.yamllint]
+argument = ["--strict"]
+config = "dx/format/yamllint.yaml"
+
+[check.clippy]
+argument = ["--workspace"]
+variant = [[], ["--all-targets"]]
+
+[check.facade-feature]
+preset = "clippy"
+argument = ["--package", "cli-core", "--lib", "--no-default-features"]
+variant = [
+	["--features", "exec"],
+	["--features", "config"],
+	["--features", "doctor"],
+	["--features", "shell"],
+	["--features", "replay"],
+	["--features", "lockfile"],
+	["--features", "notification"],
+	["--features", "once"],
+	["--features", "pipeline"],
+]
+
+[check.coverage]
+config = "dx/rust/nextest.toml"
+profile = "coverage"
+
+[check.deny]
+config = "dx/rust/deny.toml"
+
+[check.advisory]
+config = "dx/rust/deny.toml"
+
+[check.clippy-subset]
+command = ["clippy-subset", "{root}"]
+input = ["Cargo.toml", "clippy.toml"]
+
+[check.workspace-lint]
+command = ["workspace-lint", "{root}"]
+input = ["Cargo.toml"]

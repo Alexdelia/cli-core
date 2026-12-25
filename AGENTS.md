@@ -4,5 +4,6 @@ cli-core: shared Rust workspace of CLI foundation crates, each crate a `crate/<c
 
 ## Push gate
 
-- command: `nix develop -c prek run --hook-stage pre-push`, then `nix build .#checks.x86_64-linux.facade-feature`
+- command: `nix develop -c check`; the `pre-push` hook runs it on the pushed commit
+- `check --fix` repairs format, `check --plan` tells why something runs, `check report --all` shows every finding
 - gate paths: every tracked file except `*.md`
