@@ -28,11 +28,19 @@ impl QueueBudget {
 	}
 
 	pub(crate) fn reserve(&self, byte_count: usize) -> impl Future<Output = QueuePermit> + 'static {
-		let count = u32::try_from(byte_count.min(self.limit)).unwrap_or(u32::MAX);
+		let count = permit_count(byte_count.min(self.limit));
 		let semaphore = Arc::clone(&self.semaphore);
 		async move {
 			let held = semaphore.acquire_many(count).await.map_or(0, keep);
 			QueuePermit { held, semaphore }
+		}
+	}
+
+	pub(crate) fn reserve_now(&self, byte_count: usize) -> QueuePermit {
+		let count = permit_count(byte_count.min(self.semaphore.available_permits()));
+		QueuePermit {
+			held: self.semaphore.try_acquire_many(count).map_or(0, keep),
+			semaphore: Arc::clone(&self.semaphore),
 		}
 	}
 }
@@ -47,4 +55,8 @@ fn keep(permit: SemaphorePermit<'_>) -> usize {
 	let held = permit.num_permits();
 	permit.forget();
 	held
+}
+
+fn permit_count(byte_count: usize) -> u32 {
+	u32::try_from(byte_count).unwrap_or(u32::MAX)
 }

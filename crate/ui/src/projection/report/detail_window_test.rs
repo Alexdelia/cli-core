@@ -42,11 +42,9 @@ fn all_lifts_both_caps() {
 fn custom_limits_are_independent() {
 	let block_list: Vec<ReportDetailBlock> = (0..5).map(|index| block(index, 10)).collect();
 	let config = ReportConfig {
-		all: false,
 		detail_block_limit: 2,
 		detail_line_limit: 3,
-		diagnostic_limit: 32,
-		verbose: false,
+		..ReportConfig::default()
 	};
 	let selection = DetailWindow::new(config).select(&block_list);
 	assert_eq!(selection.block_list.len(), 2);

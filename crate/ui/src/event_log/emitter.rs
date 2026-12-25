@@ -144,6 +144,11 @@ impl<'stdio> EventLog<'stdio> {
 		self.recorder.is_broken()
 	}
 
+	#[must_use]
+	pub fn log_path(&self, task: TaskId) -> Option<&Path> {
+		self.recorder.state().written_log_path(task)
+	}
+
 	pub fn log_pointer(
 		&mut self,
 		at: Timestamp,

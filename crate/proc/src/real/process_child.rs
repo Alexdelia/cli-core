@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 use std::future;
 use std::io;
 use std::os::fd::{BorrowedFd, OwnedFd};
+use std::process::ExitStatus;
 
 use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process_group};
@@ -111,6 +112,13 @@ where
 		self.stdout.is_some() || self.stderr.is_some()
 	}
 
+	fn reap(&mut self, wait: io::Result<ExitStatus>) {
+		self.exit = ExitState::Known {
+			exit: child_exit(wait),
+			held: !self.output_hung_up(),
+		};
+	}
+
 	const fn reaped(&self) -> bool {
 		!matches!(self.exit, ExitState::Running)
 	}
@@ -119,12 +127,7 @@ where
 		tokio::select! {
 			read = read_open(&mut self.stdout) => absorb(&mut self.pending, &mut self.stdout, read),
 			read = read_open(&mut self.stderr) => absorb(&mut self.pending, &mut self.stderr, read),
-			wait = self.process.wait(), if matches!(self.exit, ExitState::Running) => {
-				self.exit = ExitState::Known {
-					exit: child_exit(wait),
-					held: !self.output_hung_up(),
-				};
-			}
+			wait = self.process.wait(), if matches!(self.exit, ExitState::Running) => self.reap(wait),
 		}
 	}
 }
@@ -137,6 +140,15 @@ where
 	fn group_alive(&self) -> bool {
 		self.group
 			.is_some_and(|group| test_kill_process_group(group).is_ok())
+	}
+
+	fn has_exited(&mut self) -> bool {
+		if !self.reaped()
+			&& let Ok(Some(status)) = self.process.try_wait()
+		{
+			self.reap(Ok(status));
+		}
+		self.reaped()
 	}
 
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {

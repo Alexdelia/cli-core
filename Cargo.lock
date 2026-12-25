@@ -198,6 +198,8 @@ dependencies = [
  "cli-core-exec",
  "cli-core-lockfile",
  "cli-core-log-filter",
+ "cli-core-notification",
+ "cli-core-once",
  "cli-core-pipeline",
  "cli-core-proc",
  "cli-core-replay",
@@ -339,6 +341,32 @@ dependencies = [
  "cli-core-proc",
  "cli-core-ui",
  "tracing",
+]
+
+[[package]]
+name = "cli-core-notification"
+version = "0.1.0"
+dependencies = [
+ "cli-core-app",
+ "cli-core-proc",
+ "cli-core-ui",
+ "jiff",
+]
+
+[[package]]
+name = "cli-core-once"
+version = "0.1.0"
+dependencies = [
+ "cli-core-clock",
+ "cli-core-lockfile",
+ "jiff",
+ "proptest",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "twox-hash",
 ]
 
 [[package]]
@@ -1151,6 +1179,12 @@ dependencies = [
  "thread_local",
  "tracing-core",
 ]
+
+[[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "unarray"

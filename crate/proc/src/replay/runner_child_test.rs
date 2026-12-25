@@ -1,14 +1,16 @@
 use crate::runner::{ChildEvent, Runner as _, Signal, SpawnErrorKind};
+use crate::session::RunBound;
 use crate::test_support::argv_program::program;
 use crate::test_support::child_chunk::child_chunk;
 use crate::test_support::millisecond::millisecond;
+use crate::test_support::paused_session::paused_session;
 use crate::test_support::replay_record::{clock, exit, replay, served, spawn_error};
 use crate::test_support::task_record::{
 	task_finished, task_output, task_partial, task_started, task_started_without_invocation,
 };
 use clock::Clock as _;
 use ui::test_support::run_input::at;
-use ui::{ChildExit, Event, Level, Record, Stream, TaskId, TaskOutcome, TerminalSize};
+use ui::{ChildExit, Event, Level, Record, Stream, TaskId, TaskOutcome, TerminalSize, label};
 
 #[tokio::test(start_paused = true)]
 async fn replay_signal_exits_with_forwarded_signal() {
@@ -108,6 +110,43 @@ async fn replay_task_without_exit_serves_its_line() {
 	);
 }
 
+#[tokio::test(start_paused = true)]
+async fn replay_child_has_exited_once_its_exit_is_due() {
+	let replay = replay(vec![
+		task_started(0, 0, &["serve"], "/"),
+		task_output(0, 100, Stream::Stdout, "a"),
+		task_finished(0, 200, 200, Some(ChildExit::Code(0))),
+	]);
+	let clock = clock();
+	let mut child = replay.spawn(&program(&["serve"]), None, &clock).unwrap();
+	clock.sleep(millisecond(199)).await;
+	assert!(!child.has_exited());
+	clock.sleep(millisecond(1)).await;
+	assert!(child.has_exited());
+	assert_eq!(served(&clock, child.as_mut()).await.len(), 2);
+	assert!(child.has_exited());
+}
+
+#[test]
+fn replayed_exit_at_the_limit_wins() {
+	let replay = replay(vec![
+		task_started(0, 0, &["serve"], "/"),
+		task_finished(0, 58, 58, Some(ChildExit::Code(0))),
+	]);
+	let run = paused_session(&replay, async |session| {
+		let bound = RunBound {
+			limit: Some(millisecond(58)),
+			..RunBound::default()
+		};
+		session
+			.run_bounded(label!("serve"), None, program(&["serve"]), bound)
+			.await
+			.unwrap()
+	});
+	assert_eq!(run.end.value.stop, None);
+	assert_eq!(run.end.value.finished.outcome, TaskOutcome::Passed);
+}
+
 #[test]
 fn replay_child_reports_no_process() {
 	let replay = replay(vec![
@@ -138,10 +177,12 @@ async fn replay_ignores_events_that_are_not_child_lines() {
 			target: "proc".to_owned(),
 		}),
 		ignored(Event::Summary {
+			cached: None,
 			failed: None,
 			duration_ms: 0,
 			outcome: TaskOutcome::Passed,
 			passed: 1,
+			skipped: None,
 			total: 1,
 		}),
 		task_finished(0, 0, 0, Some(ChildExit::Code(0))),

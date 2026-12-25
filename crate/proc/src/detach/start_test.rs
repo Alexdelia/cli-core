@@ -21,6 +21,13 @@ fn detached_child_never_inherits_an_uninherited_name() {
 }
 
 #[test]
+fn detached_child_never_inherits_a_removed_name() {
+	let program = Program::new("env", "/").env_remove(NAME);
+	let command = launch_command(Path::new(LAUNCHER), &program, UninheritedEnv::NONE);
+	assert_eq!(env_fate(&command, NAME), EnvFate::Removed);
+}
+
+#[test]
 fn detached_program_setting_an_uninherited_name_keeps_it() {
 	let program = Program::new("env", "/").secret_env(NAME, VALUE);
 	let command = launch_command(Path::new(LAUNCHER), &program, demo_list());

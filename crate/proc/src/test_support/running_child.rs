@@ -79,6 +79,15 @@ impl Child for RunningChild<'_> {
 		self.behavior.group() == ScriptedGroup::Lingers && !self.killed
 	}
 
+	fn has_exited(&mut self) -> bool {
+		let offset = self.clock.elapsed().saturating_sub(self.origin);
+		self.exited
+			|| self
+				.event_list
+				.iter()
+				.any(|entry| entry.0 <= offset && matches!(entry.1, ChildEvent::Exited(_)))
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(async move {
 			self.poll_count.set(self.poll_count.get().saturating_add(1));

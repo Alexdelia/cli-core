@@ -2,7 +2,7 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use clock::Clock;
-use tokio_util::sync::WaitForCancellationFutureOwned;
+use tokio_util::sync::{CancellationToken, WaitForCancellationFutureOwned};
 
 use super::kill::kill;
 use super::stage::{Phase, Stage};
@@ -15,18 +15,20 @@ const DRAIN: Duration = Duration::from_millis(100);
 type Cancelled = Pin<Box<WaitForCancellationFutureOwned>>;
 
 pub(crate) struct Escalation<'tree> {
+	active: CancellationToken,
 	cancelled: bool,
 	kill: Cancelled,
 	killed: bool,
 	soft: Cancelled,
 	soft_stop: SoftStop,
 	stage: Stage,
+	terminated: bool,
 	tree: &'tree TokenTree,
 }
 
 impl<'tree> Escalation<'tree> {
-	pub(crate) const fn cancelled(&self) -> bool {
-		self.cancelled
+	pub(crate) fn cancelled(&self) -> bool {
+		self.cancelled || (self.terminated && self.active.is_cancelled())
 	}
 
 	pub(crate) fn child_exited(&mut self) {
@@ -62,14 +64,20 @@ impl<'tree> Escalation<'tree> {
 
 	pub(crate) fn new(tree: &'tree TokenTree) -> Self {
 		Self {
+			active: tree.active().clone(),
 			cancelled: false,
 			kill: Box::pin(tree.kill().clone().cancelled_owned()),
 			killed: false,
 			soft: Box::pin(tree.active().clone().cancelled_owned()),
 			soft_stop: SoftStop::default(),
 			stage: Stage::default(),
+			terminated: false,
 			tree,
 		}
+	}
+
+	pub(crate) fn running(&self) -> bool {
+		self.stage.phase() == Phase::Running
 	}
 
 	pub(crate) fn sent(&mut self, signal: Signal, group_gone: bool, clock: &dyn Clock) {
@@ -85,6 +93,11 @@ impl<'tree> Escalation<'tree> {
 	pub(crate) const fn stopping_softly(mut self, soft_stop: SoftStop) -> Self {
 		self.soft_stop = soft_stop;
 		self
+	}
+
+	pub(crate) fn terminate(&mut self) {
+		self.stage = Stage::at(Phase::Terminating);
+		self.terminated = true;
 	}
 }
 

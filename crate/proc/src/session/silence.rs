@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use clock::{Clock, Sleep};
 
-const SILENCE: Duration = Duration::from_millis(50);
+pub(super) const SILENCE: Duration = Duration::from_millis(50);
 
 #[derive(Default)]
 pub(super) struct Silence(Option<Sleep>);

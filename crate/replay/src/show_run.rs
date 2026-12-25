@@ -1,16 +1,13 @@
 use std::convert::identity;
-use std::path::Path;
 
 use app::{Context, Environment, Exit, RunSettingSource};
 use signal::{SignalWatch, SignalWatchSetup};
 use ui::run_dir::is_live;
-use ui::{
-	Mode, OutputOption, RenderError, Stdio, Terminal, Theme, mode, recorded_size, render_report,
-	render_run,
-};
+use ui::{Mode, OutputOption, Stdio, Terminal, Theme, mode, recorded_size};
 
 use crate::follow_run::follow_run;
 use crate::render_exit::render_exit;
+use crate::render_view::render_view;
 use crate::run_pick::picked_run;
 use crate::{ResolvedRun, RunSelector, View, list_run, resolved_run};
 
@@ -94,7 +91,6 @@ fn show(
 	stdio: &mut Stdio,
 	watch: &SignalWatch<'_>,
 ) -> Exit {
-	let show_debug = request.selector.debug;
 	let recorded = Terminal {
 		size: recorded_size(&run.dir),
 		..*stdio.terminal()
@@ -103,8 +99,8 @@ fn show(
 	match request.view {
 		View::Report if matches!(is_live(&run.dir), Ok(true)) => follow_run(
 			&run.dir,
+			request.selector,
 			recorded_mode,
-			show_debug,
 			request.error_mode,
 			stdio,
 			watch,
@@ -112,12 +108,12 @@ fn show(
 		View::Replay | View::Report => {
 			let mut rendered = Ok(());
 			let received = watch.watched(stdio, &mut |render_stdio, interrupted| {
-				rendered = render(
+				rendered = render_view(
 					request.view,
+					request.selector,
 					&run.dir,
 					render_stdio,
 					recorded_mode,
-					show_debug,
 					interrupted,
 				);
 			});
@@ -126,19 +122,5 @@ fn show(
 				|interrupt| Exit::signaled(interrupt.number()),
 			)
 		}
-	}
-}
-
-fn render(
-	view: View,
-	run_dir: &Path,
-	stdio: &mut Stdio,
-	mode: Mode,
-	show_debug: bool,
-	interrupted: &dyn Fn() -> bool,
-) -> Result<(), RenderError> {
-	match view {
-		View::Replay => render_run(run_dir, stdio, mode, show_debug, interrupted),
-		View::Report => render_report(run_dir, stdio, mode, show_debug, interrupted),
 	}
 }

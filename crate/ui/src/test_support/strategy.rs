@@ -159,12 +159,14 @@ fn invocation() -> impl Strategy<Value = Invocation> {
 		TEXT,
 		prop::collection::vec(env_override(), 0..3),
 		any::<bool>(),
+		prop::collection::vec(TEXT, 0..3),
 	)
-		.prop_map(|(argv, cwd, env, env_cleared)| Invocation {
+		.prop_map(|(argv, cwd, env, env_cleared, env_removed)| Invocation {
 			argv,
 			cwd,
 			env,
 			env_cleared,
+			env_removed,
 		})
 }
 
@@ -222,10 +224,12 @@ fn run_event() -> impl Strategy<Value = Event> {
 		notice().prop_map(Event::Error),
 		(any::<u64>(), outcome(), any::<u64>(), any::<u64>()).prop_map(
 			|(duration_ms, outcome, passed, total)| Event::Summary {
+				cached: None,
 				failed: None,
 				duration_ms,
 				outcome,
 				passed,
+				skipped: None,
 				total,
 			}
 		),

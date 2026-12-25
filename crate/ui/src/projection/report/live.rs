@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use jiff::Timestamp;
 
+use super::live_window::LiveWindow;
 use super::progress::{self, ProgressLine};
 use super::progress_line;
 use super::row::{RowPhase, RowState};
@@ -28,6 +29,13 @@ pub(crate) enum ActiveLine {
 		elapsed: Duration,
 		label: Label,
 	},
+}
+
+impl ActiveLine {
+	pub(crate) const fn is_waiting(&self) -> bool {
+		matches!(self, Self::Progress(ProgressLine::Wait(_)))
+			|| matches!(self, Self::RowWaiting { label: _label })
+	}
 }
 
 fn active_row_line(row: &RowState, latest_at: Timestamp) -> ActiveLine {
@@ -87,34 +95,40 @@ pub(crate) fn active_line_list(
 	keyed_list.into_iter().map(|(_, _, line)| line).collect()
 }
 
+fn styled_line(active: ActiveLine) -> StyledLine {
+	match active {
+		ActiveLine::Progress(line) => progress_line::styled_line(line, LineShape::Terminal),
+		ActiveLine::RowWaiting { label } => layout::report_waiting(&label, LineShape::Terminal),
+		ActiveLine::RowRunning { elapsed, label } => {
+			layout::report_running(&label, elapsed, LineShape::Terminal)
+		}
+		ActiveLine::Trace {
+			command,
+			elapsed,
+			label,
+		} => layout::task_running(&label, command.as_ref(), elapsed),
+	}
+}
+
 pub(crate) fn live_line_list(
 	report_state: &ReportState,
 	run_state: &RunState,
 	serializer: &Ansi,
 ) -> Vec<String> {
-	let line_list: Vec<StyledLine> = active_line_list(report_state, run_state)
-		.into_iter()
-		.map(|active| match active {
-			ActiveLine::Progress(line) => progress_line::styled_line(line, LineShape::Terminal),
-			ActiveLine::RowWaiting { label } => layout::report_waiting(&label, LineShape::Terminal),
-			ActiveLine::RowRunning { elapsed, label } => {
-				layout::report_running(&label, elapsed, LineShape::Terminal)
-			}
-			ActiveLine::Trace {
-				command,
-				elapsed,
-				label,
-			} => layout::task_running(&label, command.as_ref(), elapsed),
-		})
-		.collect();
 	let size = run_state.size();
-	let clipped = size.map_or(0, |known| {
-		line_list.len().saturating_sub(usize::from(known.rows))
-	});
+	let row_count = size.map_or(usize::MAX, |known| usize::from(known.rows));
 	let col_count = size.map(|known| usize::from(known.cols));
-	line_list
+	let window = LiveWindow::fit(active_line_list(report_state, run_state), row_count);
+	let folded = (window.folded_waiting_count > 0).then(|| {
+		let count = u64::try_from(window.folded_waiting_count).unwrap_or(u64::MAX);
+		layout::report_waiting_count(count, LineShape::Terminal)
+	});
+	window
+		.line_list
 		.into_iter()
-		.skip(clipped)
+		.map(styled_line)
+		.chain(folded)
+		.take(row_count)
 		.map(|line| fit_line(serializer, &line, col_count))
 		.collect()
 }

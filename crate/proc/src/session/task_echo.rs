@@ -109,10 +109,12 @@ impl<'session> TaskEcho<'session> {
 			} => {}
 			Event::Resized(_) | Event::RunStarted(_) => {}
 			Event::Summary {
+				cached: _cached,
 				duration_ms: _duration_ms,
 				failed: _failed,
 				outcome: _outcome,
 				passed: _passed,
+				skipped: _skipped,
 				total: _total,
 			} => {}
 			#[cfg(feature = "report")]

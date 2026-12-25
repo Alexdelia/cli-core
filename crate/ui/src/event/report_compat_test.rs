@@ -115,14 +115,16 @@ fn report_row_id_wraps_a_task_id() {
 
 #[cfg(feature = "report")]
 #[test]
-fn report_summary_failed_roundtrips_as_an_optional_count() {
+fn report_summary_counts_roundtrip_as_optional() {
 	let report = Record {
 		at: Timestamp::UNIX_EPOCH,
 		event: Event::Summary {
+			cached: Some(58),
 			duration_ms: 1,
 			failed: Some(1),
 			outcome: TaskOutcome::Failed,
 			passed: 0,
+			skipped: Some(1),
 			total: 0,
 		},
 		seq: 4,
@@ -130,6 +132,8 @@ fn report_summary_failed_roundtrips_as_an_optional_count() {
 	};
 	let line = encode(&report);
 	assert!(line.contains(r#""failed":1"#), "{line}");
+	assert!(line.contains(r#""cached":58"#), "{line}");
+	assert!(line.contains(r#""skipped":1"#), "{line}");
 	assert_eq!(decode(&line).unwrap(), report);
 	let old = decode(
 		r#"{"at":"1970-01-01T00:00:00Z","event":{"summary":{"duration_ms":1,"outcome":"failed","passed":0,"total":0}},"seq":4,"task":null}"#,
@@ -138,10 +142,12 @@ fn report_summary_failed_roundtrips_as_an_optional_count() {
 	assert_eq!(
 		old.event,
 		Event::Summary {
+			cached: None,
 			duration_ms: 1,
 			failed: None,
 			outcome: TaskOutcome::Failed,
 			passed: 0,
+			skipped: None,
 			total: 0,
 		}
 	);

@@ -17,18 +17,15 @@ fn live_mode() -> Mode {
 	}
 }
 
+pub(crate) fn configured_tty(config: ReportConfig) -> Solo<ReportTty> {
+	Solo::new(ReportTty::new(live_mode(), false, config))
+}
+
 pub(crate) fn tty(verbose: bool) -> Solo<ReportTty> {
-	Solo::new(ReportTty::new(
-		live_mode(),
-		false,
-		ReportConfig {
-			all: false,
-			detail_block_limit: 32,
-			detail_line_limit: 20,
-			diagnostic_limit: 32,
-			verbose,
-		},
-	))
+	configured_tty(ReportConfig {
+		verbose,
+		..ReportConfig::default()
+	})
 }
 
 pub(crate) fn frame_text(frame: Frame) -> String {

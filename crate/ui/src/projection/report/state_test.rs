@@ -53,11 +53,8 @@ fn default_hides_trace_tasks_from_live_active_lines() {
 #[test]
 fn verbose_tracks_trace_activation_order_and_finish_removes_it() {
 	let config = ReportConfig {
-		all: false,
-		detail_block_limit: 32,
-		detail_line_limit: 20,
-		diagnostic_limit: 32,
 		verbose: true,
+		..ReportConfig::default()
 	};
 	let mut report_state = ReportState::new(config);
 	let mut run_state = RunState::new(PathBuf::from("/run"));
@@ -110,7 +107,7 @@ fn attachment_and_non_matching_events_produce_no_direct_output() {
 	let _waiting_observed = run_state.observe(&waiting);
 	assert!(matches!(
 		report_state.process(&waiting, &run_state, shapes(), false),
-		Change::Redraw
+		Change::Refresh
 	));
 	let record_list = [
 		report::row_warn(1, "slow"),

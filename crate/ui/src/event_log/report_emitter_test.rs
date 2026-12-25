@@ -74,10 +74,12 @@ fn report_mode_counts_only_report_rows_and_emits_failed_count() {
 	assert_eq!(
 		event_list.last(),
 		Some(&Event::Summary {
+			cached: Some(1),
 			duration_ms: 0,
 			failed: Some(1),
 			outcome: TaskOutcome::Failed,
 			passed: 1,
+			skipped: Some(1),
 			total: 2,
 		})
 	);
@@ -106,10 +108,12 @@ fn all_cached_report_is_passed_with_zero_executed() {
 	assert_eq!(
 		event_list(&run_dir).unwrap().last(),
 		Some(&Event::Summary {
+			cached: Some(1),
 			duration_ms: 0,
 			failed: Some(0),
 			outcome: TaskOutcome::Passed,
 			passed: 0,
+			skipped: Some(0),
 			total: 0,
 		})
 	);
@@ -138,17 +142,19 @@ fn forced_failure_marks_report_summary_failed_with_failed_count() {
 	assert_eq!(
 		event_list(&run_dir).unwrap().last(),
 		Some(&Event::Summary {
+			cached: Some(0),
 			duration_ms: 0,
 			failed: Some(0),
 			outcome: TaskOutcome::Failed,
 			passed: 1,
+			skipped: Some(0),
 			total: 1,
 		})
 	);
 }
 
 #[test]
-fn close_marks_open_report_rows_skipped_without_counting_them() {
+fn close_counts_open_report_rows_as_skipped_only() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut captured = captured(None);
@@ -172,10 +178,12 @@ fn close_marks_open_report_rows_skipped_without_counting_them() {
 	assert!(matches!(
 		record_list.last().map(|record| &record.event),
 		Some(Event::Summary {
+			cached: Some(0),
 			duration_ms: 0,
 			failed: Some(0),
 			outcome: TaskOutcome::Passed,
 			passed: 0,
+			skipped: Some(1),
 			total: 0,
 		})
 	));
@@ -202,10 +210,12 @@ fn non_report_summary_omits_failed_key() {
 	assert_eq!(
 		summary.event,
 		Event::Summary {
+			cached: None,
 			duration_ms: 0,
 			failed: None,
 			outcome: TaskOutcome::Passed,
 			passed: 0,
+			skipped: None,
 			total: 0,
 		}
 	);

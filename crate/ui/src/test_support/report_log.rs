@@ -15,6 +15,14 @@ use std::path::Path;
 use std::time::Duration;
 
 pub(crate) fn open_report<'stdio>(stdio: &'stdio mut Stdio, root: &Path) -> EventLog<'stdio> {
+	open_report_with(stdio, root, ReportConfig::default())
+}
+
+pub(crate) fn open_report_with<'stdio>(
+	stdio: &'stdio mut Stdio,
+	root: &Path,
+	config: ReportConfig,
+) -> EventLog<'stdio> {
 	EventLog::open_report(
 		stdio,
 		root,
@@ -22,7 +30,7 @@ pub(crate) fn open_report<'stdio>(stdio: &'stdio mut Stdio, root: &Path) -> Even
 		PLAIN,
 		clock().now(),
 		DEFAULT_RETENTION,
-		ReportConfig::default(),
+		config,
 	)
 	.unwrap()
 }

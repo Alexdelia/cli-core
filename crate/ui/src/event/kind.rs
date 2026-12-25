@@ -54,11 +54,15 @@ pub enum Event {
 	Resized(TerminalSize),
 	RunStarted(RunHeader),
 	Summary {
+		#[serde(default, skip_serializing_if = "Option::is_none")]
+		cached: Option<u64>,
 		duration_ms: u64,
 		#[serde(default, skip_serializing_if = "Option::is_none")]
 		failed: Option<u64>,
 		outcome: TaskOutcome,
 		passed: u64,
+		#[serde(default, skip_serializing_if = "Option::is_none")]
+		skipped: Option<u64>,
 		total: u64,
 	},
 	TaskFinished {

@@ -15,10 +15,12 @@ pub(crate) fn is_summary(event: &Event) -> bool {
 	matches!(
 		event.clone(),
 		Event::Summary {
+			cached: _cached,
 			duration_ms: _duration_ms,
 			failed: _failed,
 			outcome: _outcome,
 			passed: _passed,
+			skipped: _skipped,
 			total: _total,
 		}
 	)

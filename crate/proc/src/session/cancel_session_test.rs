@@ -96,9 +96,11 @@ fn cancelled_run_ends_with_summary() {
 		[
 			killed(1000, Signal::Interrupt),
 			Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
+				skipped: None,
 				total: 1,
 				duration_ms: 1000,
 			},

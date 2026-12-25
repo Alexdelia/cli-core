@@ -43,6 +43,16 @@ pub fn report_waiting(label: &Label, _shape: LineShape) -> StyledLine {
 }
 
 #[must_use]
+pub fn report_waiting_count(count: u64, _shape: LineShape) -> StyledLine {
+	let mut piece_list = lead(Outcome::Wait);
+	piece_list.push(Piece::Fragment(resource::number(count)));
+	StyledLine {
+		piece_list,
+		tone: Tone::Pending,
+	}
+}
+
+#[must_use]
 pub fn report_running(label: &Label, elapsed: Duration, _shape: LineShape) -> StyledLine {
 	let mut piece_list = lead(Outcome::Run);
 	piece_list.push(Piece::Fragment(resource::label(label.clone())));

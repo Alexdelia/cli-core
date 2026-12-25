@@ -25,6 +25,10 @@ where
 		self.projection.apply(&self.state, record, line.as_ref())
 	}
 
+	pub(crate) fn end_live(&mut self) -> Frame {
+		self.projection.end_live()
+	}
+
 	pub(crate) fn erase_live(&mut self) -> Frame {
 		self.projection.erase_live()
 	}
@@ -66,5 +70,9 @@ where
 
 	pub(crate) fn resize(&mut self, size: Option<TerminalSize>) -> Frame {
 		self.projection.resize(size)
+	}
+
+	pub(crate) fn settle_live(&mut self) -> Frame {
+		self.projection.settle_live(&self.state)
 	}
 }

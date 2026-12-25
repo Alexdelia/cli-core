@@ -215,10 +215,12 @@ pub(crate) fn summary(outcome: TaskOutcome, passed: u64, total: u64, duration_ms
 	at(
 		None,
 		Event::Summary {
+			cached: None,
 			failed: None,
 			duration_ms,
 			outcome,
 			passed,
+			skipped: None,
 			total,
 		},
 	)

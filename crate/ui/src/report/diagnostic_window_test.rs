@@ -3,10 +3,8 @@ use super::{DiagnosticWindow, ReportConfig};
 fn config(all: bool, diagnostic_limit: usize) -> ReportConfig {
 	ReportConfig {
 		all,
-		detail_block_limit: 32,
-		detail_line_limit: 20,
 		diagnostic_limit,
-		verbose: false,
+		..ReportConfig::default()
 	}
 }
 

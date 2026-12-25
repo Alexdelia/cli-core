@@ -143,9 +143,11 @@ fn console_failure_keeps_disk_and_cancels() {
 				exit: Some(ChildExit::Code(0)),
 			},
 			Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Passed,
 				passed: 2,
+				skipped: None,
 				total: 2,
 				duration_ms: 5,
 			},

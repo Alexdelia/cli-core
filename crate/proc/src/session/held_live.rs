@@ -9,9 +9,10 @@ pub(super) struct HeldLive<'live> {
 
 impl<'live> HeldLive<'live> {
 	pub(super) async fn hold(journal: &'live Journal, clock: &'live dyn Clock) -> Self {
+		let held = Self { clock, journal };
 		journal.hold_live(clock.now());
 		journal.flushed().await;
-		Self { clock, journal }
+		held
 	}
 }
 

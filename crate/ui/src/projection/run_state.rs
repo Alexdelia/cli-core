@@ -218,4 +218,11 @@ impl RunState {
 		self.size
 			.map(|size| usize::from(size.rows).saturating_sub(1))
 	}
+
+	#[must_use]
+	pub fn written_log_path(&self, id: TaskId) -> Option<&Path> {
+		self.task(id)
+			.filter(|task| task.line_count() > 0)
+			.map(TaskState::log_path)
+	}
 }

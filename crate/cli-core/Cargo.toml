@@ -11,9 +11,11 @@ config = ["dep:config"]
 doctor = ["dep:doctor"]
 exec = ["dep:exec"]
 lockfile = ["dep:lockfile"]
+notification = ["dep:notification"]
+once = ["dep:once"]
 pipeline = ["dep:pipeline"]
 replay = ["dep:replay"]
-report = ["app/report", "proc/report", "ui/report"]
+report = ["app/report", "proc/report", "replay?/report", "ui/report"]
 shell = ["dep:clap_complete", "dep:completion"]
 signal = ["dep:signal"]
 
@@ -31,6 +33,8 @@ doctor = { workspace = true, optional = true }
 exec = { workspace = true, optional = true }
 lockfile = { workspace = true, optional = true }
 log_filter.workspace = true
+notification = { workspace = true, optional = true }
+once = { workspace = true, optional = true }
 pipeline = { workspace = true, optional = true }
 proc.workspace = true
 replay = { workspace = true, optional = true }

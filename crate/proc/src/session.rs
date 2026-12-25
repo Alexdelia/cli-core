@@ -2,6 +2,8 @@
 mod accepted_interrupt_test;
 #[cfg(test)]
 mod ask_test;
+mod asked;
+mod bounded_run;
 #[cfg(test)]
 mod cancel_grace_test;
 #[cfg(test)]
@@ -20,6 +22,8 @@ mod heartbeat;
 mod heartbeat_test;
 mod held_count;
 mod held_live;
+#[cfg(test)]
+mod held_live_test;
 mod held_terminal;
 mod hold;
 mod leader_follow;
@@ -29,10 +33,20 @@ mod leader_follow_echo_test;
 mod leader_follow_end_test;
 mod leader_tail;
 mod lease_cell;
+#[cfg(feature = "report")]
+mod live_settle;
 mod log_drain;
 #[cfg(test)]
+mod log_path_test;
+#[cfg(test)]
 mod log_pointer_test;
+mod open_task;
+#[cfg(test)]
+mod open_task_test;
 mod output_capture;
+mod output_silence;
+#[cfg(test)]
+mod output_silence_test;
 #[cfg(test)]
 mod passthrough_background_test;
 #[cfg(test)]
@@ -51,11 +65,29 @@ mod release_interrupt_test;
 #[cfg(test)]
 mod release_order_test;
 mod release_phase;
+#[cfg(test)]
+mod report_closed_pipe_test;
 #[cfg(feature = "report")]
 mod report_row_handle;
 #[cfg(test)]
+mod report_row_handle_test;
+#[cfg(test)]
+mod report_row_live_test;
+#[cfg(test)]
 mod report_row_test;
+#[cfg(feature = "report")]
+mod row_hold;
+mod run_bound;
+#[cfg(test)]
+mod run_bounded_cancel_test;
+#[cfg(test)]
+mod run_bounded_limit_test;
+#[cfg(test)]
+mod run_bounded_stop_test;
+#[cfg(test)]
+mod run_bounded_wait_test;
 mod run_hook;
+mod run_stop;
 mod run_task;
 #[cfg(test)]
 mod run_task_capture_test;
@@ -83,8 +115,13 @@ mod session_error;
 mod session_handle;
 mod setup;
 mod silence;
+mod stop_watch;
 mod task_echo;
 mod task_handle;
+#[cfg(test)]
+mod task_handle_output_test;
+#[cfg(test)]
+mod task_handle_paced_test;
 mod task_outcome;
 mod terminal_access;
 mod terminal_input;
@@ -95,10 +132,13 @@ mod window_change;
 #[cfg(test)]
 mod window_change_test;
 
+pub use bounded_run::BoundedRun;
 pub use finished::{End, Finished};
 #[cfg(feature = "report")]
 pub use report_row_handle::ReportRowHandle;
+pub use run_bound::RunBound;
 pub use run_hook::RunHook;
+pub use run_stop::RunStop;
 #[cfg(test)]
 pub(crate) use scope::bounded_session;
 pub use scope::session;

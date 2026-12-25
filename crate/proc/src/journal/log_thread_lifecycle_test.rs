@@ -150,9 +150,11 @@ fn dropped_log_thread_writes_summary_and_cancels() {
 				exit: None,
 			},
 			Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
+				skipped: None,
 				total: 1,
 				duration_ms: 1,
 			},

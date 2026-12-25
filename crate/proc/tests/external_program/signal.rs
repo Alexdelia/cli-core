@@ -1,13 +1,13 @@
-use std::fs;
 use std::time::Duration;
 
-use clock::{Clock as _, SystemClock};
+use clock::SystemClock;
 use jiff::Timestamp;
 use proc::{End, Interrupt, ProcessSignal, SignalSource as _};
 use rustix::process::{Signal, getpid, kill_process};
 use ui::test_support::recorded::recorded;
 use ui::{ChildExit, ChildLine, Event, Record, Stream, TerminalSize, label};
 
+use crate::process_exit::still_alive;
 use crate::real_session::{
 	bash, current_thread_runtime, finished_any, live_size, output_list,
 	real_live_session_interrupted, real_live_session_signaled, real_session_interrupted,
@@ -19,7 +19,6 @@ const LEADER_AND_CHILD: &str = "trap 'echo leader' INT; bash -c \"trap 'echo chi
 const RESIZED: TerminalSize = TerminalSize { rows: 10, cols: 40 };
 const WELL_UNDER_GRACE: Duration = Duration::from_secs(3);
 const PROBE_INTERVAL: Duration = Duration::from_millis(10);
-const PROBE_COUNT: usize = 100;
 const RESIZE_PROBE_COUNT: usize = 300;
 
 struct GrandchildRun {
@@ -92,26 +91,6 @@ fn resized_at_list(record_list: &[Record]) -> Vec<Timestamp> {
 		.filter(|record| record.event == Event::Resized(RESIZED))
 		.map(|record| record.at)
 		.collect()
-}
-
-fn gone(pid: i32) -> bool {
-	fs::read_to_string(format!("/proc/{pid}/stat")).map_or(true, |stat| {
-		stat.rsplit_once(") ")
-			.is_some_and(|(_, rest)| rest.starts_with('Z'))
-	})
-}
-
-async fn still_alive(pid_list: &[i32]) -> Vec<i32> {
-	let clock = SystemClock::start();
-	let mut alive = pid_list.to_vec();
-	for _ in 0..PROBE_COUNT {
-		alive.retain(|pid| !gone(*pid));
-		if alive.is_empty() {
-			break;
-		}
-		clock.sleep(PROBE_INTERVAL).await;
-	}
-	alive
 }
 
 fn grandchild_run(interrupt_list: Vec<(Duration, Interrupt)>) -> GrandchildRun {

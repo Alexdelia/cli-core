@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::RunState;
@@ -54,6 +54,23 @@ fn window_height_follows_size() {
 	assert_eq!(state.window_height(), Some(9));
 	feed(&mut state, &[script::run_started(None)]);
 	assert_eq!(state.window_height(), None);
+}
+
+#[test]
+fn written_log_path_is_known_once_a_line_is_out() {
+	let mut state = RunState::new(PathBuf::from("/run"));
+	feed(
+		&mut state,
+		&[script::started(1, "build"), script::started(2, "build")],
+	);
+	assert_eq!(state.written_log_path(TaskId(2)), None);
+	feed(&mut state, &[script::output(2, "x")]);
+	assert_eq!(
+		state.written_log_path(TaskId(2)),
+		Some(Path::new("/run/build-2.log"))
+	);
+	assert_eq!(state.written_log_path(TaskId(1)), None);
+	assert_eq!(state.written_log_path(TaskId(9)), None);
 }
 
 #[test]
