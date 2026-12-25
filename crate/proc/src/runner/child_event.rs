@@ -16,10 +16,20 @@ impl ChildChunk {
 			.sum::<usize>()
 			.max(1)
 	}
+
+	pub(crate) fn terminated_byte_list(&self) -> Vec<u8> {
+		let mut byte_list = Vec::new();
+		for line in &self.line_list {
+			byte_list.extend_from_slice(line.as_bytes());
+			byte_list.push(b'\n');
+		}
+		byte_list
+	}
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChildEvent {
+	Bytes { byte_list: Vec<u8>, stream: Stream },
 	Chunk(ChildChunk),
 	Exited(Option<ChildExit>),
 	Raw(Vec<u8>),

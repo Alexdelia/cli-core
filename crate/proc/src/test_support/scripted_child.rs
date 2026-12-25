@@ -1,4 +1,4 @@
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::fmt::{self, Debug, Formatter};
 use std::os::fd::OwnedFd;
 use std::rc::Rc;
@@ -8,6 +8,7 @@ use clock::Clock;
 use ui::{ChildExit, ChildLine, Stream, TerminalSize};
 
 use super::child_chunk::{child_chunk, partial_chunk};
+use super::child_record::ChildRecord;
 use super::running_child::RunningChild;
 use super::scripted_behavior::ScriptedBehavior;
 use super::scripted_group::ScriptedGroup;
@@ -18,9 +19,7 @@ pub struct ScriptedChild {
 	behavior: ScriptedBehavior,
 	event_list: Vec<(Duration, ChildEvent)>,
 	input: Rc<RefCell<Option<OwnedFd>>>,
-	poll_count: Rc<Cell<usize>>,
-	resize_list: Rc<RefCell<Vec<TerminalSize>>>,
-	signal_list: Rc<RefCell<Vec<(Duration, Signal)>>>,
+	record: ChildRecord,
 }
 
 impl Debug for ScriptedChild {
@@ -32,6 +31,16 @@ impl Debug for ScriptedChild {
 }
 
 impl ScriptedChild {
+	#[must_use]
+	pub fn bytes(mut self, offset: Duration, stream: Stream, byte_list: &[u8]) -> Self {
+		let bytes = ChildEvent::Bytes {
+			byte_list: byte_list.to_vec(),
+			stream,
+		};
+		self.event_list.push((offset, bytes));
+		self
+	}
+
 	#[must_use]
 	pub fn chunk(mut self, offset: Duration, stream: Stream, text_list: &[&str]) -> Self {
 		let chunk = ChildEvent::Chunk(child_chunk(stream, text_list));
@@ -100,7 +109,7 @@ impl ScriptedChild {
 
 	#[must_use]
 	pub fn poll_count(&self) -> usize {
-		self.poll_count.get()
+		self.record.poll_count()
 	}
 
 	#[must_use]
@@ -122,12 +131,17 @@ impl ScriptedChild {
 
 	#[must_use]
 	pub fn resize_list(&self) -> Vec<TerminalSize> {
-		self.resize_list.borrow().clone()
+		self.record.resize_list()
+	}
+
+	#[must_use]
+	pub fn session_kill_list(&self) -> Vec<Duration> {
+		self.record.session_kill_list()
 	}
 
 	#[must_use]
 	pub fn signal_list(&self) -> Vec<(Duration, Signal)> {
-		self.signal_list.borrow().clone()
+		self.record.signal_list()
 	}
 
 	pub(crate) fn start<'clock>(&self, clock: &'clock dyn Clock) -> RunningChild<'clock> {
@@ -135,9 +149,7 @@ impl ScriptedChild {
 			clock,
 			self.event_list.iter().cloned().collect(),
 			self.behavior,
-			Rc::clone(&self.signal_list),
-			Rc::clone(&self.resize_list),
-			Rc::clone(&self.poll_count),
+			self.record.clone(),
 			Rc::clone(&self.input),
 		)
 	}

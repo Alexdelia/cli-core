@@ -3,7 +3,7 @@ use std::ops::ControlFlow;
 
 use rustix::io::Errno;
 use tokio::sync::watch;
-use ui::TerminalSize;
+use ui::{Stream, TerminalSize};
 
 use super::bounded_run::BoundedRun;
 use super::finished::End;
@@ -21,7 +21,7 @@ use super::stop_watch::StopWatch;
 use super::task_outcome::{settled, stopped as stopped_reading};
 use crate::cancel::{Escalation, SoftStop, Step};
 use crate::program::{Program, Wiring};
-use crate::runner::{Child, ChildEvent, LocalFuture};
+use crate::runner::{Child, ChildEvent, LocalFuture, Signal};
 use crate::signal_source::Interrupt;
 
 struct TaskPump<'session> {
@@ -42,6 +42,12 @@ impl<'session> TaskPump<'session> {
 		let clock = self.session.clock();
 		let journal = self.session.journal();
 		match event {
+			Some(ChildEvent::Bytes { byte_list, stream }) => {
+				self.read_quietly(stream, &byte_list, task.child());
+			}
+			Some(ChildEvent::Chunk(chunk)) if self.output.is_quiet() => {
+				self.read_quietly(chunk.stream, &chunk.terminated_byte_list(), task.child());
+			}
 			Some(ChildEvent::Chunk(chunk)) => {
 				self.output.keep(&chunk);
 				self.hook.chunk_read(&chunk);
@@ -60,6 +66,9 @@ impl<'session> TaskPump<'session> {
 				task.child_exited(exit);
 				self.escalation.child_exited();
 				self.terminal.stop();
+				if self.owns_leftover() && !task.child().group_alive() {
+					task.child().kill_session();
+				}
 			}
 			None if self.escalation.graced() && task.child().group_alive() => {
 				self.probe.restart(clock);
@@ -69,7 +78,13 @@ impl<'session> TaskPump<'session> {
 		ControlFlow::Continue(())
 	}
 
-	fn finish(self, program: &Program, task: &mut OpenTask<'_>) -> BoundedRun {
+	fn finish(mut self, program: &Program, task: &mut OpenTask<'_>) -> BoundedRun {
+		if self.owns_leftover() {
+			task.child().kill_session();
+		}
+		if let Some(quiet) = self.output.quiet() {
+			quiet.end(&self.hook);
+		}
 		drop(self.terminal);
 		let exit = task.exit();
 		let cancelled = self.escalation.cancelled();
@@ -83,6 +98,10 @@ impl<'session> TaskPump<'session> {
 			finished: self.output.finished(task.id(), outcome, End::Exited(exit)),
 			stop,
 		}
+	}
+
+	fn forced(&self) -> bool {
+		self.stop.is_some() || self.escalation.cancelled()
 	}
 
 	fn new(
@@ -108,6 +127,19 @@ impl<'session> TaskPump<'session> {
 			terminal: held_terminal.map_or_else(PassthroughTerminal::idle, |held| {
 				PassthroughTerminal::start(held.input(), child.take_input())
 			}),
+		}
+	}
+
+	fn owns_leftover(&self) -> bool {
+		self.stop.is_some() || (self.output.is_quiet() && self.escalation.cancelled())
+	}
+
+	fn read_quietly(&mut self, stream: Stream, byte_list: &[u8], child: &mut dyn Child) {
+		if let Some(quiet) = self.output.quiet()
+			&& !quiet.keep(stream, byte_list, &self.hook)
+			&& self.stop.is_none()
+		{
+			self.stop_for(RunStop::OutputLimit, child.has_exited());
 		}
 	}
 
@@ -166,7 +198,14 @@ impl<'session> TaskPump<'session> {
 				self.escalation.sent(signal, false, clock);
 			}
 			Step::Signal(signal) => {
+				let forced = self.forced();
+				if forced {
+					task.child().note_session(signal);
+				}
 				let sent = task.child().signal(signal);
+				if forced && signal == Signal::Kill {
+					task.child().kill_session();
+				}
 				if let Some(error) = sent.as_ref().err() {
 					tracing::debug!("cannot send {signal:?} to the process group: {error}");
 				}
@@ -183,9 +222,15 @@ impl<'session> TaskPump<'session> {
 
 	fn stop(&mut self, stop: RunStop, child: &mut dyn Child) {
 		if !child.has_exited() {
-			let reason = stop.reason();
-			tracing::debug!("{reason}");
-			self.stop = Some(stop);
+			self.stop_for(stop, false);
+		}
+	}
+
+	fn stop_for(&mut self, stop: RunStop, exited: bool) {
+		let reason = stop.reason();
+		tracing::debug!("{reason}");
+		self.stop = Some(stop);
+		if !exited && self.escalation.running() {
 			self.escalation.terminate();
 		}
 	}

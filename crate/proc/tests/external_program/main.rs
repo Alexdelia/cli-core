@@ -11,6 +11,8 @@ mod child_signal;
 #[cfg(test)]
 mod detach;
 #[cfg(test)]
+mod dropped_poll;
+#[cfg(test)]
 mod dropped_run;
 #[cfg(test)]
 mod early_signal;
@@ -35,7 +37,13 @@ mod pty_refusing_runner;
 #[cfg(test)]
 mod pty_stream;
 #[cfg(test)]
+mod quiet_run;
+#[cfg(test)]
 mod real_session;
+#[cfg(test)]
+mod replaced_launcher;
+#[cfg(test)]
+mod session_leftover;
 #[cfg(test)]
 mod signal;
 #[cfg(test)]

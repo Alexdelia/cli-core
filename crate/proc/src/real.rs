@@ -14,6 +14,9 @@ mod leader_child;
 pub(crate) mod line_splitter;
 #[cfg(test)]
 mod line_splitter_test;
+mod live_process;
+#[cfg(test)]
+mod live_process_test;
 mod output_decoder;
 #[cfg(test)]
 mod output_decoder_test;
@@ -42,6 +45,9 @@ mod raw_terminal_test;
 pub(crate) mod runner;
 #[cfg(test)]
 mod runner_test;
+mod session_sweep;
+#[cfg(test)]
+mod session_sweep_test;
 mod signal_delivery;
 #[cfg(test)]
 mod signal_delivery_test;

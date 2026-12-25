@@ -11,9 +11,16 @@ const UTF8_CONTINUATION: u8 = 0b1000_0000;
 const UTF8_CONTINUATION_MASK: u8 = 0b1100_0000;
 const UTF8_MAX_CHAR_LEN: usize = 4;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Decoding {
+	Line,
+	PassThrough,
+	Quiet,
+}
+
 pub(super) struct OutputDecoder {
 	buffer: Vec<u8>,
-	raw: bool,
+	decoding: Decoding,
 	sent_partial: Vec<u8>,
 	splitter: LineSplitter,
 	stream: Stream,
@@ -35,6 +42,13 @@ impl OutputDecoder {
 		&mut self.buffer
 	}
 
+	fn bytes(&self, byte_list: &[u8]) -> ChildEvent {
+		ChildEvent::Bytes {
+			byte_list: byte_list.to_vec(),
+			stream: self.stream,
+		}
+	}
+
 	fn changed_partial(&mut self) -> Option<ChildLine> {
 		let segment = whole_char_prefix(self.splitter.live_segment()?);
 		(segment != self.sent_partial.as_slice()).then(|| {
@@ -54,7 +68,11 @@ impl OutputDecoder {
 
 	fn close(&mut self, failure: Option<io::Error>) -> OutputRead {
 		let unterminated = self.splitter.finish().into_iter().collect();
-		let last = self.chunk(unterminated, None);
+		let last = if self.decoding == Decoding::Quiet {
+			Some(self.bytes(&[]))
+		} else {
+			self.chunk(unterminated, None)
+		};
 		let read_failure = failure.map(|error| ChildEvent::ReadFailed {
 			stream: self.stream,
 			message: error.to_string(),
@@ -75,7 +93,14 @@ impl OutputDecoder {
 
 	fn decode_filled(&mut self, count: usize) -> OutputRead {
 		let filled = self.buffer.get(..count).unwrap_or_default();
-		let raw = self.raw.then(|| ChildEvent::Raw(filled.to_vec()));
+		if self.decoding == Decoding::Quiet {
+			return OutputRead {
+				closed: false,
+				event_list: vec![self.bytes(filled)],
+			};
+		}
+		let raw =
+			(self.decoding == Decoding::PassThrough).then(|| ChildEvent::Raw(filled.to_vec()));
 		let line_list = self.splitter.push(filled);
 		if !line_list.is_empty() {
 			self.sent_partial.clear();
@@ -93,7 +118,7 @@ impl OutputDecoder {
 	pub(super) fn new(stream: Stream) -> Self {
 		Self {
 			buffer: vec![0; READ_SIZE],
-			raw: false,
+			decoding: Decoding::Line,
 			sent_partial: Vec::new(),
 			splitter: LineSplitter::default(),
 			stream,
@@ -101,7 +126,12 @@ impl OutputDecoder {
 	}
 
 	pub(super) const fn passing_through(mut self) -> Self {
-		self.raw = true;
+		self.decoding = Decoding::PassThrough;
+		self
+	}
+
+	pub(super) const fn quiet(mut self) -> Self {
+		self.decoding = Decoding::Quiet;
 		self
 	}
 }

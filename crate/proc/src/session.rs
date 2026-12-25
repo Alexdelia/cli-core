@@ -59,6 +59,14 @@ mod passthrough_wait_test;
 mod pending_chunk;
 #[cfg(test)]
 mod planned_stop_test;
+mod quiet_capture;
+#[cfg(test)]
+mod quiet_capture_test;
+#[cfg(test)]
+mod quiet_run_limit_test;
+#[cfg(test)]
+mod quiet_run_test;
+mod quiet_stream;
 mod refusal;
 #[cfg(test)]
 mod release_interrupt_test;
@@ -113,6 +121,8 @@ mod session_debug;
 mod session_end;
 mod session_error;
 mod session_handle;
+#[cfg(test)]
+mod session_kill_test;
 mod setup;
 mod silence;
 mod stop_watch;

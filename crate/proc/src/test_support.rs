@@ -9,6 +9,7 @@ pub(crate) mod cancel_script;
 #[cfg(test)]
 pub(crate) mod cancelled;
 pub(crate) mod child_chunk;
+pub(crate) mod child_record;
 #[cfg(test)]
 pub(crate) mod closed;
 pub mod debug_record;

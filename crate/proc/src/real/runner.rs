@@ -103,5 +103,6 @@ fn spawn_on_pipe_set<'child>(
 	program: &Program,
 	uninherited: UninheritedEnv,
 ) -> Result<Box<dyn Child + 'child>, SpawnError> {
-	spawn_piped(program, uninherited).map(ProcessChild::boxed)
+	spawn_piped(program, uninherited)
+		.map(|spawned| ProcessChild::boxed(spawned, program.captures_quietly()))
 }

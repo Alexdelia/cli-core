@@ -32,13 +32,19 @@ impl Default for RunHook<'_> {
 	}
 }
 
-impl RunHook<'_> {
+impl<'hook> RunHook<'hook> {
 	pub(super) fn chunk_read(&self, chunk: &ChildChunk) {
-		let hook = match chunk.stream {
+		chunk
+			.line_list
+			.iter()
+			.for_each(self.line_read(chunk.stream));
+	}
+
+	pub(super) const fn line_read(&self, stream: Stream) -> &'hook dyn Fn(&ChildLine) {
+		match stream {
 			Stream::Stdout => self.line,
 			Stream::Stderr => self.stderr_line,
-		};
-		chunk.line_list.iter().for_each(hook);
+		}
 	}
 }
 
