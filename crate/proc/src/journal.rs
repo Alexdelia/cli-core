@@ -1,7 +1,5 @@
 #[cfg(feature = "report")]
 mod report_entry;
-#[cfg(feature = "report")]
-mod report_sender;
 
 mod ask_request;
 mod backlog;

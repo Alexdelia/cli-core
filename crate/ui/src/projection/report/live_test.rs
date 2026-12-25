@@ -28,20 +28,18 @@ fn feed(report_state: &mut ReportState, run_state: &mut RunState, record: &Recor
 }
 
 #[test]
-fn live_lines_use_activation_order_clip_rows_and_elapsed() {
+fn live_lines_use_activation_order_clip_waiting_rows_and_elapsed() {
 	let config = ReportConfig {
-		all: false,
-		detail_block_limit: 32,
-		detail_line_limit: 20,
-		diagnostic_limit: 32,
 		verbose: true,
+		..ReportConfig::default()
 	};
 	let mut report_state = ReportState::new(config);
 	let mut run_state = RunState::new(PathBuf::from("/run"));
 	let record_list = [
-		report::report_run_started(Some((2, 80))),
+		report::report_run_started(Some((3, 80))),
 		report::row_waiting(1, "first"),
 		report::row_waiting(2, "second"),
+		report::row_waiting(3, "third"),
 		report::row_started(2, "second"),
 		report::trace_started_with(10, "build", &["cargo", "build"]),
 		script::timed(1000, script::run_tick()),
@@ -51,7 +49,10 @@ fn live_lines_use_activation_order_clip_rows_and_elapsed() {
 	}
 	let serializer = Ansi::new(&THEME, GlyphMode::Ascii, false);
 	let line_list = super::live::live_line_list(&report_state, &run_state, &serializer);
-	assert_eq!(line_list, ["RUN second 1s", "RUN  build cargo build\t1s"]);
+	assert_eq!(
+		line_list,
+		["RUN second 1s", "RUN  build cargo build\t1s", "WAIT 2"]
+	);
 }
 
 #[test]

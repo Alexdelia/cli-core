@@ -61,9 +61,11 @@ fn third_task_list() -> Vec<Record> {
 			3,
 			3654,
 			Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Passed,
 				passed: 1,
+				skipped: None,
 				total: 1,
 				duration_ms: 54,
 			},

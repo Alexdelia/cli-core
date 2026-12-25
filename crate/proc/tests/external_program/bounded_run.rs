@@ -87,10 +87,12 @@ fn stop_ends_the_group_and_the_run_is_not_failed() {
 	assert!(run.record_list.iter().any(|record| matches!(
 		record.event.clone(),
 		Event::Summary {
+			cached: None,
 			duration_ms: _duration_ms,
 			failed: None,
 			outcome: TaskOutcome::Passed,
 			passed: 0,
+			skipped: None,
 			total: 1,
 		}
 	)));

@@ -58,12 +58,13 @@ impl Session<'_> {
 		if !self.report_mode {
 			return Err(ProcError::ReportModeRequired);
 		}
-		let id = self.journal().report().row()?;
-		Ok(ReportRowHandle::new(
+		let id = self.journal().report().row_id()?;
+		Ok(ReportRowHandle::open(
 			self.clock(),
 			id,
 			self.journal(),
 			label,
+			self.running(),
 		))
 	}
 

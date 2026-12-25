@@ -76,9 +76,11 @@ fn spawn_failure_records_error_and_failed_task() {
 				exit: None,
 			},
 			Event::Summary {
+				cached: None,
 				failed: None,
 				outcome: TaskOutcome::Failed,
 				passed: 0,
+				skipped: None,
 				total: 1,
 				duration_ms: 0,
 			},

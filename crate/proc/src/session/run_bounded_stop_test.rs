@@ -71,9 +71,11 @@ fn stopped_run_counts_neither_as_failed_nor_as_passed() {
 	assert_eq!(
 		run.record_list.last().map(|record| record.event.clone()),
 		Some(Event::Summary {
+			cached: None,
 			failed: None,
 			outcome: TaskOutcome::Passed,
 			passed: 0,
+			skipped: None,
 			total: 1,
 			duration_ms: 2000,
 		})

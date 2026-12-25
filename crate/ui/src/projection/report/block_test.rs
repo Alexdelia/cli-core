@@ -1,6 +1,7 @@
-use super::block::{LineShapes, row_block, summary_line};
+use super::block::{LineShapes, row_block};
+use super::diagnostic_budget::DiagnosticBudget;
 use super::row::{RowPhase, RowState};
-use crate::event::{Notice, TaskOutcome};
+use crate::event::Notice;
 use crate::layout::LineShape;
 use crate::prose::Prose;
 use crate::prose_part::ProsePart;
@@ -29,8 +30,7 @@ fn plain(line: &StyledLine) -> String {
 	Plain::new(&THEME).line(line)
 }
 
-#[test]
-fn block_orders_categories_and_tracks_channel_and_fit() {
+fn full_row() -> RowState {
 	let mut row = RowState::new(
 		label_of("typos"),
 		RowPhase::Running,
@@ -53,14 +53,24 @@ fn block_orders_categories_and_tracks_channel_and_fit() {
 	row.attach_error(runner_error);
 	row.attach_pointer("/run/typos.log".into());
 	row.attach_info(vec![resource::label(label!("detail"))]);
+	row
+}
+
+#[test]
+fn block_orders_categories_and_tracks_channel_and_fit() {
 	let config = ReportConfig {
 		all: true,
-		detail_block_limit: 32,
-		detail_line_limit: 20,
-		diagnostic_limit: 32,
 		verbose: true,
+		..ReportConfig::default()
 	};
-	let block = row_block(config, &row, ReportOutcome::Failed, 5, shapes());
+	let block = row_block(
+		config,
+		&mut DiagnosticBudget::new(config),
+		&full_row(),
+		ReportOutcome::Failed,
+		5,
+		shapes(),
+	);
 	let text_list: Vec<String> = block.iter().map(|entry| plain(&entry.line)).collect();
 	assert_eq!(
 		text_list,
@@ -94,8 +104,10 @@ fn hidden_default_omits_untouched_and_info() {
 		resource::diagnostic::untouched(Some("b.py"), Some(2), "old")
 	)));
 	row.attach_info(vec![resource::label(label!("detail"))]);
+	let config = ReportConfig::default();
 	let block = row_block(
-		ReportConfig::default(),
+		config,
+		&mut DiagnosticBudget::new(config),
 		&row,
 		ReportOutcome::Passed,
 		3,
@@ -103,12 +115,4 @@ fn hidden_default_omits_untouched_and_info() {
 	);
 	let text_list: Vec<String> = block.iter().map(|entry| plain(&entry.line)).collect();
 	assert_eq!(text_list, ["OK clippy 3ms"]);
-}
-
-#[test]
-fn summary_line_uses_event_failed_count_and_zero_counts() {
-	let failed = summary_line(Some(2), TaskOutcome::Failed, 3, 5, 90, shapes());
-	assert_eq!(plain(&failed.line), "KO 3|2/5 90ms");
-	let all_cached = summary_line(Some(0), TaskOutcome::Passed, 0, 0, 4, shapes());
-	assert_eq!(plain(&all_cached.line), "OK 0|0/0 4ms");
 }

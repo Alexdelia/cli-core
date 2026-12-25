@@ -27,23 +27,23 @@ fn assert_report_log(event_list: &[Event]) {
 	)));
 	let summary = event_list.iter().find_map(|event| {
 		if let &Event::Summary {
-			duration_ms,
+			cached,
+			duration_ms: _duration_ms,
 			failed,
 			outcome,
 			passed,
+			skipped,
 			total,
 		} = event
 		{
-			Some((duration_ms, failed, outcome, passed, total))
+			Some((cached, failed, outcome, passed, skipped, total))
 		} else {
 			None
 		}
 	});
 	assert_eq!(
-		summary.map(|(_duration, failed, outcome, passed, total)| {
-			(failed, outcome, passed, total)
-		}),
-		Some((Some(0), ui::TaskOutcome::Passed, 1, 1))
+		summary,
+		Some((Some(0), Some(0), ui::TaskOutcome::Passed, 1, Some(0), 1))
 	);
 }
 

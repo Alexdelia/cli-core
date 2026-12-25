@@ -48,9 +48,11 @@ fn ordered_event_list() -> Vec<Event> {
 			exit: Some(ChildExit::Code(0)),
 		},
 		Event::Summary {
+			cached: None,
 			failed: None,
 			outcome: TaskOutcome::Passed,
 			passed: 1,
+			skipped: None,
 			total: 1,
 			duration_ms: 9,
 		},

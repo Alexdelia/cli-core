@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use super::{LineShape, report_row, report_running, report_waiting};
+use super::{LineShape, report_row, report_running, report_waiting, report_waiting_count};
 use crate::glyph::GlyphMode;
 use crate::label;
 use crate::report::ReportOutcome;
@@ -58,6 +58,19 @@ fn live_tokens_are_wait_and_run_elapsed() {
 	assert_eq!(plain_line(&waiting), "WAIT typos");
 	let running = report_running(&name(), Duration::from_millis(1250), LineShape::Terminal);
 	assert_eq!(plain_line(&running), "RUN typos 1s");
+}
+
+#[test]
+fn waiting_count_shares_the_waiting_row_token() {
+	let folded = report_waiting_count(38, LineShape::Terminal);
+	assert_eq!(plain_line(&folded), "WAIT 38");
+	let folded_color = ansi_line(GlyphMode::Ascii, &folded);
+	let row_color = ansi_line(
+		GlyphMode::Ascii,
+		&report_waiting(&name(), LineShape::Terminal),
+	);
+	let folded_token = folded_color.split_once(' ').unwrap().0;
+	assert_eq!(folded_token, row_color.split_once(' ').unwrap().0);
 }
 
 #[test]

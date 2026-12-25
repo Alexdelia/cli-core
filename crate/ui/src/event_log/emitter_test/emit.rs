@@ -135,10 +135,12 @@ fn unknown_or_finished_task_is_ignored() {
 	assert_eq!(
 		event_list[3],
 		Event::Summary {
+			cached: None,
 			failed: None,
 			duration_ms: 0,
 			outcome: TaskOutcome::Passed,
 			passed: 0,
+			skipped: None,
 			total: 1,
 		}
 	);

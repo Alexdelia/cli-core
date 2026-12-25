@@ -1,5 +1,7 @@
 use clap::Args;
 
+#[cfg(feature = "report")]
+use crate::ReportSelector;
 use crate::RunChoice;
 
 pub const ANY_SCOPE_ARG_ID: &str = "any_scope";
@@ -37,6 +39,9 @@ pub struct RunSelector {
 		help = "list runs, newest first, instead of showing one"
 	)]
 	pub list: bool,
+	#[cfg(feature = "report")]
+	#[command(flatten)]
+	pub report: ReportSelector,
 	#[arg(
 		id = RUN_ARG_ID,
 		display_order = 0,

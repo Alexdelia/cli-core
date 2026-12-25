@@ -17,6 +17,7 @@ pub(super) fn close(
 	let mut result = Ok(());
 	#[cfg(feature = "report")]
 	for id in tally.take_report_open() {
+		tally.report_finished(id, ReportOutcome::Skipped);
 		let finished = Event::ReportRowFinished {
 			duration_ms: 0,
 			outcome: ReportOutcome::Skipped,

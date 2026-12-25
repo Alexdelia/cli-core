@@ -14,10 +14,12 @@ use crate::test_support::scripted_runner::ScriptedRunner;
 
 fn report_summary(failed: Option<u64>, outcome: TaskOutcome, passed: u64, total: u64) -> Event {
 	Event::Summary {
+		cached: Some(0),
 		duration_ms: 0,
 		failed,
 		outcome,
 		passed,
+		skipped: Some(0),
 		total,
 	}
 }

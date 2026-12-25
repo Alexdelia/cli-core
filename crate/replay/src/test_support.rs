@@ -11,6 +11,8 @@ pub(crate) mod output_interrupt;
 #[cfg(test)]
 pub(crate) mod recorded_run;
 #[cfg(test)]
+pub(crate) mod report_run;
+#[cfg(test)]
 pub(crate) mod run_pair;
 pub mod scope_name;
 #[cfg(test)]

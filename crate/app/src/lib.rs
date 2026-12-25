@@ -41,6 +41,8 @@ mod parse_error_test;
 mod refusal;
 #[cfg(test)]
 mod refusal_test;
+#[cfg(test)]
+mod report_closed_pipe_test;
 #[cfg(feature = "report")]
 mod report_session_run;
 #[cfg(test)]

@@ -116,7 +116,7 @@ pub use event_log::{
 	render_report, render_run,
 };
 #[cfg(feature = "report")]
-pub use event_log::{follow_report_with, render_report_with};
+pub use event_log::{follow_report_with, render_report_with, render_run_with};
 pub use fragment::Fragment;
 pub use fragment_flag::FragmentFlag;
 pub use glyph::GlyphMode;
@@ -139,7 +139,7 @@ pub use report::{
 	DEFAULT_DETAIL_BLOCK_LIMIT, DEFAULT_DETAIL_LINE_LIMIT, DEFAULT_DIAGNOSTIC_LIMIT,
 	DiagnosticSelection, DiagnosticWindow, ReportConfig, ReportDetailBlock, ReportDiagnostic,
 	ReportDocument, ReportEntry, ReportOutcome, ReportProgress, ReportProgressRow, ReportRate,
-	WindowedList,
+	ReportShown, ReportStream, ReportTally, WindowedList,
 };
 pub use resource::{Label, LabelError};
 pub use run_file_name::EVENT_FILE_NAME;

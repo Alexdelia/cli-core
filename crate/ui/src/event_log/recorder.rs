@@ -143,6 +143,11 @@ impl<'stdio> Recorder<'stdio> {
 		&self.run_dir
 	}
 
+	#[cfg(feature = "report")]
+	pub(super) fn settle_live(&mut self) -> Result<(), LogError> {
+		self.output.settle_live().map_err(LogError::sink)
+	}
+
 	pub(super) fn since(&self, start: Timestamp) -> Duration {
 		Duration::try_from(self.last_at.duration_since(start)).unwrap_or_default()
 	}

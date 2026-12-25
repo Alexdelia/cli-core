@@ -80,7 +80,7 @@ pub use report::Report;
 #[cfg(all(test, feature = "report"))]
 pub(crate) use report_view::{ReportAppend, ReportTty};
 #[cfg(feature = "report")]
-pub(crate) use report_view::{report_dispatch, report_projection, report_run_log};
+pub(crate) use report_view::{replay_dispatch, report_dispatch, report_projection, report_run_log};
 pub use run_state::RunState;
 pub use sink::Sink;
 pub(crate) use task_filter::TaskFilter;

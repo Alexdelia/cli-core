@@ -122,11 +122,33 @@ pub(crate) fn report_summary(
 	script::at(
 		None,
 		Event::Summary {
+			cached: None,
 			duration_ms,
 			failed,
 			outcome,
 			passed,
+			skipped: None,
 			total,
+		},
+	)
+}
+
+pub(crate) fn passed_summary(
+	cached: Option<u64>,
+	skipped: Option<u64>,
+	passed: u64,
+	duration_ms: u64,
+) -> Record {
+	script::at(
+		None,
+		Event::Summary {
+			cached,
+			duration_ms,
+			failed: Some(0),
+			outcome: TaskOutcome::Passed,
+			passed,
+			skipped,
+			total: passed,
 		},
 	)
 }

@@ -23,6 +23,8 @@ pub(super) struct SinkWriter<'stdio> {
 	open_line: bool,
 	run_log: PathBuf,
 	stdio: &'stdio mut Stdio,
+	#[cfg(feature = "report")]
+	survives_closed_pipe: bool,
 }
 
 impl<'stdio> SinkWriter<'stdio> {
@@ -33,7 +35,12 @@ impl<'stdio> SinkWriter<'stdio> {
 		if self.is_skipped(sink) {
 			return Ok(());
 		}
-		operation(self).inspect_err(|_failure| self.mark_failed(sink))
+		let result = operation(self).inspect_err(|_failure| self.mark_failed(sink));
+		#[cfg(feature = "report")]
+		if self.survives_closed_pipe && sink.console_stream().is_some() && is_closed_pipe(&result) {
+			return Ok(());
+		}
+		result
 	}
 
 	pub(super) fn draw(&mut self, byte_list: &[u8]) -> io::Result<()> {
@@ -97,6 +104,8 @@ impl<'stdio> SinkWriter<'stdio> {
 			open_line: false,
 			run_log: run_dir.join(RUN_LOG),
 			stdio,
+			#[cfg(feature = "report")]
+			survives_closed_pipe: false,
 		}
 	}
 
@@ -126,6 +135,14 @@ impl<'stdio> SinkWriter<'stdio> {
 
 	pub(super) const fn stdio(&mut self) -> &mut Stdio {
 		self.stdio
+	}
+
+	#[cfg(feature = "report")]
+	pub(super) fn surviving_closed_pipe(self) -> Self {
+		Self {
+			survives_closed_pipe: true,
+			..self
+		}
 	}
 
 	pub(super) const fn take_dropped_line_count(&mut self) -> usize {
@@ -184,4 +201,11 @@ fn append_to(
 		}
 	};
 	file.write_all(text.as_bytes())
+}
+
+#[cfg(feature = "report")]
+fn is_closed_pipe(result: &io::Result<()>) -> bool {
+	result
+		.as_ref()
+		.is_err_and(|error| error.kind() == io::ErrorKind::BrokenPipe)
 }

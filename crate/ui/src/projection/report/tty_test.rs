@@ -13,20 +13,29 @@ fn active_rows_keep_activation_order_and_elapsed() {
 	);
 	let first = apply_text(&mut solo, &report::row_waiting(1, "first"));
 	assert!(first.contains("WAIT first"), "{first:?}");
-	let second = apply_text(&mut solo, &report::row_waiting(2, "second"));
+	let second = apply_text(
+		&mut solo,
+		&script::timed(100, report::row_waiting(2, "second")),
+	);
 	assert!(second.starts_with("\r\x1b[J"), "{second:?}");
 	assert!(
 		second.find("WAIT first").unwrap() < second.find("WAIT second").unwrap(),
 		"{second:?}"
 	);
-	let started = apply_text(&mut solo, &report::row_started(2, "second"));
+	let started = apply_text(
+		&mut solo,
+		&script::timed(200, report::row_started(2, "second")),
+	);
 	assert!(
 		started.find("WAIT first").unwrap() < started.find("RUN second 0s").unwrap(),
 		"{started:?}"
 	);
-	let ticked = apply_text(&mut solo, &script::timed(1000, script::run_tick()));
+	let ticked = apply_text(&mut solo, &script::timed(1200, script::run_tick()));
 	assert!(ticked.contains("RUN second 1s"), "{ticked:?}");
-	let third = apply_text(&mut solo, &report::row_waiting(3, "third"));
+	let third = apply_text(
+		&mut solo,
+		&script::timed(1300, report::row_waiting(3, "third")),
+	);
 	assert!(third.contains("WAIT third"), "{third:?}");
 	assert!(third.starts_with("\x1b[1F\x1b[J"), "{third:?}");
 }
@@ -45,7 +54,10 @@ fn held_live_region_suppresses_live_lines_until_release() {
 	assert!(finished.contains("OK first 4ms"), "{finished:?}");
 	assert!(!finished.contains("WAIT first"), "{finished:?}");
 	assert_eq!(frame_text(solo.release_live()), "");
-	step(&mut solo, &report::row_waiting(2, "second"));
+	step(
+		&mut solo,
+		&script::timed(100, report::row_waiting(2, "second")),
+	);
 	let second_erased = frame_text(solo.hold_live());
 	assert_eq!(second_erased, "\r\x1b[J");
 	let released = frame_text(solo.release_live());
@@ -57,9 +69,18 @@ fn finishing_rows_emit_atomic_blocks_around_global_notices() {
 	let mut solo = tty(false);
 	step(&mut solo, &report::report_run_started(Some((6, 60))));
 	step(&mut solo, &report::row_waiting(1, "first"));
-	step(&mut solo, &report::row_started(1, "first"));
-	step(&mut solo, &report::row_waiting(2, "second"));
-	step(&mut solo, &report::row_started(2, "second"));
+	step(
+		&mut solo,
+		&script::timed(100, report::row_started(1, "first")),
+	);
+	step(
+		&mut solo,
+		&script::timed(200, report::row_waiting(2, "second")),
+	);
+	step(
+		&mut solo,
+		&script::timed(300, report::row_started(2, "second")),
+	);
 	let first_diag = report::row_failing_diagnostic(1, "a.py", 1, "bad");
 	let second_diag = report::row_failing_diagnostic(2, "b.py", 2, "worse");
 	assert_eq!(apply_text(&mut solo, &first_diag), "");
@@ -114,7 +135,10 @@ fn verbose_shows_live_trace_rows_and_hides_child_output() {
 	let live = apply_text(&mut shown, &record_start);
 	assert!(live.contains("RUN  build cargo build"), "{live:?}");
 	assert_eq!(apply_text(&mut shown, &output_record), "");
-	let with_row = apply_text(&mut shown, &report::row_waiting(1, "typos"));
+	let with_row = apply_text(
+		&mut shown,
+		&script::timed(100, report::row_waiting(1, "typos")),
+	);
 	assert!(
 		with_row.find("build").unwrap() < with_row.find("WAIT typos").unwrap(),
 		"{with_row:?}"
@@ -143,7 +167,10 @@ fn resize_redraws_live_and_erase_clears_once() {
 	let erased = frame_text(solo.erase_live());
 	assert_eq!(erased, "\r\x1b[J");
 	assert_eq!(frame_text(solo.erase_live()), "");
-	step(&mut solo, &report::row_started(1, "first"));
+	step(
+		&mut solo,
+		&script::timed(100, report::row_started(1, "first")),
+	);
 	let abandoned = frame_text(solo.abandon());
 	assert_eq!(abandoned, "\r\n");
 	assert_eq!(frame_text(solo.abandon()), "");

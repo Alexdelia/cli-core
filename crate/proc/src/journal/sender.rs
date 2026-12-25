@@ -1,3 +1,6 @@
+#[cfg(feature = "report")]
+mod report;
+
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -5,18 +8,20 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 
 use jiff::Timestamp;
+#[cfg(feature = "report")]
+use tokio::sync::Notify;
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
 use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
 
+#[cfg(feature = "report")]
+pub(crate) use self::report::ReportJournal;
 use super::ask_request::AskRequest;
 use super::entry::Entry;
 use super::hand_over_request::HandOverRequest;
 use super::message::{MESSAGE_SLOT, Message};
 use super::queue_budget::{QueueBudget, QueuePermit};
-#[cfg(feature = "report")]
-use super::report_sender::ReportSender;
 use crate::error::ProcError;
 use crate::runner::ChildChunk;
 
@@ -24,6 +29,8 @@ use crate::runner::ChildChunk;
 pub(crate) struct Journal {
 	broken: CancellationToken,
 	budget: QueueBudget,
+	#[cfg(feature = "report")]
+	live_change: Arc<Notify>,
 	next_id: Arc<AtomicU32>,
 	run_dir: Arc<Path>,
 	sender: Sender<Message>,
@@ -150,6 +157,8 @@ impl Journal {
 		Self {
 			broken,
 			budget,
+			#[cfg(feature = "report")]
+			live_change: Arc::default(),
 			next_id: Arc::default(),
 			run_dir: run_dir.into(),
 			sender,
@@ -182,8 +191,8 @@ impl Journal {
 	}
 
 	#[cfg(feature = "report")]
-	pub(crate) const fn report(&self) -> ReportSender<'_> {
-		ReportSender::new(self)
+	pub(crate) const fn report(&self) -> ReportJournal<'_> {
+		ReportJournal::new(self)
 	}
 
 	pub(crate) fn reserve(&self, byte_count: usize) -> impl Future<Output = QueuePermit> + 'static {
@@ -229,8 +238,10 @@ impl Journal {
 				id,
 				start: Box::new(start),
 			}))
-			.map(|()| id)
-			.map_err(log_broken)
+			.map_err(log_broken)?;
+		#[cfg(feature = "report")]
+		self.live_change.notify_one();
+		Ok(id)
 	}
 
 	pub(crate) fn tick(&self, at: Timestamp, id: TaskId) {

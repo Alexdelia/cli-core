@@ -15,7 +15,7 @@ notification = ["dep:notification"]
 once = ["dep:once"]
 pipeline = ["dep:pipeline"]
 replay = ["dep:replay"]
-report = ["app/report", "proc/report", "ui/report"]
+report = ["app/report", "proc/report", "replay?/report", "ui/report"]
 shell = ["dep:clap_complete", "dep:completion"]
 signal = ["dep:signal"]
 

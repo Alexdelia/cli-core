@@ -9,6 +9,10 @@ pub trait Projection: Send {
 
 	fn apply(&mut self, state: &RunState, record: &Record, line: Option<&StyledLine>) -> Frame;
 
+	fn end_live(&mut self) -> Frame {
+		Frame::default()
+	}
+
 	fn erase_live(&mut self) -> Frame {
 		Frame::default()
 	}
@@ -26,6 +30,10 @@ pub trait Projection: Send {
 	}
 
 	fn resize(&mut self, _size: Option<TerminalSize>) -> Frame {
+		Frame::default()
+	}
+
+	fn settle_live(&mut self, _state: &RunState) -> Frame {
 		Frame::default()
 	}
 }

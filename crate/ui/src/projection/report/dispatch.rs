@@ -4,7 +4,7 @@ use super::append::ReportAppend;
 use super::tty::ReportTty;
 use crate::console::Mode;
 use crate::event::{Event, Record, TerminalSize};
-use crate::projection::{Frame, Projection, RunState, mode_report};
+use crate::projection::{Frame, Projection, RunState, mode_projection, mode_report};
 use crate::report::ReportConfig;
 use crate::styled_line::StyledLine;
 
@@ -13,6 +13,7 @@ pub(crate) struct ReportDispatch {
 	inner: Option<Box<dyn Projection>>,
 	mode: Mode,
 	show_debug: bool,
+	standard: fn(Mode, bool) -> Box<dyn Projection>,
 }
 
 impl ReportDispatch {
@@ -24,10 +25,10 @@ impl ReportDispatch {
 			&record.event,
 			Event::RunStarted(header) if header.report_mode
 		);
-		let projection: Box<dyn Projection> = if report_mode {
+		let projection = if report_mode {
 			report_projection(self.mode, self.show_debug, self.config)
 		} else {
-			Box::new(mode_report(self.mode, self.show_debug))
+			(self.standard)(self.mode, self.show_debug)
 		};
 		self.inner = Some(projection);
 	}
@@ -53,6 +54,12 @@ impl Projection for ReportDispatch {
 		self.inner
 			.as_mut()
 			.map_or_else(Frame::default, |inner| inner.apply(state, record, line))
+	}
+
+	fn end_live(&mut self) -> Frame {
+		self.inner
+			.as_mut()
+			.map_or_else(Frame::default, |inner| inner.end_live())
 	}
 
 	fn erase_live(&mut self) -> Frame {
@@ -84,6 +91,27 @@ impl Projection for ReportDispatch {
 			.as_mut()
 			.map_or_else(Frame::default, |inner| inner.resize(size))
 	}
+
+	fn settle_live(&mut self, state: &RunState) -> Frame {
+		self.inner
+			.as_mut()
+			.map_or_else(Frame::default, |inner| inner.settle_live(state))
+	}
+}
+
+fn final_line_report(mode: Mode, show_debug: bool) -> Box<dyn Projection> {
+	Box::new(mode_report(mode, show_debug))
+}
+
+pub(crate) fn replay_dispatch(
+	mode: Mode,
+	show_debug: bool,
+	config: ReportConfig,
+) -> ReportDispatch {
+	ReportDispatch {
+		standard: mode_projection,
+		..report_dispatch(mode, show_debug, config)
+	}
 }
 
 pub(crate) const fn report_dispatch(
@@ -96,6 +124,7 @@ pub(crate) const fn report_dispatch(
 		inner: None,
 		mode,
 		show_debug,
+		standard: final_line_report,
 	}
 }
 

@@ -23,6 +23,8 @@ fn selector(run: Option<RunChoice>, any_scope: bool) -> RunSelector {
 		debug: false,
 		limit: 20,
 		list: true,
+		#[cfg(feature = "report")]
+		report: crate::ReportSelector::default(),
 		run,
 	}
 }
