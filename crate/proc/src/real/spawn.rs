@@ -14,10 +14,16 @@ const TERMINAL_SESSION_ARGUMENT_LIST: [&str; 2] = ["--ctty", "--wait"];
 const SESSION_ARGUMENT_LIST: [&str; 1] = ["--wait"];
 const END_OF_OPTION_LIST: &str = "--";
 
+#[derive(Debug)]
+pub(super) struct Spawned {
+	pub in_session: bool,
+	pub process: Child,
+}
+
 pub(super) fn spawn_piped(
 	program: &Program,
 	uninherited: UninheritedEnv,
-) -> Result<Child, SpawnError> {
+) -> Result<Spawned, SpawnError> {
 	spawn_with(program, uninherited, Stdio::piped(), Stdio::piped())
 }
 
@@ -26,12 +32,18 @@ pub(super) fn spawn_with(
 	uninherited: UninheritedEnv,
 	stdout: Stdio,
 	stderr: Stdio,
-) -> Result<Child, SpawnError> {
-	recorded_command(program, uninherited, launcher())
+) -> Result<Spawned, SpawnError> {
+	let lookup = launcher();
+	let in_session = lookup.is_ok();
+	recorded_command(program, uninherited, lookup)
 		.and_then(|command| child_stdin(program, Stdio::null()).map(|stdin| (command, stdin)))
 		.map_or_else(Err, |(mut command, stdin)| {
 			let _: &mut Command = command.stdin(stdin).stdout(stdout).stderr(stderr);
 			spawn(program, &mut command)
+		})
+		.map(|process| Spawned {
+			in_session,
+			process,
 		})
 }
 
@@ -74,9 +86,13 @@ pub(super) fn spawn_in_session(
 	program: &Program,
 	uninherited: UninheritedEnv,
 	slave: OwnedFd,
-) -> Result<Child, SpawnError> {
+) -> Result<Spawned, SpawnError> {
 	session_command(program, uninherited, launcher())
 		.map_or_else(Err, |command| spawn_on(program, command, slave))
+		.map(|process| Spawned {
+			in_session: true,
+			process,
+		})
 }
 
 pub(super) fn session_command(

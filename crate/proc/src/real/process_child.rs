@@ -17,7 +17,9 @@ use super::output_reader::OutputReader;
 use super::output_source::OutputSource;
 use super::process_pid::process_pid;
 use super::pty_resize::resize_pty;
+use super::session_sweep::SessionSweep;
 use super::signal_delivery::{deliver, raw_signal};
+use super::spawn::Spawned;
 use crate::runner::{Child, ChildEvent, LocalFuture, Signal};
 
 enum ExitState {
@@ -33,19 +35,22 @@ pub(super) struct ProcessChild<O, E> {
 	process: Process,
 	stderr: Option<OutputReader<E>>,
 	stdout: Option<OutputReader<O>>,
+	sweep: Option<SessionSweep>,
 }
 
 impl ProcessChild<ChildStdout, ChildStderr> {
-	pub(super) fn boxed<'child>(mut process: Process) -> Box<dyn Child + 'child> {
-		let stdout = process
+	pub(super) fn boxed<'child>(mut spawned: Spawned, quiet: bool) -> Box<dyn Child + 'child> {
+		let stdout = spawned
+			.process
 			.stdout
 			.take()
-			.map(|pipe| OutputReader::new(pipe, Stream::Stdout));
-		let stderr = process
+			.map(|pipe| pipe_reader(pipe, Stream::Stdout, quiet));
+		let stderr = spawned
+			.process
 			.stderr
 			.take()
-			.map(|pipe| OutputReader::new(pipe, Stream::Stderr));
-		Self::boxed_with(process, stdout, stderr)
+			.map(|pipe| pipe_reader(pipe, Stream::Stderr, quiet));
+		Self::boxed_with(spawned, stdout, stderr)
 	}
 }
 
@@ -55,7 +60,7 @@ where
 	E: OutputSource,
 {
 	pub(super) fn boxed_with<'child>(
-		process: Process,
+		spawned: Spawned,
 		stdout: Option<OutputReader<O>>,
 		stderr: Option<OutputReader<E>>,
 	) -> Box<dyn Child + 'child>
@@ -63,10 +68,15 @@ where
 		O: 'child,
 		E: 'child,
 	{
+		let Spawned {
+			in_session,
+			process,
+		} = spawned;
 		Box::new(Self {
 			exit: ExitState::Running,
 			group: process_pid(&process),
 			pending: VecDeque::new(),
+			sweep: process.id().filter(|_| in_session).map(SessionSweep::new),
 			process,
 			stderr,
 			stdout,
@@ -151,8 +161,24 @@ where
 		self.reaped()
 	}
 
+	fn kill_session(&mut self) {
+		let reaped = self.reaped();
+		if let Some(sweep) = self.sweep.as_mut() {
+			sweep.kill(reaped);
+		}
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(self.next_event())
+	}
+
+	fn note_session(&mut self, before: Signal) {
+		let reaped = self.reaped();
+		match self.sweep.as_mut() {
+			Some(sweep) if before == Signal::Kill => sweep.freeze(reaped),
+			Some(sweep) => sweep.note(reaped),
+			None => {}
+		}
 	}
 
 	fn pid(&self) -> Option<u32> {
@@ -210,6 +236,17 @@ pub(super) fn absorb<R>(
 	pending.extend(event_list);
 	if closed {
 		*slot = None;
+	}
+}
+
+fn pipe_reader<R>(pipe: R, stream: Stream, quiet: bool) -> OutputReader<R>
+where
+	R: OutputSource,
+{
+	if quiet {
+		OutputReader::quiet(pipe, stream)
+	} else {
+		OutputReader::new(pipe, stream)
 	}
 }
 

@@ -211,6 +211,32 @@ fn passing_through_decoder_sends_each_byte_before_its_line() {
 }
 
 #[test]
+fn quiet_decoder_sends_exact_bytes_then_an_empty_end() {
+	let bytes = |byte_list: &[u8]| ChildEvent::Bytes {
+		byte_list: byte_list.to_vec(),
+		stream: Stream::Stderr,
+	};
+	let mut decoder = OutputDecoder::new(Stream::Stderr).quiet();
+	for read in [b"a\r\n\n\xe2\x82".as_slice(), b"\xac"] {
+		assert_eq!(decoded(&mut decoder, read), [bytes(read)]);
+	}
+	let (last, last_closed) = decoder
+		.decode(Err(io::Error::other("read broke")))
+		.into_parts();
+	assert_eq!(
+		last,
+		[
+			bytes(b""),
+			ChildEvent::ReadFailed {
+				stream: Stream::Stderr,
+				message: "read broke".to_owned(),
+			},
+		]
+	);
+	assert!(last_closed);
+}
+
+#[test]
 fn decoder_eof_flushes_partial_as_line() {
 	let mut decoder = OutputDecoder::new(Stream::Stdout);
 	assert_eq!(decoded(&mut decoder, b"50%\r"), [partial(&[], b"50%")]);

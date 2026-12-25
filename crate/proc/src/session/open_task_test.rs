@@ -53,6 +53,7 @@ fn dropped_run_kills_the_group_at_once_and_is_skipped() {
 	let run = run_dropped_at(second(1), &script);
 	assert!(run.end.value);
 	assert_eq!(script.signal_list(), [(second(1), Signal::Kill)]);
+	assert_eq!(script.session_kill_list(), [second(1)]);
 	assert_eq!(
 		finished_list(&run.record_list),
 		[(at(1000), skipped(1000, None))]
@@ -134,5 +135,6 @@ fn ended_run_signals_nothing_and_finishes_once() {
 	let run = run_dropped_at(second(2), &script);
 	assert!(!run.end.value);
 	assert_eq!(script.signal_list(), Vec::<(Duration, Signal)>::new());
+	assert_eq!(script.session_kill_list(), Vec::<Duration>::new());
 	assert_eq!(finished_list(&run.record_list).len(), 1);
 }

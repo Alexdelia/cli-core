@@ -7,11 +7,9 @@ use ui::resource::Command;
 
 use super::EnvSetting;
 use super::child_env::ChildEnv;
-use super::interaction::Interaction;
 use super::interrupt_scope::InterruptScope;
-use super::screen::Screen;
-use super::stderr_capture::StderrCapture;
 use super::stdin_content::StdinContent;
+use super::stream_plan::StreamPlan;
 use super::wiring::Wiring;
 use super::{recorded_invocation, task_command};
 
@@ -19,15 +17,11 @@ use super::{recorded_invocation, task_command};
 pub struct Program {
 	accepted_exit_list: Vec<RangeInclusive<i32>>,
 	argv: Vec<OsString>,
-	capture_stdout: bool,
 	child_env: ChildEnv,
 	cwd: PathBuf,
-	hide_stdout: bool,
-	interaction: Interaction,
 	interrupt_scope: InterruptScope,
-	screen: Screen,
-	stderr_capture: StderrCapture,
 	stdin: Option<StdinContent>,
+	stream_plan: StreamPlan,
 }
 
 impl Program {
@@ -73,44 +67,52 @@ impl Program {
 
 	#[must_use]
 	pub const fn attached(mut self) -> Self {
-		self.interaction = Interaction::Attached;
+		self.stream_plan = self.stream_plan.attached();
 		self
 	}
 
 	#[must_use]
 	pub(crate) const fn can_pass_through(&self) -> bool {
-		matches!(self.interaction, Interaction::Passthrough)
-			&& matches!(self.screen, Screen::Terminal)
+		self.stream_plan.can_pass_through()
+	}
+
+	#[must_use]
+	pub const fn capture_quiet(mut self, limit: u64) -> Self {
+		self.stream_plan = self.stream_plan.capture_quiet(limit);
+		self
 	}
 
 	#[must_use]
 	pub const fn capture_stderr_apart(mut self) -> Self {
-		self.stderr_capture = StderrCapture::Apart;
+		self.stream_plan = self.stream_plan.capture_stderr_apart();
 		self
 	}
 
 	#[must_use]
 	pub const fn capture_stdout(mut self) -> Self {
-		self.capture_stdout = true;
+		self.stream_plan = self.stream_plan.capture_stdout();
 		self
 	}
 
 	#[must_use]
 	pub const fn capture_stdout_hidden(mut self) -> Self {
-		self.capture_stdout = true;
-		self.hide_stdout = true;
-		self.interaction = self.interaction.without_passthrough();
+		self.stream_plan = self.stream_plan.capture_stdout_hidden();
 		self
 	}
 
 	#[must_use]
+	pub const fn captures_quietly(&self) -> bool {
+		self.quiet_limit().is_some()
+	}
+
+	#[must_use]
 	pub const fn captures_stderr_apart(&self) -> bool {
-		matches!(self.stderr_capture, StderrCapture::Apart)
+		self.stream_plan.captures_stderr_apart()
 	}
 
 	#[must_use]
 	pub const fn captures_stdout(&self) -> bool {
-		self.capture_stdout
+		self.stream_plan.captures_stdout()
 	}
 
 	#[must_use]
@@ -165,14 +167,12 @@ impl Program {
 
 	#[must_use]
 	pub const fn hides_stdout(&self) -> bool {
-		self.hide_stdout
+		self.stream_plan.hides_stdout()
 	}
 
 	#[must_use]
 	pub(crate) const fn interactive(mut self, interactive: bool) -> Self {
-		if interactive && matches!(self.screen, Screen::Terminal) {
-			self.screen = Screen::Interactive;
-		}
+		self.stream_plan = self.stream_plan.interactive(interactive);
 		self
 	}
 
@@ -210,7 +210,7 @@ impl Program {
 
 	#[must_use]
 	pub const fn is_attached(&self) -> bool {
-		matches!(self.interaction, Interaction::Attached)
+		self.stream_plan.is_attached()
 	}
 
 	#[must_use]
@@ -222,32 +222,24 @@ impl Program {
 		Self {
 			accepted_exit_list: Vec::new(),
 			argv: vec![program.into()],
-			capture_stdout: false,
 			child_env: ChildEnv::inherited(),
 			cwd: cwd.into(),
-			hide_stdout: false,
-			interaction: Interaction::Recorded,
 			interrupt_scope: InterruptScope::Group,
-			screen: Screen::Pipe,
-			stderr_capture: StderrCapture::Discarded,
 			stdin: None,
+			stream_plan: StreamPlan::new(),
 		}
 	}
 
 	#[must_use]
 	pub(crate) const fn on_terminal(mut self, on_terminal: bool) -> Self {
-		self.screen = if on_terminal {
-			Screen::Terminal
-		} else {
-			Screen::Pipe
-		};
+		self.stream_plan = self.stream_plan.on_terminal(on_terminal);
 		self
 	}
 
 	#[must_use]
 	pub const fn passthrough(mut self) -> Self {
-		if !self.hide_stdout && self.stdin.is_none() {
-			self.interaction = Interaction::Passthrough;
+		if self.stdin.is_none() {
+			self.stream_plan = self.stream_plan.passthrough();
 		}
 		self
 	}
@@ -262,6 +254,11 @@ impl Program {
 		argv.append(&mut self.argv);
 		self.argv = argv;
 		self
+	}
+
+	#[must_use]
+	pub(crate) const fn quiet_limit(&self) -> Option<u64> {
+		self.stream_plan.quiet_limit()
 	}
 
 	#[must_use]
@@ -285,12 +282,12 @@ impl Program {
 		B: Into<Vec<u8>>,
 	{
 		self.stdin = Some(StdinContent::new(byte_list.into()));
-		self.interaction = self.interaction.without_passthrough();
+		self.stream_plan = self.stream_plan.without_passthrough();
 		self
 	}
 
 	#[must_use]
 	pub(crate) const fn wiring(&self) -> Wiring {
-		Wiring::of(self.interaction, self.screen, self.capture_stdout)
+		self.stream_plan.wiring()
 	}
 }

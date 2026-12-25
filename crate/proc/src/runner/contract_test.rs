@@ -75,6 +75,14 @@ fn child_reports_no_early_exit_by_default() {
 }
 
 #[test]
+fn child_without_a_known_session_signals_nothing_for_it() {
+	let mut child = StubChild::default();
+	child.note_session(Signal::Kill);
+	child.kill_session();
+	assert_eq!(child.signal_list, []);
+}
+
+#[test]
 fn child_hands_out_no_input_by_default() {
 	assert!(StubChild::default().take_input().is_none());
 }

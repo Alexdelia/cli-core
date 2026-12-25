@@ -1,4 +1,4 @@
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::future;
 use std::io;
@@ -12,6 +12,7 @@ use tokio::task::consume_budget;
 use ui::{ChildExit, Stream, TerminalSize};
 
 use super::child_chunk::child_chunk;
+use super::child_record::ChildRecord;
 use super::scripted_behavior::ScriptedBehavior;
 use super::scripted_group::ScriptedGroup;
 use crate::runner::{Child, ChildEvent, LocalFuture, Signal};
@@ -24,9 +25,7 @@ pub(crate) struct RunningChild<'clock> {
 	input: Rc<RefCell<Option<OwnedFd>>>,
 	killed: bool,
 	origin: Duration,
-	poll_count: Rc<Cell<usize>>,
-	resize_list: Rc<RefCell<Vec<TerminalSize>>>,
-	signal_list: Rc<RefCell<Vec<(Duration, Signal)>>>,
+	record: ChildRecord,
 }
 
 impl<'clock> RunningChild<'clock> {
@@ -48,9 +47,7 @@ impl<'clock> RunningChild<'clock> {
 		clock: &'clock dyn Clock,
 		event_list: VecDeque<(Duration, ChildEvent)>,
 		behavior: ScriptedBehavior,
-		signal_list: Rc<RefCell<Vec<(Duration, Signal)>>>,
-		resize_list: Rc<RefCell<Vec<TerminalSize>>>,
-		poll_count: Rc<Cell<usize>>,
+		record: ChildRecord,
 		input: Rc<RefCell<Option<OwnedFd>>>,
 	) -> Self {
 		Self {
@@ -58,9 +55,7 @@ impl<'clock> RunningChild<'clock> {
 			origin: clock.elapsed(),
 			event_list,
 			behavior,
-			signal_list,
-			resize_list,
-			poll_count,
+			record,
 			input,
 			exited: false,
 			killed: false,
@@ -88,9 +83,13 @@ impl Child for RunningChild<'_> {
 				.any(|entry| entry.0 <= offset && matches!(entry.1, ChildEvent::Exited(_)))
 	}
 
+	fn kill_session(&mut self) {
+		self.record.session_killed(self.clock.elapsed());
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(async move {
-			self.poll_count.set(self.poll_count.get().saturating_add(1));
+			self.record.polled();
 			match self.event_list.front().map(|entry| entry.0) {
 				Some(offset) => {
 					let due = self
@@ -115,7 +114,7 @@ impl Child for RunningChild<'_> {
 	}
 
 	fn resize(&mut self, size: TerminalSize) -> io::Result<()> {
-		self.resize_list.borrow_mut().push(size);
+		self.record.resized(size);
 		if self.behavior.fails_resize() {
 			return Err(io::Error::from(Errno::NOTTY));
 		}
@@ -124,7 +123,7 @@ impl Child for RunningChild<'_> {
 
 	fn signal(&mut self, signal: Signal) -> io::Result<()> {
 		let now = self.clock.elapsed();
-		self.signal_list.borrow_mut().push((now, signal));
+		self.record.signaled(now, signal);
 		self.killed |= signal == Signal::Kill;
 		if self.behavior.group() == ScriptedGroup::Gone {
 			return Err(io::Error::from(Errno::SRCH));

@@ -14,8 +14,8 @@ pub(super) fn spawn_passthrough<'child>(
 	pair: PtyPair,
 ) -> Result<Box<dyn Child + 'child>, SpawnError> {
 	let (master, slave) = pair.into_parts();
-	spawn_in_session(program, uninherited, slave).map(|process| {
+	spawn_in_session(program, uninherited, slave).map(|spawned| {
 		let output = OutputReader::passing_through(master, Stream::Stdout);
-		ProcessChild::<PtyMaster, PtyMaster>::boxed_with(process, Some(output), None)
+		ProcessChild::<PtyMaster, PtyMaster>::boxed_with(spawned, Some(output), None)
 	})
 }

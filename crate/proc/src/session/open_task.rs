@@ -90,9 +90,11 @@ impl Drop for OpenTask<'_> {
 		if self.settled {
 			return;
 		}
+		self.child.note_session(Signal::Kill);
 		if self.leaves_process() {
 			self.kill();
 		}
+		self.child.kill_session();
 		self.finish(TaskOutcome::Skipped);
 	}
 }

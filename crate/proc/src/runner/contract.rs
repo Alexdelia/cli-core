@@ -29,7 +29,11 @@ pub trait Child {
 		false
 	}
 
+	fn kill_session(&mut self) {}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>>;
+
+	fn note_session(&mut self, _before: Signal) {}
 
 	fn pid(&self) -> Option<u32>;
 

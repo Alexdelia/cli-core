@@ -18,6 +18,13 @@ fn child_line_invalid_utf8_is_base64() {
 }
 
 #[test]
+fn refilled_child_line_holds_the_last_bytes_only() {
+	let mut line = ChildLine::new("a longer line");
+	line.refill(b"short");
+	assert_eq!(line, ChildLine::new("short"));
+}
+
+#[test]
 fn child_line_rejects_non_string() {
 	drop(serde_json::from_str::<ChildLine>("5").unwrap_err());
 }

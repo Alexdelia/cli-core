@@ -33,6 +33,13 @@ where
 		}
 	}
 
+	pub(super) fn quiet(source: R, stream: Stream) -> Self {
+		Self {
+			decoder: OutputDecoder::new(stream).quiet(),
+			source,
+		}
+	}
+
 	pub(super) async fn read(&mut self) -> OutputRead {
 		let read = self.source.read_into(self.decoder.buffer()).await;
 		self.decoder.decode(read)

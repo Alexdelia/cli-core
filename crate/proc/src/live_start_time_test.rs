@@ -1,7 +1,7 @@
 use std::process;
 
 use crate::live_start_time;
-use crate::live_start_time::stat_start_time;
+use crate::live_start_time::{stat_field_list, stat_start_time};
 
 const ABOVE_PID_MAX: u32 = 1 << 22;
 
@@ -21,8 +21,11 @@ fn absent_process_has_none() {
 
 #[test]
 fn start_time_is_field_22_after_the_last_parenthesis() {
-	assert_eq!(stat_start_time(&stat("S", "12345")), Some(12345));
-	assert_eq!(stat_start_time(&stat("R", "7")), Some(7));
+	assert_eq!(
+		stat_start_time(&stat_field_list(&stat("S", "12345"))),
+		Some(12345)
+	);
+	assert_eq!(stat_start_time(&stat_field_list(&stat("R", "7"))), Some(7));
 }
 
 #[test]
@@ -35,6 +38,6 @@ fn ended_or_malformed_process_has_none() {
 		"42 (a)".to_owned(),
 		"garbage".to_owned(),
 	] {
-		assert_eq!(stat_start_time(&text), None, "{text}");
+		assert_eq!(stat_start_time(&stat_field_list(&text)), None, "{text}");
 	}
 }

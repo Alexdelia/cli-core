@@ -33,6 +33,11 @@ impl ChildLine {
 	{
 		Self(byte_list.into())
 	}
+
+	pub fn refill(&mut self, byte_list: &[u8]) {
+		self.0.clear();
+		self.0.extend_from_slice(byte_list);
+	}
 }
 
 impl<'de> Deserialize<'de> for ChildLine {
