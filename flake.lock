@@ -14,16 +14,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798237702,
-        "narHash": "sha256-4rErr9J7fJ4T5dvLcrdaqB6w6VyBmQ/DT859QJJV8Uw=",
+        "lastModified": 1798281462,
+        "narHash": "sha256-6spx87wFHmFO1KGCr2yzs0xDKHZkBVYh4S8VKOiumtw=",
         "owner": "Alexdelia",
         "repo": "check",
-        "rev": "03c3dfb072d1f9c81e95a403e0fc55e7ceb76114",
+        "rev": "6ff822883e5a1487fdb1bd2a34f23a0978f5ae79",
         "type": "github"
       },
       "original": {
         "owner": "Alexdelia",
-        "ref": "v1.0.1",
+        "ref": "v0.1.0",
         "repo": "check",
         "type": "github"
       }
