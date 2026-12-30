@@ -75,6 +75,11 @@ fn child_reports_no_early_exit_by_default() {
 }
 
 #[test]
+fn child_is_not_limited_to_its_group_by_default() {
+	assert!(!StubChild::default().is_group_only());
+}
+
+#[test]
 fn child_without_a_known_session_signals_nothing_for_it() {
 	let mut child = StubChild::default();
 	child.note_session(Signal::Kill);

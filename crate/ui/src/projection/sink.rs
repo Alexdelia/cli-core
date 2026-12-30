@@ -16,4 +16,11 @@ impl Sink {
 			Self::Stdout => Some(Stream::Stdout),
 		}
 	}
+
+	pub(crate) const fn task(self) -> Option<TaskId> {
+		match self {
+			Self::RunLog | Self::Stderr | Self::Stdout => None,
+			Self::TaskLog(id) => Some(id),
+		}
+	}
 }

@@ -54,7 +54,7 @@ fn dropped_log_is_no_longer_live() {
 }
 
 #[test]
-fn run_lock_failure_is_create_error_and_leaves_no_run_dir() {
+fn run_that_cannot_be_locked_leaves_no_run_dir_and_goes_on() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut captured = captured(None);
@@ -70,10 +70,13 @@ fn run_lock_failure_is_create_error_and_leaves_no_run_dir() {
 				.map(|()| -> Box<dyn Write + Send> { Box::new(io::sink()) })
 		},
 	);
-	let error = opened.err().unwrap();
-	assert!(
-		format!("{error:?}").starts_with("Create(CreateError { dir: "),
-		"{error:?}"
-	);
+	let log = opened.unwrap();
+	assert!(log.is_broken());
 	assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+	drop(log);
+	let warning = captured.err.text().unwrap();
+	assert!(
+		warning.starts_with("warning: cannot create run log in "),
+		"{warning}"
+	);
 }

@@ -1,16 +1,17 @@
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
+use std::time::Duration;
 
 use clock::Clock as _;
 
 use crate::console::{Stdio, Terminal};
-use crate::event::{Stream, TaskId, TerminalSize, decode};
+use crate::event::{Stream, TaskId, TaskOutcome, TerminalSize};
 use crate::event_log::EventLog;
 use crate::run_dir::DEFAULT_RETENTION;
 use crate::test_support::captured::captured;
 use crate::test_support::emit_input::{
-	SIZE_POLL_INTERVAL, STORAGE_FULL, clock, header, line, oversized_line,
+	SIZE_POLL_INTERVAL, clock, header, oversized_line, task_end, unwritten_log,
 };
 use crate::test_support::event_name::event_name_list;
 use crate::test_support::failing_writer::{FailingWriter, failing_event_opener};
@@ -22,48 +23,7 @@ use crate::test_support::transient_writer::TransientWriter;
 use crate::{label, prose, resource};
 
 #[test]
-fn append_failure_is_append_error() {
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut captured = captured(None);
-	let clock = clock();
-	let mut log = EventLog::open_with(
-		&mut captured.stdio,
-		&root,
-		header(),
-		PLAIN,
-		clock.now(),
-		&failing_event_opener(1),
-	)
-	.unwrap();
-	let error = log
-		.output(clock.now(), TaskId(0), Stream::Stdout, oversized_line())
-		.unwrap_err();
-	assert_eq!(error.to_string(), STORAGE_FULL);
-}
-
-#[test]
-fn flush_failure_is_append_error() {
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut captured = captured(None);
-	let clock = clock();
-	let mut log = EventLog::open_with(
-		&mut captured.stdio,
-		&root,
-		header(),
-		PLAIN,
-		clock.now(),
-		&failing_event_opener(1),
-	)
-	.unwrap();
-	log.info(clock.now(), None, Vec::new()).unwrap();
-	assert_eq!(log.flush().unwrap_err().to_string(), STORAGE_FULL);
-	assert!(log.is_broken());
-}
-
-#[test]
-fn append_failure_marks_the_log_broken() {
+fn lost_log_is_told_once_and_the_run_goes_on() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut captured = captured(None);
@@ -78,15 +38,34 @@ fn append_failure_marks_the_log_broken() {
 	)
 	.unwrap();
 	assert!(!log.is_broken());
-	assert!(
-		log.output(clock.now(), TaskId(0), Stream::Stdout, oversized_line())
-			.is_err()
-	);
+	let loss = unwritten_log(log.run_dir());
+	log.info(clock.now(), None, vec![resource::label(label!("docker"))])
+		.unwrap();
+	log.flush().unwrap();
 	assert!(log.is_broken());
+	assert_eq!(captured.err.text().unwrap(), format!("warning: {loss}\n"));
+	let build = TaskId(0);
+	log.task(clock.now(), build, task_start(label!("build")))
+		.unwrap();
+	log.finish_task(
+		clock.now(),
+		build,
+		task_end(TaskOutcome::Passed, Duration::ZERO),
+	)
+	.unwrap();
+	assert_eq!(
+		log.finish(clock.now(), clock.elapsed()).unwrap(),
+		TaskOutcome::Passed
+	);
+	assert_eq!(captured.err.text().unwrap(), format!("warning: {loss}\n"));
+	assert_eq!(
+		captured.out.text().unwrap(),
+		"info: docker\nOK build 0ms\nOK 1|0/1 0ms\n"
+	);
 }
 
 #[test]
-fn finish_append_failure_is_append_error() {
+fn line_larger_than_the_buffer_loses_a_full_log_at_once() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut captured = captured(None);
@@ -100,18 +79,43 @@ fn finish_append_failure_is_append_error() {
 		&failing_event_opener(1),
 	)
 	.unwrap();
-	log.task(clock.now(), TaskId(1), task_start(label!("build")))
+	log.output(clock.now(), TaskId(0), Stream::Stdout, oversized_line())
 		.unwrap();
+	assert!(log.is_broken());
+}
+
+#[test]
+fn log_lost_at_the_end_is_told_before_the_final_line() {
+	let tmp = tempfile::tempdir().unwrap();
+	let root = private_root(&tmp).unwrap();
+	let console = SharedBuffer::default();
+	let mut stdio = Stdio::new(
+		Box::new(console.clone()),
+		Box::new(console.clone()),
+		Terminal::default(),
+	);
+	let clock = clock();
+	let mut log = EventLog::open_with(
+		&mut stdio,
+		&root,
+		header(),
+		PLAIN,
+		clock.now(),
+		&failing_event_opener(1),
+	)
+	.unwrap();
+	let loss = unwritten_log(log.run_dir());
+	log.info(clock.now(), None, vec![resource::label(label!("docker"))])
+		.unwrap();
+	let _outcome = log.finish(clock.now(), clock.elapsed()).unwrap();
 	assert_eq!(
-		log.finish(clock.now(), clock.elapsed())
-			.unwrap_err()
-			.to_string(),
-		STORAGE_FULL
+		console.text().unwrap(),
+		format!("info: docker\nwarning: {loss}\nOK 0|0/0 0ms\n")
 	);
 }
 
 #[test]
-fn flush_failure_latches_the_log() {
+fn lost_log_is_not_written_again_once_there_is_space() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let accepted = SharedBuffer::default();
@@ -137,27 +141,11 @@ fn flush_failure_latches_the_log() {
 	.unwrap();
 	log.task(clock.now(), TaskId(1), task_start(label!("build")))
 		.unwrap();
-	assert_eq!(log.flush().unwrap_err().to_string(), STORAGE_FULL);
-	assert_eq!(
-		log.info(clock.now(), None, Vec::new())
-			.unwrap_err()
-			.to_string(),
-		STORAGE_FULL
-	);
-	let seq_list: Vec<u64> = accepted
-		.text()
-		.unwrap()
-		.lines()
-		.map(|record_line| decode(record_line).unwrap().seq)
-		.collect();
-	assert_eq!(
-		log.finish(clock.now(), clock.elapsed())
-			.unwrap_err()
-			.to_string(),
-		STORAGE_FULL
-	);
-	assert_eq!(seq_list, [0]);
-	assert_eq!(captured.out.text().unwrap(), "");
+	log.flush().unwrap();
+	let kept = accepted.text().unwrap();
+	log.info(clock.now(), None, Vec::new()).unwrap();
+	let _outcome = log.finish(clock.now(), clock.elapsed()).unwrap();
+	assert_eq!(accepted.text().unwrap(), kept);
 }
 
 #[test]
@@ -199,66 +187,7 @@ fn stdout_failure_silences_the_console_stream_pair_and_disk_continues() {
 }
 
 #[test]
-fn task_log_refused_is_sink_error() {
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut captured = captured(None);
-	let clock = clock();
-	let mut log = EventLog::open(
-		&mut captured.stdio,
-		&root,
-		header(),
-		PLAIN,
-		clock.now(),
-		DEFAULT_RETENTION,
-	)
-	.unwrap();
-	fs::create_dir_all(log.run_dir().join("build.log")).unwrap();
-	let build = TaskId(0);
-	log.task(clock.now(), build, task_start(label!("build")))
-		.unwrap();
-	let error = log
-		.output(clock.now(), build, Stream::Stdout, line("x"))
-		.unwrap_err();
-	assert!(
-		error.to_string().starts_with("cannot write output: "),
-		"{error}"
-	);
-}
-
-#[test]
-fn refused_task_log_is_skipped_after_its_failure() {
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut captured = captured(None);
-	let clock = clock();
-	let mut log = EventLog::open(
-		&mut captured.stdio,
-		&root,
-		header(),
-		PLAIN,
-		clock.now(),
-		DEFAULT_RETENTION,
-	)
-	.unwrap();
-	fs::create_dir_all(log.run_dir().join("build.log")).unwrap();
-	let build = TaskId(0);
-	log.task(clock.now(), build, task_start(label!("build")))
-		.unwrap();
-	assert!(
-		log.output(clock.now(), build, Stream::Stdout, line("x"))
-			.is_err()
-	);
-	log.output(clock.now(), build, Stream::Stdout, line("y"))
-		.unwrap();
-	log.info(clock.now(), None, vec![resource::label(label!("docker"))])
-		.unwrap();
-	log.flush().unwrap();
-	assert_eq!(captured.out.text().unwrap(), "info: docker\n");
-}
-
-#[test]
-fn resize_on_a_broken_log_is_append_error() {
+fn resize_goes_on_without_a_log() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut captured = captured(Some((24, 80)));
@@ -270,16 +199,16 @@ fn resize_on_a_broken_log_is_append_error() {
 		header(),
 		TTY,
 		clock.now(),
-		&failing_event_opener(1),
+		&failing_event_opener(0),
 	)
 	.unwrap();
-	log.info(clock.now(), None, Vec::new()).unwrap();
-	assert_eq!(log.flush().unwrap_err().to_string(), STORAGE_FULL);
-	size.set(Some(TerminalSize {
+	assert!(log.is_broken());
+	let wider = TerminalSize {
 		cols: 100,
 		rows: 30,
-	}));
+	};
+	size.set(Some(wider));
 	clock.advance(SIZE_POLL_INTERVAL);
-	let error = log.info(clock.now(), None, Vec::new()).unwrap_err();
-	assert_eq!(error.to_string(), STORAGE_FULL);
+	log.info(clock.now(), None, Vec::new()).unwrap();
+	assert_eq!(log.size(), Some(wider));
 }

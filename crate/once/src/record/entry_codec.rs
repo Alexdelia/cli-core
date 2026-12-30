@@ -1,3 +1,7 @@
+use crate::place::CONTENT_LIMIT;
+
+const LENGTH_BYTE_COUNT: usize = 8;
+
 pub(super) fn decoded(content: &[u8]) -> Option<Vec<Vec<u8>>> {
 	let mut entry_list = Vec::new();
 	let mut rest = content;
@@ -18,4 +22,17 @@ pub(super) fn encoded(entry_list: &[Vec<u8>]) -> Vec<u8> {
 		content.extend_from_slice(entry);
 	}
 	content
+}
+
+pub(super) fn fitting_count(entry_list: &[Vec<u8>]) -> usize {
+	entry_list
+		.iter()
+		.scan(0_usize, |byte_count, entry| {
+			*byte_count = byte_count
+				.saturating_add(LENGTH_BYTE_COUNT)
+				.saturating_add(entry.len());
+			Some(*byte_count)
+		})
+		.take_while(|byte_count| *byte_count <= CONTENT_LIMIT)
+		.count()
 }

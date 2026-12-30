@@ -8,13 +8,15 @@ mod demo_schema_test;
 mod dispatch;
 mod hello;
 
+use std::env::args_os;
+use std::ffi::OsString;
 use std::process::ExitCode;
 
-use app::AppId;
+use app::{AppId, session_launcher};
 use cli_core::Mount;
 use cli_core::config::SchemaView;
 use cli_core::doctor::Executable;
-use cli_core::proc::UninheritedEnv;
+use cli_core::proc::{OwnLauncher, UninheritedEnv};
 use cli_core::ui::{label, prose};
 
 use crate::cli::Cli;
@@ -29,8 +31,15 @@ const APP: AppId = AppId {
 	scope: None,
 	version: env!("CARGO_PKG_VERSION"),
 };
+const LAUNCHER: OwnLauncher = OwnLauncher::new(&["launch-child"]);
 
 fn main() -> ExitCode {
+	let argument_list: Vec<OsString> = args_os().collect();
+	session_launcher(APP, &cli_core::THEME, LAUNCHER, &argument_list)
+		.map_or_else(demo, ExitCode::from)
+}
+
+fn demo() -> ExitCode {
 	let bash = Executable {
 		name: label!("bash"),
 		help: prose!("install bash with the distro package manager"),

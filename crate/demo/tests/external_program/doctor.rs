@@ -1,7 +1,7 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt as _;
 
-use crate::exit_code::{CANT_CREATE_EXIT, UNAVAILABLE_EXIT};
+use crate::exit_code::UNAVAILABLE_EXIT;
 use crate::scratch::{Scratch, text};
 
 const READ_ONLY: u32 = 0o555;
@@ -41,7 +41,7 @@ fn doctor_reports_missing_with_empty_path() {
 }
 
 #[test]
-fn unwritable_tmpdir_is_cant_create() {
+fn doctor_goes_on_without_a_log_in_an_unwritable_tmpdir() {
 	let scratch = Scratch::new();
 	let read_only = scratch.path().join("read-only");
 	fs::create_dir_all(&read_only).unwrap();
@@ -51,9 +51,11 @@ fn unwritable_tmpdir_is_cant_create() {
 		.arg("doctor")
 		.env("TMPDIR", &read_only)
 		.assert()
-		.code(CANT_CREATE_EXIT)
-		.stdout("");
-	let stderr = text(&assert.get_output().stderr);
+		.success();
+	let output = assert.get_output();
+	let stdout = text(&output.stdout);
+	assert!(stdout.starts_with("OK bash "), "{stdout}");
+	let stderr = text(&output.stderr);
 	assert_eq!(stderr.lines().count(), 1, "{stderr}");
 	assert!(stderr.contains(&*read_only.to_string_lossy()), "{stderr}");
 }

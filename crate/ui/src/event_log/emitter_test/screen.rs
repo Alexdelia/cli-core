@@ -150,7 +150,7 @@ fn tty_final_screen_with_color_and_partial_equals_terminal_append() {
 	assert_eq!(history_row_list, row_list(&line_list, PARTIAL_RUN.cols));
 	assert_eq!(line_list.len(), 13, "{line_list:?}");
 	assert!(
-		history_row_list.iter().all(|row| !row.contains("/8")),
+		history_row_list.iter().all(|row| !row.contains("[=> ]")),
 		"{history_row_list:?}"
 	);
 	assert!(live_out.contains("\x1b[36mBuilding\x1b[0m [=> ] 8/8"));

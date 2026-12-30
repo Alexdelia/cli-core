@@ -33,10 +33,15 @@ pub(super) fn close(
 		let finished = finish_running(recorder, tally, id, end);
 		result = result.and(finished);
 	}
+	let settled = recorder.flush();
 	let outcome = tally.outcome(forced_failure);
 	let summarized = recorder.emit(None, tally.summary(outcome, millisecond(duration)));
 	let flushed = recorder.flush();
-	result.and(summarized).and(flushed).map(|()| outcome)
+	result
+		.and(settled)
+		.and(summarized)
+		.and(flushed)
+		.map(|()| outcome)
 }
 
 pub(super) fn finish_running(

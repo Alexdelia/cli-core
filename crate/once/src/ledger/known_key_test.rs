@@ -3,6 +3,7 @@ use std::io::ErrorKind;
 use std::thread;
 use std::time::Duration;
 
+use super::capacity::Capacity;
 use crate::Key;
 use crate::test_support::{NOW, ScratchStore, mode, modified, sample_key, set_age, set_mode};
 
@@ -39,7 +40,7 @@ fn added_key_is_known_to_this_value_and_to_the_next_load() {
 }
 
 #[test]
-fn file_holds_one_sixteen_byte_record_per_new_key() {
+fn file_holds_one_sixteen_byte_record_per_new_key_then_its_capacity() {
 	let scratch = ScratchStore::new().unwrap();
 	let work = sample_key("lint");
 	let good_list = key_list("good", 2);
@@ -50,6 +51,7 @@ fn file_holds_one_sixteen_byte_record_per_new_key() {
 	let path = scratch.entry("ledger", &work);
 	let expected: Vec<u8> = good_list
 		.iter()
+		.chain(&[Capacity::since(NOW).to_mark()])
 		.flat_map(|key| key.to_byte_array())
 		.collect();
 	assert_eq!(fs::read(&path).unwrap(), expected);

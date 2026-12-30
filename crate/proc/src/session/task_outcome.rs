@@ -51,8 +51,8 @@ pub(super) fn refuse(
 		duration: session.clock().elapsed().saturating_sub(started),
 		exit: None,
 	};
-	let (kind, prose) = refusal.into_parts();
-	session.journal().error(at, Some(id), prose);
+	let (kind, notice) = refusal.into_parts();
+	session.journal().error(at, Some(id), notice);
 	session.journal().finish_task(at, id, end);
 	if kind == SpawnErrorKind::Unrecorded {
 		return Err(ProcError::Unrecorded { argv });

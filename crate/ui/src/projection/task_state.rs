@@ -21,6 +21,7 @@ pub struct TaskState {
 	hold: DiagnosticHold,
 	label: Label,
 	line_count: u64,
+	log_lost: bool,
 	log_path: PathBuf,
 	partial: HashMap<Stream, StyledLine>,
 	recent: RecentLine,
@@ -59,6 +60,10 @@ impl TaskState {
 		self.hold.holds(event)
 	}
 
+	pub(super) fn kept_log_path(&self) -> Option<&Path> {
+		(!self.log_lost).then_some(&self.log_path)
+	}
+
 	#[must_use]
 	pub const fn label(&self) -> &Label {
 		&self.label
@@ -74,6 +79,10 @@ impl TaskState {
 		&self.log_path
 	}
 
+	pub(super) const fn lose_log(&mut self) {
+		self.log_lost = true;
+	}
+
 	pub(super) fn new(
 		label: Label,
 		command: Option<Command>,
@@ -87,6 +96,7 @@ impl TaskState {
 			hold: DiagnosticHold::default(),
 			label,
 			line_count: 0,
+			log_lost: false,
 			log_path,
 			partial: HashMap::new(),
 			recent: RecentLine::new(),

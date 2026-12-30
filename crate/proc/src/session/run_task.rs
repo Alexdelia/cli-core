@@ -71,6 +71,9 @@ fn run_started<'session>(
 			Ok(child) => {
 				let mut task = OpenTask::new(session, child, id, started);
 				task.child().pid().into_iter().for_each(hook.spawned);
+				if task.child().is_group_only() {
+					session.warn_group_only();
+				}
 				stop_watch.spawned(session.clock(), started);
 				Ok(drive(
 					session,

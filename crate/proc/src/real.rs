@@ -3,10 +3,16 @@ pub(crate) mod directory_check;
 mod exit_status;
 #[cfg(test)]
 mod exit_status_test;
+mod group_order;
+#[cfg(test)]
+mod group_order_test;
 mod group_signal;
 #[cfg(test)]
 mod group_signal_test;
 mod hang_up;
+mod held_tree;
+#[cfg(test)]
+mod held_tree_test;
 pub(crate) mod interrupt_rule;
 #[cfg(test)]
 mod interrupt_rule_test;
@@ -14,7 +20,7 @@ mod leader_child;
 pub(crate) mod line_splitter;
 #[cfg(test)]
 mod line_splitter_test;
-mod live_process;
+pub(crate) mod live_process;
 #[cfg(test)]
 mod live_process_test;
 mod output_decoder;
@@ -29,6 +35,9 @@ mod process_child;
 #[cfg(test)]
 mod process_child_test;
 pub(crate) mod process_pid;
+pub(crate) mod process_table;
+#[cfg(test)]
+mod process_table_test;
 mod pty_child;
 pub(crate) mod pty_master;
 #[cfg(test)]

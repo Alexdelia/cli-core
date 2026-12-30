@@ -1,3 +1,4 @@
+use std::io;
 use std::time::Duration;
 
 use clock::{Clock as _, SystemClock};
@@ -5,16 +6,23 @@ use jiff::Timestamp;
 use ui::resource::Command;
 use ui::test_support::failing_writer::failing_event_opener;
 use ui::test_support::run_input::at;
+use ui::test_support::screen::history_in;
 use ui::test_support::shared_buffer::SharedBuffer;
-use ui::{Event, Notice, TaskId, TaskOutcome, TransformId, label, prose, resource};
+use ui::{
+	ChildExit, Event, Notice, TaskId, TaskOutcome, TerminalSize, TransformId, label, prose,
+	resource,
+};
 
-use crate::error::ProcError;
 use crate::program::Program;
 use crate::test_support::paused_session::{
-	paused_session, paused_session_through, paused_session_with_event_opener,
+	paused_session, paused_session_through, paused_session_with_event_opener, paused_tty_session,
 };
+use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_interrupt::ScriptedInterrupt;
 use crate::test_support::scripted_runner::ScriptedRunner;
+use crate::test_support::second::second;
+
+const TTY_SIZE: TerminalSize = TerminalSize { rows: 3, cols: 200 };
 
 fn check_started() -> Event {
 	Event::TaskStarted {
@@ -107,30 +115,21 @@ fn session_records_the_help_of_a_warning_and_an_error() {
 }
 
 #[test]
-fn broken_log_refuses_work_and_close_reports_it() {
-	let runner = ScriptedRunner::default();
-	let ended =
+fn lost_log_refuses_no_work() {
+	let late = ScriptedChild::default().exit(second(1), Some(ChildExit::Code(0)));
+	let runner = ScriptedRunner::default().child(&["late"], late);
+	let run =
 		paused_session_with_event_opener(&runner, &failing_event_opener(1), async |session| {
-			let refused = loop {
-				match session.task(label!("probe"), None) {
-					Ok(task) => {
-						let _id: TaskId = task.finish(TaskOutcome::Failed);
-					}
-					Err(error) => break error,
-				}
-			};
-			assert_eq!(refused, ProcError::LogBroken);
-			assert_eq!(
-				session
-					.run(label!("late"), None, Program::new("late", "/"))
-					.await,
-				Err(ProcError::LogBroken)
-			);
+			let task = session.task(label!("probe"), None).unwrap();
+			let _id: TaskId = task.finish(TaskOutcome::Passed);
+			session.flushed().await;
+			session
+				.run(label!("late"), None, Program::new("late", "/"))
+				.await
 		});
-	assert_eq!(
-		format!("{:?}", ended.unwrap_err()),
-		"Log(Append(Kind(StorageFull)))"
-	);
+	let end = run.unwrap();
+	assert_eq!(end.value.unwrap().outcome, TaskOutcome::Passed);
+	assert_eq!(end.outcome, TaskOutcome::Passed);
 }
 
 #[test]
@@ -189,4 +188,21 @@ fn flushed_returns_once_an_earlier_message_is_written() {
 		seen.text().unwrap()
 	});
 	assert_eq!(run.end.value, "info: flushed\n");
+}
+
+#[test]
+fn app_that_cannot_write_its_own_log_loses_the_run_log_once() {
+	let tty = paused_tty_session(
+		&ScriptedRunner::default(),
+		Vec::new(),
+		TTY_SIZE,
+		async |session| {
+			session.log_failed(io::ErrorKind::StorageFull.into());
+			session.log_failed(io::ErrorKind::ReadOnlyFilesystem.into());
+		},
+	);
+	assert_eq!(tty.run.end.outcome, TaskOutcome::Passed);
+	let history = history_in(TTY_SIZE, &tty.screen).unwrap().concat();
+	assert_eq!(history.matches("cannot write run log in").count(), 1);
+	assert!(!history.contains("read-only"), "{history}");
 }

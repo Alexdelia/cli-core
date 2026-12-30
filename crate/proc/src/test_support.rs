@@ -20,6 +20,8 @@ pub(crate) mod event_file;
 #[cfg(test)]
 pub(crate) mod event_kind;
 #[cfg(test)]
+pub(crate) mod fake_process_table;
+#[cfg(test)]
 pub(crate) mod flag;
 #[cfg(test)]
 pub(crate) mod gate;
@@ -63,6 +65,8 @@ pub(crate) mod paused_report;
 pub(crate) mod paused_run;
 #[cfg(test)]
 pub(crate) mod paused_session;
+#[cfg(test)]
+pub(crate) mod plain_prose;
 #[cfg(test)]
 pub(crate) mod poll_once;
 pub mod pty_refusing_runner;

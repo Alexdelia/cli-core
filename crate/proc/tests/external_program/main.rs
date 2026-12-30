@@ -23,6 +23,12 @@ mod env_remove;
 #[cfg(test)]
 mod exit_check;
 #[cfg(test)]
+mod foreign_launcher;
+#[cfg(test)]
+mod killed_tree;
+#[cfg(test)]
+mod launch_step;
+#[cfg(test)]
 mod live_terminal;
 #[cfg(test)]
 mod log_path;
@@ -46,6 +52,8 @@ mod replaced_launcher;
 mod session_leftover;
 #[cfg(test)]
 mod signal;
+#[cfg(test)]
+mod silent_launcher;
 #[cfg(test)]
 mod stdin_bytes;
 #[cfg(test)]

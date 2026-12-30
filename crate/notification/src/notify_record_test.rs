@@ -1,5 +1,7 @@
+use std::fs::{self, Permissions};
 use std::io;
-use std::path::Path;
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::{Path, PathBuf};
 
 use app::Exit;
 use app::test_support::sandbox::Sandbox;
@@ -17,7 +19,8 @@ use crate::test_support::notify_call::{
 };
 
 const NOT_RECORDED: &str =
-	"warning: cannot record the notification: No such file or directory (os error 2)\n";
+	"warning: cannot record the notification: Permission denied (os error 13)\n";
+const READ_ONLY: u32 = 0o400;
 
 fn replayed(run_dir: &Path) -> (String, String) {
 	let mut replay = captured(None);
@@ -115,23 +118,58 @@ fn missing_notify_send_is_recorded_and_replayed_as_a_warning() {
 	);
 }
 
+fn read_only_run(sandbox: &Sandbox) -> PathBuf {
+	let run_dir = finished_run(sandbox);
+	fs::set_permissions(
+		run_dir.join("events.jsonl"),
+		Permissions::from_mode(READ_ONLY),
+	)
+	.unwrap();
+	run_dir
+}
+
 #[test]
-fn unwritable_run_warns_after_the_notification_is_sent() {
+fn read_only_log_warns_after_the_notification_is_sent() {
 	let sandbox = Sandbox::new().unwrap();
-	let missing_run = sandbox.dir.path().join("missing-run");
-	let call = notify_call(&sandbox, Exit::Ok, Some(&missing_run), LAUNCHED);
+	let run_dir = read_only_run(&sandbox);
+	let call = notify_call(&sandbox, Exit::Ok, Some(&run_dir), LAUNCHED);
 	assert_eq!(call.sent_list.len(), 1);
 	assert_eq!(call.err, NOT_RECORDED);
-	assert!(!missing_run.exists());
 }
 
 #[test]
 fn unsent_and_unrecorded_notification_warns_twice() {
 	let sandbox = Sandbox::new().unwrap();
-	let missing_run = sandbox.dir.path().join("missing-run");
-	let call = notify_call(&sandbox, Exit::Ok, Some(&missing_run), MISSING_PROGRAM);
+	let run_dir = read_only_run(&sandbox);
+	let call = notify_call(&sandbox, Exit::Ok, Some(&run_dir), MISSING_PROGRAM);
 	assert_eq!(
 		call.err,
 		format!("warning: cannot notify: No such file or directory (os error 2)\n{NOT_RECORDED}")
 	);
+}
+
+#[test]
+fn run_whose_log_folder_was_refused_is_not_told_again() {
+	let sandbox = Sandbox::new().unwrap();
+	let never_made = sandbox.dir.path().join("never-made");
+	let call = notify_call(&sandbox, Exit::Ok, Some(&never_made), LAUNCHED);
+	assert_eq!(call.sent_list.len(), 1);
+	assert_eq!(call.err, "");
+	assert!(!never_made.exists());
+}
+
+#[test]
+fn run_whose_log_was_cut_is_not_told_again() {
+	let sandbox = Sandbox::new().unwrap();
+	let run_dir = finished_run(&sandbox);
+	let event_file = run_dir.join("events.jsonl");
+	let whole = fs::read(&event_file).unwrap();
+	let first_line = whole.split_inclusive(|byte| *byte == b'\n').next().unwrap();
+	for kept in [0, first_line.len(), first_line.len() + 5] {
+		fs::write(&event_file, &whole[..kept]).unwrap();
+		let call = notify_call(&sandbox, Exit::Ok, Some(&run_dir), LAUNCHED);
+		assert_eq!(call.sent_list.len(), 1);
+		assert_eq!(call.err, "");
+		assert_eq!(fs::read(&event_file).unwrap(), whole[..kept]);
+	}
 }

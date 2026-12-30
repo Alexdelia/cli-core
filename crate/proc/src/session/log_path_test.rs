@@ -1,9 +1,11 @@
 use std::fs;
+use std::io::{self, Write};
+use std::path::Path;
 
 use ui::{Stream, TaskId, TaskOutcome, label};
 
 use crate::test_support::millisecond::millisecond;
-use crate::test_support::paused_session::paused_session;
+use crate::test_support::paused_session::{paused_session, paused_session_with_event_opener};
 use crate::test_support::scripted_child::ScriptedChild;
 use crate::test_support::scripted_runner::ScriptedRunner;
 use crate::test_support::session_script::program;
@@ -74,7 +76,19 @@ fn run_dir_is_the_absolute_directory_of_the_session() {
 		(
 			run_dir.is_absolute(),
 			run_dir.join("events.jsonl").is_file(),
+			session.has_log(),
 		)
 	});
-	assert_eq!(run.end.value, (true, true));
+	assert_eq!(run.end.value, (true, true, true));
+}
+
+#[test]
+fn session_whose_log_was_refused_has_none() {
+	let runner = ScriptedRunner::default();
+	let refused = |_: &Path| -> io::Result<Box<dyn Write + Send>> {
+		Err(io::ErrorKind::PermissionDenied.into())
+	};
+	let run =
+		paused_session_with_event_opener(&runner, &refused, async |session| session.has_log());
+	assert!(!run.unwrap().value);
 }

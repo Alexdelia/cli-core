@@ -1,5 +1,5 @@
 use std::fs::{self, DirBuilder, File};
-use std::io::{self, BufReader, ErrorKind, Read as _};
+use std::io::{self, ErrorKind};
 use std::os::unix::fs::DirBuilderExt as _;
 use std::path::{Path, PathBuf};
 
@@ -11,8 +11,9 @@ use super::absence::absent_as_none;
 use super::age::refresh_if_old;
 use super::area::Area;
 use super::atomic_file::replace;
+use super::bounded_read::read_bounded;
 use super::regular_file::open_regular;
-use super::seal::unsealed;
+use super::seal::{CONTENT_LIMIT, sealed, unsealed};
 use crate::Key;
 
 const PRIVATE_DIR_MODE: u32 = 0o700;
@@ -80,9 +81,8 @@ impl Place {
 		let Some(file) = self.open()? else {
 			return Ok(None);
 		};
-		let mut byte_list = Vec::new();
-		BufReader::new(&file).read_to_end(&mut byte_list).map(|_| {
-			unsealed(&byte_list).map(|content| {
+		read_bounded(&file).map(|found| {
+			found.as_deref().and_then(unsealed).map(|content| {
 				refresh_if_old(&file, now);
 				content.to_vec()
 			})
@@ -99,6 +99,13 @@ impl Place {
 	pub(crate) fn replace(&self, byte_list: &[u8]) -> io::Result<()> {
 		self.create_dir()?;
 		replace(&self.shard, &self.path, byte_list)
+	}
+
+	pub(crate) fn replace_sealed(&self, content: &[u8]) -> io::Result<()> {
+		if content.len() > CONTENT_LIMIT {
+			return Err(ErrorKind::FileTooLarge.into());
+		}
+		self.replace(&sealed(content))
 	}
 
 	pub(crate) fn try_exclusive(&self, flock_call: &dyn FlockCall) -> io::Result<Option<LockFile>> {

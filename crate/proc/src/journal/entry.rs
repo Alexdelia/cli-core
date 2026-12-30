@@ -1,3 +1,5 @@
+use std::io;
+
 use jiff::Timestamp;
 use ui::{EventLog, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
 
@@ -36,6 +38,10 @@ pub(super) enum Entry {
 		at: Timestamp,
 		fragment_list: Vec<Fragment>,
 		task: Option<TaskId>,
+	},
+	LogFailed {
+		at: Timestamp,
+		error: io::Error,
 	},
 	LogPointer {
 		at: Timestamp,
@@ -99,6 +105,7 @@ impl Entry {
 				task,
 				fragment_list,
 			} => latch.observe(log.info(at, task, fragment_list)),
+			Self::LogFailed { at, error } => latch.observe(log.log_failed(at, &error)),
 			Self::LogPointer { at, label, task } => {
 				latch.observe(log.log_pointer(at, task, &label));
 			}

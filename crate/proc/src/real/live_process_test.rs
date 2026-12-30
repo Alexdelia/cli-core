@@ -13,10 +13,11 @@ fn stat(state: &str, parent: &str, session: &str) -> String {
 }
 
 #[test]
-fn parent_and_session_are_read_after_the_last_parenthesis() {
+fn parent_group_and_session_are_read_after_the_last_parenthesis() {
 	assert_eq!(
 		LiveProcess::parse(42, &stat("S", "7", "9")),
 		Some(LiveProcess {
+			group: 41,
 			identity: ProcessIdentity {
 				pid: 42,
 				start_time: 77,
@@ -32,9 +33,11 @@ fn ended_or_malformed_process_is_not_live() {
 	for text in [
 		stat("Z", "7", "9"),
 		stat("S", "x", "9"),
+		"42 (a) S 7 x 9 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 77".to_owned(),
 		stat("S", "7", "x"),
 		"garbage".to_owned(),
 		"42 (a) S".to_owned(),
+		"42 (a) S 7".to_owned(),
 		"42 (a) S 7 41".to_owned(),
 		"42 (a) S 7 41 9".to_owned(),
 	] {

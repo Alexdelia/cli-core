@@ -1,5 +1,6 @@
 use crate::error::ProcError;
 use crate::runner::Signal;
+use crate::session::End;
 use crate::signal_source::Interrupt;
 use crate::test_support::cancel_script::{event_list, killed};
 use crate::test_support::event_kind::{is_task_output, is_task_started};
@@ -18,7 +19,6 @@ use crate::test_support::session_script::{long_running, program};
 use crate::test_support::summary_outcome::summary_outcome;
 use clock::{Clock as _, SystemClock};
 use std::cell::Cell;
-use std::time::Duration;
 use ui::test_support::failing_writer::failing_event_opener;
 use ui::test_support::run_input::at;
 use ui::test_support::screen::{history_in, wrapped_row_list};
@@ -146,18 +146,22 @@ fn cancelled_run_erases_live_region() {
 }
 
 #[test]
-fn append_failure_cancels_running_child() {
-	let script = ScriptedChild::default().flooding_until(second(3600));
-	let runner = ScriptedRunner::default().child(&["yes"], script.clone());
-	let ended =
+fn lost_log_stops_no_running_child() {
+	let script = ScriptedChild::default()
+		.chunk(second(1), Stream::Stdout, &["first"])
+		.exit(second(2), Some(ChildExit::Code(3)));
+	let runner = ScriptedRunner::default().child(&["build"], script.clone());
+	let run =
 		paused_session_with_event_opener(&runner, &failing_event_opener(2), async |session| {
-			session.run(label!("yes"), None, program("yes")).await
+			session.run(label!("build"), None, program("build")).await
 		});
+	let end = run.unwrap();
 	assert_eq!(
-		format!("{:?}", ended.unwrap_err()),
-		"Log(Append(Kind(StorageFull)))"
+		end.value.unwrap().end,
+		End::Exited(Some(ChildExit::Code(3)))
 	);
-	assert_eq!(script.signal_list(), [(Duration::ZERO, Signal::Terminate)]);
+	assert_eq!(end.outcome, TaskOutcome::Failed);
+	assert_eq!(script.signal_list(), Vec::new());
 }
 
 #[test]

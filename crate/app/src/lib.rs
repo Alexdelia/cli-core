@@ -57,6 +57,9 @@ mod run_setting;
 mod run_setting_test;
 #[cfg(test)]
 mod run_test;
+mod session_launcher;
+#[cfg(test)]
+mod session_launcher_test;
 mod session_run;
 #[cfg(test)]
 mod session_run_exit_test;
@@ -86,4 +89,5 @@ pub use refusal::Refusal;
 pub use report_session_run::{opened_report_session_run, report_session_run};
 pub use run::run;
 pub use run_setting::{DefaultRunSetting, RunSetting, RunSettingSource};
+pub use session_launcher::{session_launcher, session_launcher_after};
 pub use session_run::{not_listening, not_started, opened_session_run, session_run};

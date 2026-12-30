@@ -11,7 +11,7 @@ use crate::test_support::task_record::run_started;
 use std::fs;
 use std::time::Duration;
 use ui::test_support::failing_writer::failing_event_opener;
-use ui::{ChildExit, Event, SCHEMA, TaskOutcome, encode, label};
+use ui::{ChildExit, Event, SCHEMA, TaskId, TaskOutcome, encode, label};
 
 #[test]
 fn released_leader_without_a_log_ends_the_follow() {
@@ -110,7 +110,7 @@ fn ctrl_c_ends_the_follow_and_skips_the_open_task() {
 }
 
 #[test]
-fn broken_follower_log_still_ends_the_follow() {
+fn follower_without_a_log_still_ends_the_follow() {
 	let leader = tempfile::tempdir().unwrap();
 	let dir = leader.path();
 	appended(
@@ -123,17 +123,17 @@ fn broken_follower_log_still_ends_the_follow() {
 	);
 	let released = released_after(1);
 	let runner = ScriptedRunner::default();
-	let ended =
+	let run =
 		paused_session_with_event_opener(&runner, &failing_event_opener(1), async |session| {
-			while session.task(label!("probe"), None).is_ok() {}
+			let _probe: TaskId = session
+				.task(label!("probe"), None)
+				.unwrap()
+				.finish(TaskOutcome::Passed);
 			session
 				.followed(dir, PREFIX, leader_started(), &released)
 				.await
 		});
-	assert_eq!(
-		format!("{:?}", ended.unwrap_err()),
-		"Log(Append(Kind(StorageFull)))"
-	);
+	run.unwrap().value.unwrap();
 }
 
 #[test]

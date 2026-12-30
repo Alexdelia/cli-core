@@ -7,7 +7,9 @@ use proc::{Interrupt, SessionEnd};
 use std::io;
 use std::time::Duration;
 use ui::test_support::captured::closed_stdout;
-use ui::{OutputOption, TaskOutcome, label, resource};
+use ui::test_support::failing_writer::FailingWriter;
+use ui::test_support::shared_buffer::SharedBuffer;
+use ui::{OutputOption, Stdio, TaskOutcome, Terminal, label, resource};
 
 fn end(value: Exit, outcome: TaskOutcome, interrupt: Option<Interrupt>) -> SessionEnd<Exit> {
 	SessionEnd {
@@ -103,12 +105,39 @@ fn listen_failure_is_os_error() {
 }
 
 #[test]
-fn unwritable_tmpdir_is_cant_create() {
+fn run_goes_on_without_a_log_in_an_unwritable_tmpdir() {
 	let blocker = tempfile::NamedTempFile::new().unwrap();
 	let sandbox = Sandbox::new().unwrap().with_tmpdir(blocker.path());
 	let (exit, _, err) = run_default(&sandbox);
-	assert_eq!(exit, Exit::CantCreate);
+	assert_eq!(exit, BODY_EXIT);
 	assert_eq!(err.lines().count(), 1, "{err}");
+	assert!(err.contains("the run goes on without it"), "{err}");
+}
+
+#[test]
+fn output_on_a_full_disk_is_told() {
+	let sandbox = Sandbox::new().unwrap();
+	let err = SharedBuffer::default();
+	let mut stdio = Stdio::new(
+		Box::new(FailingWriter::after(0)),
+		Box::new(err.clone()),
+		Terminal::default(),
+	);
+	let exit = session_run(
+		sandbox.context(&mut stdio),
+		label!("exec"),
+		&[],
+		OutputOption::default(),
+		async |session| {
+			session.info(None, vec![resource::label(label!("demo"))]);
+			Exit::Ok
+		},
+	);
+	assert_eq!(exit, Exit::IoError);
+	assert_eq!(
+		err.text().unwrap(),
+		"error: cannot write output: no storage space\n"
+	);
 }
 
 #[test]

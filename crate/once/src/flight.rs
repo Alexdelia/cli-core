@@ -12,6 +12,7 @@ mod run;
 mod steady_holder;
 #[cfg(test)]
 mod steady_holder_test;
+mod stored_path;
 
 pub use entry::{Flight, LocalFuture};
 pub use holder::FlightHolder;

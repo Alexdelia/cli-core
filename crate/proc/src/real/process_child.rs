@@ -161,6 +161,10 @@ where
 		self.reaped()
 	}
 
+	fn is_group_only(&self) -> bool {
+		self.sweep.is_none()
+	}
+
 	fn kill_session(&mut self) {
 		let reaped = self.reaped();
 		if let Some(sweep) = self.sweep.as_mut() {
@@ -173,11 +177,12 @@ where
 	}
 
 	fn note_session(&mut self, before: Signal) {
+		if before == Signal::Kill {
+			return self.kill_session();
+		}
 		let reaped = self.reaped();
-		match self.sweep.as_mut() {
-			Some(sweep) if before == Signal::Kill => sweep.freeze(reaped),
-			Some(sweep) => sweep.note(reaped),
-			None => {}
+		if let Some(sweep) = self.sweep.as_mut() {
+			sweep.note(reaped);
 		}
 	}
 

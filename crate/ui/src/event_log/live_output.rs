@@ -3,7 +3,7 @@ use std::path::Path;
 
 use super::sink_writer::SinkWriter;
 use crate::console::{Mode, Stdio};
-use crate::event::{Record, TerminalSize};
+use crate::event::{Event, Record, TaskId, TerminalSize};
 use crate::layout::LineShape;
 use crate::projection::{Append, Projector, RunState, Sink, TaskLog, mode_projection};
 #[cfg(feature = "report")]
@@ -18,14 +18,16 @@ pub(super) struct LiveOutput<'stdio> {
 }
 
 impl<'stdio> LiveOutput<'stdio> {
-	pub(super) fn abandon(&mut self) -> io::Result<()> {
-		let frame = self.projector.abandon();
-		self.write_each(frame)
-	}
-
 	pub(super) fn apply(&mut self, record: &Record) -> io::Result<()> {
-		let frame = self.projector.apply(record);
-		self.write_each(frame)
+		if let Some(id) = finished_task(record) {
+			self.settle_log(id);
+		}
+		let mut result = Ok(());
+		for (sink, text) in self.projector.apply(record) {
+			let written = self.write(sink, &text);
+			result = result.and(written);
+		}
+		result
 	}
 
 	pub(super) fn can_ask(&self) -> bool {
@@ -42,7 +44,11 @@ impl<'stdio> LiveOutput<'stdio> {
 	}
 
 	pub(super) fn flush(&mut self) -> io::Result<()> {
-		self.sink.flush()
+		let flushed = self.sink.flush();
+		for id in self.sink.lost_task_list() {
+			self.projector.lose_log(id);
+		}
+		flushed
 	}
 
 	pub(super) fn hold_live(&mut self) -> io::Result<()> {
@@ -98,6 +104,12 @@ impl<'stdio> LiveOutput<'stdio> {
 		}
 	}
 
+	fn note_loss(&mut self, id: TaskId) {
+		if self.sink.has_lost(Sink::TaskLog(id)) {
+			self.projector.lose_log(id);
+		}
+	}
+
 	pub(super) fn release_live(&mut self) -> (io::Result<()>, usize) {
 		let frame = self.projector.release_live();
 		let restored = self.sink.restore_terminal();
@@ -115,6 +127,11 @@ impl<'stdio> LiveOutput<'stdio> {
 		self.write_frame(frame)
 	}
 
+	fn settle_log(&mut self, id: TaskId) {
+		self.sink.flush_log(Sink::TaskLog(id));
+		self.note_loss(id);
+	}
+
 	pub(super) fn size(&self) -> Option<TerminalSize> {
 		self.sink.size()
 	}
@@ -127,18 +144,33 @@ impl<'stdio> LiveOutput<'stdio> {
 		self.sink.stdio()
 	}
 
-	fn write_each(&mut self, frame: Vec<(Sink, String)>) -> io::Result<()> {
-		let mut result = Ok(());
-		for (sink, text) in frame {
-			let written = self.sink.write(sink, &text, self.projector.state());
-			result = result.and(written);
+	pub(super) const fn take_file_failure(&mut self) -> Option<io::Error> {
+		self.sink.take_file_failure()
+	}
+
+	fn write(&mut self, sink: Sink, text: &str) -> io::Result<()> {
+		let written = self.sink.write(sink, text, self.projector.state());
+		if let Some(id) = sink.task() {
+			self.note_loss(id);
 		}
-		result
+		written
 	}
 
 	fn write_frame(&mut self, frame: Vec<(Sink, String)>) -> io::Result<()> {
 		frame
 			.into_iter()
-			.try_for_each(|(sink, text)| self.sink.write(sink, &text, self.projector.state()))
+			.try_for_each(|(sink, text)| self.write(sink, &text))
 	}
+}
+
+const fn finished_task(record: &Record) -> Option<TaskId> {
+	let Event::TaskFinished {
+		duration_ms: _duration_ms,
+		exit: _exit,
+		outcome: _outcome,
+	} = record.event
+	else {
+		return None;
+	};
+	record.task
 }

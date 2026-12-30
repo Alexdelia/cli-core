@@ -1,4 +1,7 @@
+use super::bounded_read::READ_LIMIT;
 use crate::ContentHash;
+
+pub(crate) const CONTENT_LIMIT: usize = READ_LIMIT.saturating_sub(ContentHash::BYTE_COUNT);
 
 pub(crate) fn sealed(content: &[u8]) -> Vec<u8> {
 	[&ContentHash::of(content).to_byte_array(), content].concat()

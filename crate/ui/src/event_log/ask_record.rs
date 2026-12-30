@@ -35,8 +35,7 @@ fn ready_to_ask(recorder: &mut Recorder<'_>) -> Result<bool, LogError> {
 	if !recorder.can_ask() {
 		return Ok(false);
 	}
-	recorder.hand_over()?;
-	Ok(true)
+	recorder.hand_over().map(|()| true)
 }
 
 fn record_outcome(

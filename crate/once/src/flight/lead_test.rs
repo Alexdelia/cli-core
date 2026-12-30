@@ -74,15 +74,28 @@ fn text_left_by_a_crashed_lead_names_no_one() {
 }
 
 #[test]
-fn run_that_cannot_be_written_as_text_still_leads() {
+fn run_folder_of_any_byte_is_told_to_the_others() {
 	let scratch = ScratchStore::new().unwrap();
 	let flight = scratch.store.flight(&sample_key("lint"));
 	let run = FlightRun {
-		run_dir: PathBuf::from(OsString::from_vec(vec![0xFF])),
+		run_dir: PathBuf::from(OsString::from_vec(b"/run/\xff\n".to_vec())),
 		..sample_run("first")
 	};
 	let lead = flight.try_lead(&run).unwrap().unwrap();
-	assert_eq!(flight.holder().unwrap(), Some(FlightHolder::Unnamed));
+	assert_eq!(flight.holder().unwrap(), Some(FlightHolder::Named(run)));
+	drop(lead);
+}
+
+#[test]
+fn text_that_names_no_run_leaves_the_lead_unnamed() {
+	let scratch = ScratchStore::new().unwrap();
+	let key = sample_key("lint");
+	let flight = scratch.store.flight(&key);
+	let lead = flight.try_lead(&sample_run("first")).unwrap().unwrap();
+	for text in ["", "garbage", r#"{"label":"first","run_dir":7}"#] {
+		fs::write(scratch.entry("flight", &key), text).unwrap();
+		assert_eq!(flight.holder().unwrap(), Some(FlightHolder::Unnamed));
+	}
 	drop(lead);
 }
 

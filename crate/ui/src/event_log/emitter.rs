@@ -1,5 +1,6 @@
 #[cfg(feature = "report")]
 mod report;
+mod run_log;
 
 use std::fmt::{self, Debug, Formatter};
 use std::path::Path;
@@ -11,10 +12,8 @@ use super::ask_record::{ask_confirm, ask_pick};
 #[cfg(any(test, feature = "test-util"))]
 use super::event_opener::EventOpener;
 use super::event_opener::create_event_file;
-use super::log_pointer::record_log_pointer;
 use super::recorder::Recorder;
 use super::run_close::{close, finish_running};
-use super::run_lock::RunLock;
 use super::run_opening::{RunOpening, record_start};
 use super::run_tally::RunTally;
 use super::{LogError, ResizeListener, RunHeaderInput, TaskEnd, TaskStart};
@@ -23,12 +22,10 @@ use crate::console::{Mode, Stdio};
 use crate::event::{ChildLine, Event, Notice, Stream, TaskId, TaskOutcome, TerminalSize};
 use crate::fragment::Fragment;
 use crate::level::Level;
-use crate::resource::Label;
 #[cfg(any(test, feature = "test-util"))]
 use crate::run_dir::DEFAULT_RETENTION;
 
 pub struct EventLog<'stdio> {
-	_lock: RunLock,
 	closed: bool,
 	mode: Mode,
 	opened_at: Timestamp,
@@ -144,20 +141,6 @@ impl<'stdio> EventLog<'stdio> {
 		self.recorder.is_broken()
 	}
 
-	#[must_use]
-	pub fn log_path(&self, task: TaskId) -> Option<&Path> {
-		self.recorder.state().written_log_path(task)
-	}
-
-	pub fn log_pointer(
-		&mut self,
-		at: Timestamp,
-		task: Option<TaskId>,
-		label: &Label,
-	) -> Result<(), LogError> {
-		record_log_pointer(&mut self.recorder, at, task, label)
-	}
-
 	pub fn on_resize(&mut self, listener: ResizeListener) {
 		self.recorder.listen(listener);
 	}
@@ -181,9 +164,8 @@ impl<'stdio> EventLog<'stdio> {
 		mode: Mode,
 		opening: RunOpening<'_>,
 	) -> Result<Self, LogError> {
-		let (recorder, lock, unswept) = opening.open_plain(stdio, root, &header, mode)?;
+		let (recorder, unswept) = opening.open_plain(stdio, root, &header, mode);
 		let mut log = Self {
-			_lock: lock,
 			closed: false,
 			mode,
 			opened_at: recorder.last_at(),
@@ -192,8 +174,7 @@ impl<'stdio> EventLog<'stdio> {
 			report_config: None,
 			tally: RunTally::default(),
 		};
-		record_start(&mut log.recorder, header, unswept.then_some(root))?;
-		Ok(log)
+		record_start(&mut log.recorder, header, unswept.then_some(root)).map(|()| log)
 	}
 
 	#[cfg(any(test, feature = "test-util"))]
@@ -293,7 +274,6 @@ impl Drop for EventLog<'_> {
 			let duration = self.recorder.since(self.opened_at);
 			let _closed = close(&mut self.recorder, &mut self.tally, true, duration);
 		}
-		self.recorder.abandon_if_broken();
 		let _flushed = self.recorder.flush();
 	}
 }

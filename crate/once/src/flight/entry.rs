@@ -26,7 +26,9 @@ impl Flight {
 
 	fn current_holder(&self) -> io::Result<Option<FlightHolder>> {
 		if self.is_held()? {
-			self.place.open().map(|found| found.map(FlightHolder::read))
+			self.place
+				.open()
+				.map(|found| found.as_ref().map(FlightHolder::read))
 		} else {
 			Ok(None)
 		}

@@ -1,5 +1,5 @@
 use app::{Exit, Refusal};
-use proc::{End, Program, SpawnError, spawn_refusal_prose};
+use proc::{End, Program, SpawnError, spawn_refusal_help, spawn_refusal_prose};
 use ui::resource::child_tail;
 use ui::{Notice, prose};
 
@@ -20,7 +20,10 @@ pub fn failed_run(program: &Program, end: &BareEnd) -> Refusal {
 #[must_use]
 pub fn spawn_refused(program: &Program, error: &SpawnError) -> Refusal {
 	Refusal::new(
-		Notice::from(spawn_refusal_prose(&program.invocation().argv, error)),
+		Notice {
+			help: spawn_refusal_help(error),
+			prose: spawn_refusal_prose(&program.invocation().argv, error),
+		},
 		Exit::from(End::SpawnFailed(error.kind)),
 	)
 }

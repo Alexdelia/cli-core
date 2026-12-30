@@ -5,6 +5,7 @@ mod diagnostic;
 mod error;
 mod guard;
 mod journal;
+mod launcher;
 mod live_start_time;
 #[cfg(test)]
 mod live_start_time_test;
@@ -25,6 +26,7 @@ pub use detach::{Launched, detach};
 pub use diagnostic::{PreSessionBuffer, default_log_filter};
 pub use error::ProcError;
 pub use guard::Guard;
+pub use launcher::{Launch, LaunchEnd, OwnLauncher};
 pub use live_start_time::live_start_time;
 pub use program::{EnvSetting, Program, UninheritedEnv};
 pub use real::Real;
@@ -32,7 +34,7 @@ pub use redaction::Redaction;
 pub use replay::{Replay, ReplayError};
 pub use runner::{
 	Child, ChildChunk, ChildEvent, LocalFuture, Runner, Signal, SpawnError, SpawnErrorKind,
-	spawn_refusal_prose,
+	spawn_refusal_help, spawn_refusal_prose,
 };
 pub use session::{
 	BoundedRun, End, Finished, RunBound, RunHook, RunStop, Session, SessionEnd, SessionError,

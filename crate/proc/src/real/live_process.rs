@@ -6,39 +6,43 @@ use rustix::process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal};
 use crate::live_start_time::{live_start_time, process_stat, stat_field_list, stat_start_time};
 
 const PARENT_INDEX: usize = 1;
+const GROUP_INDEX: usize = 2;
 const SESSION_INDEX: usize = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct ProcessIdentity {
+pub(crate) struct ProcessIdentity {
 	pub pid: u32,
 	pub start_time: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct LiveProcess {
+pub(crate) struct LiveProcess {
+	pub group: u32,
 	pub identity: ProcessIdentity,
 	pub parent: u32,
 	pub session: u32,
 }
 
 impl LiveProcess {
-	pub(super) const fn leads_session(&self) -> bool {
+	pub(crate) const fn leads_session(&self) -> bool {
 		self.identity.pid == self.session
 	}
 
-	pub(super) fn parse(pid: u32, stat: &str) -> Option<Self> {
+	pub(crate) fn parse(pid: u32, stat: &str) -> Option<Self> {
 		let field_list = stat_field_list(stat);
 		let parent = field_list.get(PARENT_INDEX)?.parse().ok()?;
+		let group = field_list.get(GROUP_INDEX)?.parse().ok()?;
 		let session = field_list.get(SESSION_INDEX)?.parse().ok()?;
 		let start_time = stat_start_time(&field_list)?;
 		Some(Self {
+			group,
 			identity: ProcessIdentity { pid, start_time },
 			parent,
 			session,
 		})
 	}
 
-	fn read(pid: u32) -> Option<Self> {
+	pub(crate) fn read(pid: u32) -> Option<Self> {
 		let stat = process_stat(pid)?;
 		Self::parse(pid, &stat)
 	}

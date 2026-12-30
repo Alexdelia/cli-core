@@ -65,7 +65,7 @@ fn log_thread_flushes_after_draining() {
 	});
 	let write_offset_list = gate.write_offset_list();
 	let text = gate.text();
-	assert_eq!(write_offset_list.len(), 4);
+	assert_eq!(write_offset_list.len(), 5);
 	assert_eq!(
 		text.get(write_offset_list[2]..write_offset_list[3])
 			.unwrap()

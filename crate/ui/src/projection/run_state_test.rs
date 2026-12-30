@@ -86,3 +86,16 @@ fn unrelated_event_observes_nothing() {
 	assert!(state.observe(&no_id).is_none());
 	assert!(state.observe(&script::output(5, "x")).is_none());
 }
+
+#[test]
+fn lost_log_keeps_its_name_and_is_pointed_to_no_more() {
+	let mut state = RunState::new(PathBuf::from("/run"));
+	feed(&mut state, &[script::started(1, "build")]);
+	let path = Path::new("/run/build.log");
+	assert_eq!(state.log_path(TaskId(1)), Some(path));
+	for id in [1, 2] {
+		state.lose_log(TaskId(id));
+	}
+	assert_eq!(state.log_path(TaskId(1)), None);
+	assert_eq!(state.task(TaskId(1)).unwrap().log_path(), path);
+}

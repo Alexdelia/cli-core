@@ -1,8 +1,9 @@
+use std::io;
 use std::time::Duration;
 
 use app::{Exit, Refusal};
-use proc::Program;
 use proc::test_support::scripted_child::ScriptedChild;
+use proc::{Program, SpawnError, SpawnErrorKind};
 use ui::test_support::captured::captured;
 use ui::test_support::preset_mode::PLAIN;
 use ui::{ChildExit, Stream};
@@ -27,6 +28,16 @@ fn spawn_refused_names_the_command_and_exits_not_found() {
 	assert_eq!(refusal.exit(), Exit::Code(127));
 	let text = reported(&refusal);
 	assert!(text.starts_with("error: cannot run tool build"), "{text:?}");
+}
+
+#[test]
+fn spawn_refused_without_a_launcher_says_what_to_install() {
+	let error = SpawnError {
+		kind: SpawnErrorKind::LauncherMissing,
+		source: io::ErrorKind::NotFound.into(),
+	};
+	let text = reported(&spawn_refused(&program(), &error));
+	assert!(text.ends_with("help: install util-linux\n"), "{text:?}");
 }
 
 #[test]

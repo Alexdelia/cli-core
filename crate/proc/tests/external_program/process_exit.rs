@@ -12,10 +12,7 @@ const PROBE_INTERVAL: Duration = Duration::from_millis(10);
 const PROBE_COUNT: usize = 100;
 
 fn gone(pid: i32) -> bool {
-	fs::read_to_string(format!("/proc/{pid}/stat")).map_or(true, |stat| {
-		stat.rsplit_once(") ")
-			.is_some_and(|(_, rest)| rest.starts_with('Z'))
-	})
+	state(pid).is_none_or(|state| state == 'Z')
 }
 
 pub(crate) fn pid_list(line: &ChildLine) -> Vec<i32> {
@@ -25,6 +22,13 @@ pub(crate) fn pid_list(line: &ChildLine) -> Vec<i32> {
 		.map(str::parse)
 		.collect::<Result<_, _>>()
 		.unwrap()
+}
+
+pub(crate) fn state(pid: i32) -> Option<char> {
+	let stat = fs::read(format!("/proc/{pid}/stat")).ok()?;
+	let text = String::from_utf8_lossy(&stat).into_owned();
+	let (_, rest) = text.rsplit_once(") ")?;
+	rest.chars().next()
 }
 
 pub(crate) async fn still_alive(pid_list: &[i32]) -> Vec<i32> {
@@ -46,9 +50,9 @@ pub(crate) fn survivor_list(pid_list: &[i32]) -> Vec<i32> {
 	runtime.block_on(still_alive(pid_list))
 }
 
-pub(crate) fn token_survivor_list(token: &str) -> Vec<i32> {
+pub(crate) fn token_holder_list(token: &str) -> Vec<i32> {
 	let entry = format!("{TOKEN_NAME}={token}");
-	let holder_list: Vec<i32> = fs::read_dir("/proc")
+	fs::read_dir("/proc")
 		.unwrap()
 		.flatten()
 		.filter_map(|process| process.file_name().to_string_lossy().parse().ok())
@@ -58,6 +62,9 @@ pub(crate) fn token_survivor_list(token: &str) -> Vec<i32> {
 					.any(|pair| pair == entry.as_bytes())
 			})
 		})
-		.collect();
-	survivor_list(&holder_list)
+		.collect()
+}
+
+pub(crate) fn token_survivor_list(token: &str) -> Vec<i32> {
+	survivor_list(&token_holder_list(token))
 }

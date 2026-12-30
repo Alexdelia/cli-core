@@ -1,5 +1,5 @@
 use super::{QUEUE_BYTE_LIMIT, log_thread};
-use crate::error::ProcError;
+use crate::test_support::block_on::block_on;
 use crate::test_support::cancelled::wait_cancelled;
 use crate::test_support::child_chunk::child_chunk;
 use crate::test_support::closed::closed;
@@ -7,6 +7,7 @@ use crate::test_support::journal_feed::{OVERSIZED_LINE_LEN, passed};
 use crate::test_support::reserved::reserved;
 use crate::test_support::run_input::{PLAIN, header, stdio};
 use std::io;
+use std::path::Path;
 use std::thread;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
@@ -17,16 +18,28 @@ use ui::test_support::recorded::event_list;
 use ui::test_support::run_input::{at, task_start};
 use ui::test_support::shared_buffer::SharedBuffer;
 use ui::{
-	ChildExit, Event, EventLog, Stdio, Stream, TaskId, TaskOutcome, Terminal, TransformId, decode,
+	ChildExit, Event, EventLog, Stdio, Stream, TaskEnd, TaskOutcome, Terminal, TransformId, decode,
 	label, prose, resource,
 };
 
+fn told_loss(run_dir: &Path) -> String {
+	format!(
+		"warning: cannot write run log in {run_dir}: no storage space, the run goes on without it\n",
+		run_dir = run_dir.display()
+	)
+}
+
 #[test]
-fn flush_error_breaks_the_log() {
+fn run_goes_on_without_its_log_and_says_so_once() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let accepted = SharedBuffer::default();
-	let mut stdio = stdio(Box::new(io::sink()));
+	let (out, err) = (SharedBuffer::default(), SharedBuffer::default());
+	let mut stdio = Stdio::new(
+		Box::new(out.clone()),
+		Box::new(err.clone()),
+		Terminal::default(),
+	);
 	let log = EventLog::open_with(
 		&mut stdio,
 		&root,
@@ -36,28 +49,26 @@ fn flush_error_breaks_the_log() {
 		&recording_event_opener(1, accepted.clone()),
 	)
 	.unwrap();
+	let run_dir = log.run_dir().to_path_buf();
 	let cancel = CancellationToken::new();
 	let closed = thread::scope(|scope| {
 		let (journal, log_thread) = log_thread(scope, log, cancel.clone(), QUEUE_BYTE_LIMIT);
-		let id = journal.start(at(1), task_start(label!("build"))).unwrap();
-		journal.output(
-			at(2),
-			id,
-			child_chunk(Stream::Stdout, &["a", "b", "c"]),
-			reserved(&journal, 3),
-		);
-		wait_cancelled(&cancel);
+		let build = journal.start(at(1), task_start(label!("build"))).unwrap();
+		block_on(journal.flushed());
+		assert_eq!(err.text().unwrap(), told_loss(&run_dir));
+		journal.finish_task(at(2), build, passed(1));
+		journal.log_failed(at(2), io::ErrorKind::ReadOnlyFilesystem.into());
 		journal.info(at(3), None, vec![resource::label(label!("late"))]);
-		assert_eq!(
-			journal.start(at(4), task_start(label!("test"))),
-			Err(ProcError::LogBroken)
-		);
+		let test = journal.start(at(4), task_start(label!("test"))).unwrap();
+		journal.finish_task(at(5), test, passed(1));
 		closed(log_thread.close(at(5), Duration::from_millis(5), false, false))
 	});
-	let error = closed.unwrap_err();
+	assert_eq!(closed.unwrap(), TaskOutcome::Passed);
+	assert!(!cancel.is_cancelled());
+	assert_eq!(err.text().unwrap(), told_loss(&run_dir));
 	assert_eq!(
-		error.to_string(),
-		"cannot append to the event log: no storage space"
+		out.text().unwrap(),
+		"OK build 1ms\ninfo: late\nOK test 1ms\nOK 2|0/2 5ms\n"
 	);
 	let seq_list: Vec<u64> = accepted
 		.text()
@@ -69,10 +80,11 @@ fn flush_error_breaks_the_log() {
 }
 
 #[test]
-fn append_error_inside_a_chunk_breaks_the_log_once() {
+fn log_lost_inside_a_chunk_keeps_the_rest_of_the_chunk() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
-	let mut stdio = stdio(Box::new(io::sink()));
+	let out = SharedBuffer::default();
+	let mut stdio = stdio(Box::new(out.clone()));
 	let log = EventLog::open_with(
 		&mut stdio,
 		&root,
@@ -82,23 +94,29 @@ fn append_error_inside_a_chunk_breaks_the_log_once() {
 		&recording_event_opener(1, SharedBuffer::default()),
 	)
 	.unwrap();
-	let cancel = CancellationToken::new();
 	let closed = thread::scope(|scope| {
-		let (journal, log_thread) = log_thread(scope, log, cancel.clone(), QUEUE_BYTE_LIMIT);
+		let (journal, log_thread) =
+			log_thread(scope, log, CancellationToken::new(), QUEUE_BYTE_LIMIT);
+		let build = journal.start(at(1), task_start(label!("build"))).unwrap();
 		let oversized = "x".repeat(OVERSIZED_LINE_LEN);
 		journal.output(
 			at(2),
-			TaskId(0),
-			child_chunk(Stream::Stdout, &[&oversized, "b"]),
-			reserved(&journal, OVERSIZED_LINE_LEN + 1),
+			build,
+			child_chunk(Stream::Stdout, &[&oversized, "rest"]),
+			reserved(&journal, OVERSIZED_LINE_LEN + 4),
 		);
-		wait_cancelled(&cancel);
+		journal.finish_task(
+			at(3),
+			build,
+			TaskEnd {
+				outcome: TaskOutcome::Failed,
+				..passed(1)
+			},
+		);
 		closed(log_thread.close(at(3), Duration::from_millis(3), false, false))
 	});
-	assert_eq!(
-		closed.unwrap_err().to_string(),
-		"cannot append to the event log: no storage space"
-	);
+	assert_eq!(closed.unwrap(), TaskOutcome::Failed);
+	assert!(out.text().unwrap().contains("build | rest\n"));
 }
 
 #[test]
