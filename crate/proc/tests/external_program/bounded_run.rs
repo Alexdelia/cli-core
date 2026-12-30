@@ -29,7 +29,7 @@ fn limit_kills_a_child_ignoring_terminate_and_its_grandchild() {
 				..RunHook::default()
 			},
 			limit: Some(LIMIT),
-			stopped: None,
+			..RunBound::default()
 		};
 		let program = bash(&format!(
 			"trap '' TERM; sleep 100 & echo \"$$ $!\" >'{path}'; wait",
@@ -64,8 +64,8 @@ fn stop_ends_the_group_and_the_run_is_not_failed() {
 				line: &line,
 				..RunHook::default()
 			},
-			limit: None,
 			stopped: Some(Box::pin(ready.notified())),
+			..RunBound::default()
 		};
 		let program = bash("sleep 100 & echo \"$$ $!\"; wait");
 		let bounded = session
@@ -94,6 +94,7 @@ fn stop_ends_the_group_and_the_run_is_not_failed() {
 			passed: 0,
 			skipped: None,
 			total: 1,
+			waiting: 0,
 		}
 	)));
 }

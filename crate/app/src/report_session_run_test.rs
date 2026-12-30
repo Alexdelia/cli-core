@@ -34,6 +34,7 @@ fn assert_report_log(event_list: &[Event]) {
 			passed,
 			skipped,
 			total,
+			waiting: _waiting,
 		} = event
 		{
 			Some((cached, failed, outcome, passed, skipped, total))

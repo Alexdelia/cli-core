@@ -17,6 +17,7 @@ type Cancelled = Pin<Box<WaitForCancellationFutureOwned>>;
 pub(crate) struct Escalation<'tree> {
 	active: CancellationToken,
 	cancelled: bool,
+	grace: Duration,
 	kill: Cancelled,
 	killed: bool,
 	soft: Cancelled,
@@ -66,6 +67,7 @@ impl<'tree> Escalation<'tree> {
 		Self {
 			active: tree.active().clone(),
 			cancelled: false,
+			grace: GRACE,
 			kill: Box::pin(tree.kill().clone().cancelled_owned()),
 			killed: false,
 			soft: Box::pin(tree.active().clone().cancelled_owned()),
@@ -83,10 +85,11 @@ impl<'tree> Escalation<'tree> {
 	pub(crate) fn sent(&mut self, signal: Signal, group_gone: bool, clock: &dyn Clock) {
 		self.stage = match (signal, group_gone) {
 			(Signal::Kill, _) => Stage::sleeping(Phase::Draining, clock.sleep(DRAIN)),
-			(_, false) => Stage::sleeping(Phase::Graced, clock.sleep(GRACE)),
-			(_, true) => {
-				Stage::sleeping(Phase::GroupGone, clock.sleep(GRACE.saturating_add(DRAIN)))
-			}
+			(_, false) => Stage::sleeping(Phase::Graced, clock.sleep(self.grace)),
+			(_, true) => Stage::sleeping(
+				Phase::GroupGone,
+				clock.sleep(self.grace.saturating_add(DRAIN)),
+			),
 		};
 	}
 
@@ -98,6 +101,11 @@ impl<'tree> Escalation<'tree> {
 	pub(crate) fn terminate(&mut self) {
 		self.stage = Stage::at(Phase::Terminating);
 		self.terminated = true;
+	}
+
+	pub(crate) fn waiting(mut self, grace: Option<Duration>) -> Self {
+		self.grace = grace.unwrap_or(GRACE);
+		self
 	}
 }
 

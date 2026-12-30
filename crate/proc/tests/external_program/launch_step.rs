@@ -1,10 +1,12 @@
 use std::env;
 use std::ffi::OsString;
 use std::fs;
+use std::io;
+use std::path::PathBuf;
 
-use proc::{End, LaunchEnd, OwnLauncher, SpawnErrorKind};
+use proc::{End, LaunchEnd, LaunchStep, OwnLauncher, SpawnErrorKind};
 use rustix::process::{getpid, getsid};
-use ui::{ChildExit, Prose, label, prose};
+use ui::{ChildExit, Prose, label, prose, resource};
 
 use crate::real_session::{bash, real_session};
 
@@ -14,17 +16,60 @@ const COMMAND: &str = r#"read -r step <"$LAUNCH_STEP_FILE"; echo "command after 
 const BASH: [&str; 3] = ["bash", "-c", COMMAND];
 const INNER_SCRIPT: &str = "\"$@\"\nexit $?";
 const ONE_PASSED: &str = "test result: ok. 1 passed;";
+const TOLD: &str = r#"leading=true ["a b", "--"]"#;
 
-fn become_command_after(command: &[&str], step: impl FnOnce() -> Result<(), Prose>) -> LaunchEnd {
-	let argument_list: Vec<OsString> = ["demo", "launch-child", "--"]
-		.iter()
-		.chain(command)
-		.map(OsString::from)
-		.collect();
+struct RefusedStep;
+
+impl LaunchStep for RefusedStep {
+	fn before_command(&mut self, _word_list: &[OsString]) -> Result<(), Prose> {
+		Err(prose!("no tracer"))
+	}
+}
+
+struct WritingStep {
+	file: PathBuf,
+	told: String,
+}
+
+impl LaunchStep for WritingStep {
+	fn before_command(&mut self, word_list: &[OsString]) -> Result<(), Prose> {
+		let is_leader = getsid(None) == Ok(getpid());
+		self.told = format!("leading={is_leader} {word_list:?}");
+		fs::write(&self.file, format!("{told}\n", told = self.told))
+			.map_err(|error| prose!("cannot write: {}", resource::io_error(&error)))
+	}
+
+	fn command_not_started(&mut self, error: &io::Error) {
+		let told = format!("{told} {kind:?}", told = self.told, kind = error.kind());
+		fs::write(&self.file, told).unwrap();
+	}
+}
+
+fn become_command_after(command: &[&str], step: impl LaunchStep) -> LaunchEnd {
+	let argument_list: Vec<OsString> = [
+		"demo",
+		"launch-child",
+		"--word",
+		"a b",
+		"--word",
+		"--",
+		"--",
+	]
+	.iter()
+	.chain(command)
+	.map(OsString::from)
+	.collect();
 	LAUNCHER
 		.enter(&argument_list)
 		.unwrap()
 		.become_command_after(step)
+}
+
+fn writing_step(file: OsString) -> WritingStep {
+	WritingStep {
+		file: file.into(),
+		told: String::new(),
+	}
 }
 
 #[test]
@@ -33,11 +78,7 @@ fn command_after_a_step() {
 	let Some(step_file) = env::var_os(STEP_ENV) else {
 		return;
 	};
-	let launch_end = become_command_after(&BASH, || {
-		let is_leader = getsid(None) == Ok(getpid());
-		fs::write(step_file, format!("leading={is_leader}\n")).unwrap();
-		Ok(())
-	});
+	let launch_end = become_command_after(&BASH, writing_step(step_file));
 	panic!("{launch_end:?}");
 }
 
@@ -48,7 +89,7 @@ fn command_after_a_refused_step() {
 		return;
 	}
 	assert_eq!(
-		become_command_after(&BASH, || Err(prose!("no tracer"))),
+		become_command_after(&BASH, RefusedStep),
 		LaunchEnd {
 			end: End::SpawnFailed(SpawnErrorKind::Other),
 			refusal: Some(prose!("no tracer")),
@@ -62,13 +103,14 @@ fn missing_command_after_a_step() {
 	let Some(step_file) = env::var_os(STEP_ENV) else {
 		return;
 	};
-	let launch_end = become_command_after(&["demo-no-such-program"], || {
-		fs::write(&step_file, "done").unwrap();
-		Ok(())
-	});
+	let launch_end =
+		become_command_after(&["demo-no-such-program"], writing_step(step_file.clone()));
 	assert_eq!(launch_end.end, End::SpawnFailed(SpawnErrorKind::NotFound));
 	assert!(launch_end.refusal.is_some());
-	assert_eq!(fs::read_to_string(step_file).unwrap(), "done");
+	assert_eq!(
+		fs::read_to_string(step_file).unwrap(),
+		format!("{TOLD} NotFound")
+	);
 }
 
 fn output_of(inner_test: &str) -> String {
@@ -94,7 +136,7 @@ fn output_of(inner_test: &str) -> String {
 fn step_runs_in_the_new_session_before_the_command() {
 	let output = output_of("launch_step::command_after_a_step");
 	assert!(
-		output.contains("command after the step leading=true"),
+		output.contains(&format!("command after the step {TOLD}")),
 		"{output}"
 	);
 	assert!(!output.contains(ONE_PASSED), "{output}");

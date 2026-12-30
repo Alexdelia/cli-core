@@ -10,6 +10,7 @@ name = "notification"
 
 [dependencies]
 app.workspace = true
+doctor.workspace = true
 jiff.workspace = true
 proc.workspace = true
 ui = { workspace = true, features = ["notification"] }

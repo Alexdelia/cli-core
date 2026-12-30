@@ -78,6 +78,7 @@ fn stopped_run_counts_neither_as_failed_nor_as_passed() {
 			skipped: None,
 			total: 1,
 			duration_ms: 2000,
+			waiting: 0,
 		})
 	);
 }
@@ -171,7 +172,7 @@ fn bounded_run_calls_its_hook() {
 				..RunHook::default()
 			},
 			limit: Some(second(1)),
-			stopped: None,
+			..RunBound::default()
 		};
 		let _bounded = session
 			.run_bounded(label!("serve"), None, program("serve"), bound)

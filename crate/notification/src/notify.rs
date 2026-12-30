@@ -3,13 +3,14 @@ use std::path::Path;
 
 use app::{Context, Exit};
 use jiff::Timestamp;
+use proc::SpawnErrorKind;
 use ui::resource::{Outcome, io_error, notified};
 use ui::run_dir::run_outcome;
-use ui::{Event, Notice, OutputOption, Prose, mode, prose, record_appended, report_warning};
+use ui::{Event, Level, Notice, OutputOption, Prose, mode, prose, record_appended, report_warning};
 
-use crate::Notification;
-use crate::notify_program::notify_program;
+use crate::notify_program::{NOTIFY_SEND, notify_program};
 use crate::send_refusal::send_refusal;
+use crate::{Notification, can_notify};
 
 pub fn notify(
 	context: &mut Context<'_>,
@@ -45,6 +46,13 @@ fn sent(
 			notification.target,
 			notification.command,
 		)]),
+		Err(error) if error.kind == SpawnErrorKind::NotFound && !can_notify(context.env) => {
+			Event::Debug {
+				level: Level::Debug,
+				message: format!("not notified: {NOTIFY_SEND} is not on PATH"),
+				target: env!("CARGO_CRATE_NAME").to_owned(),
+			}
+		}
 		Err(error) => {
 			let notice = send_refusal(&error);
 			warned(context, option, &notice);

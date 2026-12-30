@@ -80,6 +80,7 @@ fn session_records_message_and_task_handle() {
 					skipped: None,
 					total: 1,
 					duration_ms: 1250,
+					waiting: 0,
 				}
 			),
 		]
@@ -151,6 +152,7 @@ fn forced_failure_fails_a_run_without_failed_task() {
 			skipped: None,
 			total: 1,
 			duration_ms: 0,
+			waiting: 0,
 		}
 	);
 }
@@ -172,6 +174,7 @@ fn work_done_before_the_session_counts_in_the_run_duration() {
 			skipped: None,
 			total: 0,
 			duration_ms: 42,
+			waiting: 0,
 		}
 	);
 }

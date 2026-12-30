@@ -103,6 +103,7 @@ fn cancelled_run_ends_with_summary() {
 				skipped: None,
 				total: 1,
 				duration_ms: 1000,
+				waiting: 0,
 			},
 		]
 	);

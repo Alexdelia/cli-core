@@ -35,6 +35,7 @@ fn report_tally_counts_executed_rows_only_and_tracks_failed() {
 			passed: 1,
 			skipped: Some(1),
 			total: 2,
+			waiting: 0,
 		}
 	);
 }
@@ -55,6 +56,7 @@ fn report_tally_forced_failure_keeps_zero_failed_count() {
 			passed: 0,
 			skipped: Some(0),
 			total: 0,
+			waiting: 0,
 		}
 	);
 }
@@ -76,6 +78,7 @@ fn non_report_tally_keeps_old_counts_and_omits_failed_count() {
 			passed: 1,
 			skipped: None,
 			total: 1,
+			waiting: 0,
 		}
 	);
 }
@@ -97,6 +100,7 @@ fn report_tally_ignores_trace_tasks_in_counts() {
 			passed: 0,
 			skipped: Some(0),
 			total: 0,
+			waiting: 0,
 		}
 	);
 }
@@ -111,4 +115,25 @@ fn open_report_rows_are_taken_for_close() {
 	tally.report_finished(id(0), ReportOutcome::Passed);
 	assert_eq!(tally.take_report_open(), vec![id(1), id(2)]);
 	assert_eq!(tally.take_report_open(), Vec::<ReportRowId>::new());
+}
+
+#[test]
+fn run_that_left_a_row_waiting_has_not_passed() {
+	let mut tally = RunTally::report();
+	tally.report_waiting(id(0));
+	tally.report_finished(id(0), ReportOutcome::Waiting);
+	let outcome = tally.outcome(false);
+	assert_eq!(
+		tally.summary(outcome, 3),
+		Event::Summary {
+			cached: Some(0),
+			duration_ms: 3,
+			failed: Some(0),
+			outcome: TaskOutcome::Failed,
+			passed: 0,
+			skipped: Some(0),
+			total: 0,
+			waiting: 1,
+		}
+	);
 }

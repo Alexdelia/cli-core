@@ -38,6 +38,7 @@ pub(crate) fn final_line_list(
 				passed,
 				skipped: _skipped,
 				total,
+				waiting: _waiting,
 			},
 			_,
 		) => vec![summary(state, outcome, (passed, total), duration_ms, shape)],

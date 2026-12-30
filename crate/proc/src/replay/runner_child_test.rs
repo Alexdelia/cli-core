@@ -10,7 +10,9 @@ use crate::test_support::task_record::{
 };
 use clock::Clock as _;
 use ui::test_support::run_input::at;
-use ui::{ChildExit, Event, Level, Record, Stream, TaskId, TaskOutcome, TerminalSize, label};
+use ui::{
+	ChildExit, Event, Level, Record, Stream, TaskId, TaskOutcome, TerminalSize, label, prose,
+};
 
 #[tokio::test(start_paused = true)]
 async fn replay_signal_exits_with_forwarded_signal() {
@@ -171,6 +173,9 @@ async fn replay_ignores_events_that_are_not_child_lines() {
 		task_started(0, 0, &["build"], "/"),
 		ignored(Event::Tick),
 		ignored(Event::Info(Vec::new())),
+		ignored(Event::TaskFact {
+			fact: prose!("known"),
+		}),
 		ignored(Event::Debug {
 			level: Level::Debug,
 			message: "demo".to_owned(),
@@ -184,6 +189,7 @@ async fn replay_ignores_events_that_are_not_child_lines() {
 			passed: 1,
 			skipped: None,
 			total: 1,
+			waiting: 0,
 		}),
 		task_finished(0, 0, 0, Some(ChildExit::Code(0))),
 	]);

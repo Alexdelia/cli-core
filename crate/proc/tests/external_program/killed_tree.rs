@@ -96,6 +96,7 @@ fn note_then_signal_then_session_kill_leaves_no_forked_session() {
 				.spawn(&program, None, &clock)
 				.unwrap();
 			let _first = child.next().await;
+			child.note_session(Signal::Terminate);
 			child.note_session(Signal::Kill);
 			child.signal(Signal::Kill).unwrap();
 			child.kill_session();

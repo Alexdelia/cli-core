@@ -13,7 +13,7 @@ use tokio::sync::Notify;
 use tokio::sync::oneshot;
 use tokio::sync::oneshot::error::RecvError;
 use tokio_util::sync::CancellationToken;
-use ui::{AskError, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
+use ui::{AskError, Fragment, Label, Level, Notice, Prose, TaskEnd, TaskId, TaskStart};
 
 #[cfg(feature = "report")]
 pub(crate) use self::report::ReportJournal;
@@ -93,6 +93,10 @@ impl Journal {
 			notice: notice.into(),
 			task,
 		});
+	}
+
+	pub(crate) fn fact(&self, at: Timestamp, id: TaskId, fact: Prose) {
+		self.send(Entry::Fact { at, fact, id });
 	}
 
 	pub(crate) fn finish_task(&self, at: Timestamp, id: TaskId, end: TaskEnd) {

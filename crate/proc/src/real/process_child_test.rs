@@ -4,7 +4,7 @@ use std::io;
 use rustix::io::{Errno, write};
 use ui::Stream;
 
-use super::process_child::absorb;
+use super::output_slot::absorb;
 use crate::real::output_decoder::OutputDecoder;
 use crate::real::output_reader::OutputReader;
 use crate::real::pty_pair::{OutputProcessing, PtyPair};

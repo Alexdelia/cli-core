@@ -142,6 +142,7 @@ fn unknown_or_finished_task_is_ignored() {
 			passed: 0,
 			skipped: None,
 			total: 1,
+			waiting: 0,
 		}
 	);
 }

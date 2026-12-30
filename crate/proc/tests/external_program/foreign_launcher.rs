@@ -1,7 +1,7 @@
 use std::fs;
 
 use proc::test_support::debug_record::debug_list;
-use proc::{End, SpawnErrorKind, UninheritedEnv, detach};
+use proc::{End, RunBound, SpawnErrorKind, UninheritedEnv, detach};
 use ui::{ChildExit, label};
 
 use crate::real_session::{bash, real_session, warning_list};
@@ -25,10 +25,21 @@ fn run_beside_a_foreign_setsid() {
 			.run(label!("first"), None, program.clone())
 			.await
 			.unwrap();
-		session.run(label!("bash"), None, program).await.unwrap()
+		let bound = RunBound {
+			ends_leftover: true,
+			..RunBound::default()
+		};
+		session
+			.run_bounded(label!("bash"), None, program, bound)
+			.await
+			.unwrap()
 	});
-	assert_eq!(run.value.end, End::Exited(Some(ChildExit::Code(4))));
-	assert_eq!(run.value.stdout, b"ran\n");
+	assert_eq!(
+		run.value.finished.end,
+		End::Exited(Some(ChildExit::Code(4)))
+	);
+	assert_eq!(run.value.finished.stdout, b"ran\n");
+	assert_eq!(run.value.leftover_list, []);
 	let reason_list: Vec<String> = debug_list(&run.record_list)
 		.into_iter()
 		.map(|(_, message)| message)

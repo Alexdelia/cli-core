@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use clock::Clock;
 use ui::resource::Command;
-use ui::{ChildLine, Label, Stream, TaskEnd, TaskId, TaskOutcome, TaskStart};
+use ui::{ChildLine, Label, Prose, Stream, TaskEnd, TaskId, TaskOutcome, TaskStart};
 
 use super::hold::Hold;
 use super::output_silence::OutputSilence;
@@ -44,6 +44,12 @@ impl<'session> TaskHandle<'session> {
 		self.silence.forget(self.id);
 		self.journal.finish_task(self.clock.now(), self.id, end);
 		self.id
+	}
+
+	#[must_use]
+	pub fn finish_known(self, fact: Prose) -> TaskId {
+		self.journal.fact(self.clock.now(), self.id, fact);
+		self.finish(TaskOutcome::Passed)
 	}
 
 	#[must_use]

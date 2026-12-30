@@ -222,6 +222,7 @@ pub(crate) fn summary(outcome: TaskOutcome, passed: u64, total: u64, duration_ms
 			passed,
 			skipped: None,
 			total,
+			waiting: 0,
 		},
 	)
 }

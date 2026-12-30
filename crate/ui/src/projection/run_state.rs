@@ -10,6 +10,7 @@ use super::log_name_book::LogNameBook;
 use crate::event::{
 	ChildLine, Event, Record, Stream, TaskId, TaskOutcome, TerminalSize, TransformId,
 };
+use crate::prose::Prose;
 use crate::resource::{Command, Label};
 use crate::styled_line::StyledLine;
 
@@ -82,6 +83,13 @@ impl RunState {
 			.is_some_and(|task| task.holds(&record.event))
 	}
 
+	fn know(&mut self, id: TaskId, fact: Prose) {
+		let () = self
+			.task_map
+			.get_mut(&id)
+			.map_or((), |task| task.know(fact));
+	}
+
 	#[must_use]
 	pub fn log_path(&self, id: TaskId) -> Option<&Path> {
 		self.task(id).and_then(TaskState::kept_log_path)
@@ -121,6 +129,7 @@ impl RunState {
 		match (record.event.clone(), record.task) {
 			(Event::RunStarted(header), _) => self.size = header.size,
 			(Event::Resized(size), _) => self.size = Some(size),
+			(Event::TaskFact { fact }, Some(id)) => self.know(id, fact),
 			(
 				Event::TaskFinished {
 					duration_ms: _duration_ms,

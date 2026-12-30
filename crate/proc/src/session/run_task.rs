@@ -9,9 +9,8 @@ use super::hold::Hold;
 use super::open_task::OpenTask;
 use super::refusal::Refusal;
 use super::run_bound::RunBound;
-use super::run_hook::RunHook;
+use super::run_rule::RunRule;
 use super::session_handle::Session;
-use super::stop_watch::StopWatch;
 use super::task_outcome::{call_off, refuse};
 use super::terminal_lease::TerminalLease;
 use crate::error::ProcError;
@@ -35,10 +34,10 @@ pub(super) fn run_task<'session>(
 ) -> LocalFuture<'session, Result<BoundedRun, ProcError>> {
 	Box::pin(async move {
 		let wired = requested.on_terminal(session.on_terminal());
-		let mut stop_watch = StopWatch::new(bound.limit, bound.stopped);
+		let mut rule = RunRule::from(bound);
 		let acquired = tokio::select! {
 			biased;
-			() = stop_watch.asked() => None,
+			() = rule.stop_watch.asked() => None,
 			acquired = acquire_terminal(session, &wired) => Some(acquired),
 		};
 		let Some((attached, held_terminal)) = acquired else {
@@ -47,7 +46,7 @@ pub(super) fn run_task<'session>(
 		let program = wired.interactive(held_terminal.is_some());
 		let id = start(session, label, command, &program)?;
 		let running = session.running().enter();
-		let run = run_started(session, id, program, bound.hook, stop_watch, held_terminal).await;
+		let run = run_started(session, id, program, rule, held_terminal).await;
 		drop(running);
 		drop(attached);
 		run
@@ -58,8 +57,7 @@ fn run_started<'session>(
 	session: &'session Session<'_>,
 	id: TaskId,
 	program: Program,
-	hook: RunHook<'session>,
-	mut stop_watch: StopWatch<'session>,
+	mut rule: RunRule<'session>,
 	held_terminal: Option<HeldTerminal<'session>>,
 ) -> LocalFuture<'session, Result<BoundedRun, ProcError>> {
 	Box::pin(async move {
@@ -70,25 +68,17 @@ fn run_started<'session>(
 		match spawn(session, &program, &argv, spawn_size) {
 			Ok(child) => {
 				let mut task = OpenTask::new(session, child, id, started);
-				task.child().pid().into_iter().for_each(hook.spawned);
+				task.child().pid().into_iter().for_each(rule.hook.spawned);
 				if task.child().is_group_only() {
 					session.warn_group_only();
 				}
-				stop_watch.spawned(session.clock(), started);
-				Ok(drive(
-					session,
-					task,
-					program,
-					hook,
-					stop_watch,
-					size,
-					held_terminal,
-				)
-				.await)
+				rule.stop_watch.spawned(session.clock(), started);
+				Ok(drive(session, task, program, rule, size, held_terminal).await)
 			}
 			Err(refusal) => {
 				refuse(session, id, started, argv, refusal).map(|finished| BoundedRun {
 					finished,
+					leftover_list: Vec::new(),
 					stop: None,
 				})
 			}

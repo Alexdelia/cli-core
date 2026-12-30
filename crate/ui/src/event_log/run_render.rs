@@ -54,6 +54,7 @@ impl RunRender {
 					passed: _passed,
 					skipped: _skipped,
 					total: _total,
+					waiting: _waiting,
 				}
 			);
 			let frame = self.projector.apply(&record);

@@ -119,6 +119,19 @@ fn log_lost_inside_a_chunk_keeps_the_rest_of_the_chunk() {
 	assert!(out.text().unwrap().contains("build | rest\n"));
 }
 
+const fn passed_summary() -> Event {
+	Event::Summary {
+		cached: None,
+		duration_ms: 5,
+		failed: None,
+		outcome: TaskOutcome::Passed,
+		passed: 2,
+		skipped: None,
+		total: 2,
+		waiting: 0,
+	}
+}
+
 #[test]
 fn console_failure_keeps_disk_and_cancels() {
 	let tmp = tempfile::tempdir().unwrap();
@@ -160,15 +173,7 @@ fn console_failure_keeps_disk_and_cancels() {
 				duration_ms: 1,
 				exit: Some(ChildExit::Code(0)),
 			},
-			Event::Summary {
-				cached: None,
-				failed: None,
-				outcome: TaskOutcome::Passed,
-				passed: 2,
-				skipped: None,
-				total: 2,
-				duration_ms: 5,
-			},
+			passed_summary(),
 		]
 	);
 }

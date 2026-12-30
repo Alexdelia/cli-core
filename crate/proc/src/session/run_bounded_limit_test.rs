@@ -71,6 +71,29 @@ fn child_ignoring_terminate_is_killed_after_the_grace() {
 }
 
 #[test]
+fn grace_of_the_run_replaces_the_usual_one() {
+	for (grace, killed_at) in [(second(1), second(3)), (Duration::ZERO, second(2))] {
+		let script = long_running().ignoring_terminate();
+		let runner = ScriptedRunner::default().child(&["serve"], script.clone());
+		let run = paused_session(&runner, async |session| {
+			let bound = RunBound {
+				grace: Some(grace),
+				..limited(second(2))
+			};
+			session
+				.run_bounded(label!("serve"), None, program("serve"), bound)
+				.await
+				.unwrap()
+		});
+		assert_eq!(
+			script.signal_list(),
+			[(second(2), Signal::Terminate), (killed_at, Signal::Kill)]
+		);
+		assert_eq!(run.end.value.stop, Some(RunStop::TimedOut));
+	}
+}
+
+#[test]
 fn child_exiting_zero_after_the_limit_is_still_timed_out() {
 	let script = exiting_at(second(3), 0).ignoring_terminate();
 	let run = run_within(second(2), &script);

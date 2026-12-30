@@ -11,6 +11,10 @@ pub(crate) fn redacted_record(record: &Record) -> Record {
 fn redacted_event(event: Event) -> Event {
 	if let Event::Info(fragment_list) = event {
 		Event::Info(fragment_list.iter().map(Fragment::redacted).collect())
+	} else if let Event::TaskFact { fact } = event {
+		Event::TaskFact {
+			fact: fact.redacted(),
+		}
 	} else if let Event::Warn(notice) = event {
 		Event::Warn(redacted_notice(&notice))
 	} else if let Event::Error(notice) = event {

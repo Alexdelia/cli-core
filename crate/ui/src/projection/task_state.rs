@@ -7,6 +7,7 @@ use super::diagnostic_hold::DiagnosticHold;
 use super::failure_tail::FailureTail;
 use super::recent_line::RecentLine;
 use crate::event::{ChildLine, Event, Stream, TransformId};
+use crate::prose::Prose;
 use crate::resource::{Command, Label};
 use crate::sgr::ChildStyle;
 use crate::styled_line::StyledLine;
@@ -18,6 +19,7 @@ const PARTIAL_ORDER: [Stream; 2] = [Stream::Stdout, Stream::Stderr];
 pub struct TaskState {
 	carried_style: HashMap<Stream, ChildStyle>,
 	command: Option<Command>,
+	fact: Option<Prose>,
 	hold: DiagnosticHold,
 	label: Label,
 	line_count: u64,
@@ -37,6 +39,10 @@ impl TaskState {
 
 	pub(super) const fn diagnostic_hold(&self) -> &DiagnosticHold {
 		&self.hold
+	}
+
+	pub(crate) const fn fact(&self) -> Option<&Prose> {
+		self.fact.as_ref()
 	}
 
 	pub(super) fn failure_tail(&self) -> FailureTail {
@@ -62,6 +68,10 @@ impl TaskState {
 
 	pub(super) fn kept_log_path(&self) -> Option<&Path> {
 		(!self.log_lost).then_some(&self.log_path)
+	}
+
+	pub(super) fn know(&mut self, fact: Prose) {
+		self.fact = Some(fact);
 	}
 
 	#[must_use]
@@ -93,6 +103,7 @@ impl TaskState {
 		Self {
 			carried_style: HashMap::new(),
 			command,
+			fact: None,
 			hold: DiagnosticHold::default(),
 			label,
 			line_count: 0,

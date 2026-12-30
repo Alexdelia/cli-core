@@ -6,8 +6,11 @@ use crate::runner::LocalFuture;
 
 #[derive(Default)]
 pub struct RunBound<'bound> {
+	pub ends_leftover: bool,
+	pub grace: Option<Duration>,
 	pub hook: RunHook<'bound>,
 	pub limit: Option<Duration>,
+	pub session_list: Option<&'bound dyn Fn() -> Vec<u32>>,
 	pub stopped: Option<LocalFuture<'bound, ()>>,
 }
 
@@ -23,8 +26,7 @@ impl<'bound> From<RunHook<'bound>> for RunBound<'bound> {
 	fn from(hook: RunHook<'bound>) -> Self {
 		Self {
 			hook,
-			limit: None,
-			stopped: None,
+			..Self::default()
 		}
 	}
 }

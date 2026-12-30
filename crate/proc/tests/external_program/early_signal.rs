@@ -30,7 +30,7 @@ fn signal_before_the_session_exists() {
 	assert_eq!(exit, Some(ChildExit::Signal(15)));
 	assert!(!marker.exists());
 	let sent = (
-		"proc::real::process_child".to_owned(),
+		"proc::real::group_signal".to_owned(),
 		format!("signal sent to the launcher before its session signal=Terminate pid={pid}"),
 	);
 	assert!(

@@ -3,6 +3,7 @@ use super::final_line::FinalLine;
 use super::{RunState, TaskState};
 use crate::event::{TaskId, TaskOutcome};
 use crate::layout::{self, LineShape};
+use crate::styled_line::StyledLine;
 
 pub(super) fn finished(
 	state: &RunState,
@@ -23,10 +24,9 @@ pub(super) fn finished(
 	} else {
 		Vec::new()
 	};
-	line_list.push(FinalLine::cut(layout::task_finished(
+	line_list.push(FinalLine::cut(finished_line(
+		task,
 		outcome,
-		task.label(),
-		task.command(),
 		duration_ms,
 		shape,
 	)));
@@ -56,4 +56,19 @@ fn failure_block(
 			.map(FinalLine::whole),
 	);
 	line_list
+}
+
+pub(crate) fn finished_line(
+	task: &TaskState,
+	outcome: TaskOutcome,
+	duration_ms: u64,
+	shape: LineShape,
+) -> StyledLine {
+	let (label, command) = (task.label(), task.command());
+	task.fact()
+		.filter(|_| outcome == TaskOutcome::Passed)
+		.map_or_else(
+			|| layout::task_finished(outcome, label, command, duration_ms, shape),
+			|fact| layout::task_known(label, command, fact, duration_ms, shape),
+		)
 }

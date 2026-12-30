@@ -18,12 +18,21 @@ fn session_kill_list(
 	limit: Option<Duration>,
 	interrupt_list: Vec<(Duration, Interrupt)>,
 ) -> Vec<Duration> {
+	let bound = RunBound {
+		limit,
+		..RunBound::default()
+	};
+	session_kill_list_of(script, requested, bound, interrupt_list)
+}
+
+fn session_kill_list_of(
+	script: &ScriptedChild,
+	requested: Program,
+	bound: RunBound<'_>,
+	interrupt_list: Vec<(Duration, Interrupt)>,
+) -> Vec<Duration> {
 	let runner = ScriptedRunner::default().child(&["tool"], script.clone());
 	let _run = paused_session_interrupted(&runner, interrupt_list, async |session| {
-		let bound = RunBound {
-			limit,
-			..RunBound::default()
-		};
 		session
 			.run_bounded(label!("tool"), None, requested, bound)
 			.await
@@ -91,5 +100,16 @@ fn interrupted_run_kills_its_session_at_the_kill_step_only() {
 fn interrupted_quiet_run_kills_its_session_once_the_leader_exited() {
 	let quiet = program("tool").capture_quiet(100);
 	let kill_list = session_kill_list(&long_running(), quiet, None, interrupted_at_1());
+	assert_eq!(kill_list, [second(1), second(1)]);
+}
+
+#[test]
+fn interrupted_run_that_ends_its_leftover_kills_its_session_once_the_leader_exited() {
+	let bound = RunBound {
+		ends_leftover: true,
+		..RunBound::default()
+	};
+	let kill_list =
+		session_kill_list_of(&long_running(), program("tool"), bound, interrupted_at_1());
 	assert_eq!(kill_list, [second(1), second(1)]);
 }

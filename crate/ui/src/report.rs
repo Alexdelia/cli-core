@@ -13,6 +13,8 @@ mod report_diagnostic_test;
 mod report_document;
 #[cfg(test)]
 mod report_document_test;
+#[cfg(test)]
+mod report_document_waiting_test;
 mod report_entry;
 mod report_heartbeat;
 mod report_outcome;

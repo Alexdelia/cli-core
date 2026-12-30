@@ -3,7 +3,9 @@ use std::fs;
 use rustix::io::{Errno, Result};
 use rustix::process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal};
 
-use crate::live_start_time::{live_start_time, process_stat, stat_field_list, stat_start_time};
+use crate::live_start_time::{
+	has_ended, live_start_time, process_stat, stat_field_list, told_start_time,
+};
 
 const PARENT_INDEX: usize = 1;
 const GROUP_INDEX: usize = 2;
@@ -28,18 +30,26 @@ impl LiveProcess {
 		self.identity.pid == self.session
 	}
 
-	pub(crate) fn parse(pid: u32, stat: &str) -> Option<Self> {
-		let field_list = stat_field_list(stat);
+	pub(super) fn of(pid: u32, field_list: &[&str]) -> Option<Self> {
 		let parent = field_list.get(PARENT_INDEX)?.parse().ok()?;
 		let group = field_list.get(GROUP_INDEX)?.parse().ok()?;
 		let session = field_list.get(SESSION_INDEX)?.parse().ok()?;
-		let start_time = stat_start_time(&field_list)?;
+		let start_time = told_start_time(field_list)?;
 		Some(Self {
 			group,
 			identity: ProcessIdentity { pid, start_time },
 			parent,
 			session,
 		})
+	}
+
+	pub(crate) fn parse(pid: u32, stat: &str) -> Option<Self> {
+		let field_list = stat_field_list(stat);
+		if has_ended(&field_list) {
+			None
+		} else {
+			Self::of(pid, &field_list)
+		}
 	}
 
 	pub(crate) fn read(pid: u32) -> Option<Self> {

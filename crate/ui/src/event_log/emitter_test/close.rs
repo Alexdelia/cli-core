@@ -27,6 +27,7 @@ fn summary_event(duration_ms: u64, outcome: TaskOutcome, passed: u64, total: u64
 		passed,
 		skipped: None,
 		total,
+		waiting: 0,
 	}
 }
 

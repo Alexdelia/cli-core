@@ -34,6 +34,19 @@ fn missing_started() -> Event {
 	}
 }
 
+const fn failed_summary() -> Event {
+	Event::Summary {
+		cached: None,
+		duration_ms: 0,
+		failed: None,
+		outcome: TaskOutcome::Failed,
+		passed: 0,
+		skipped: None,
+		total: 1,
+		waiting: 0,
+	}
+}
+
 #[test]
 fn spawn_failure_records_error_and_failed_task() {
 	let source = io::Error::from(io::ErrorKind::NotFound);
@@ -75,15 +88,7 @@ fn spawn_failure_records_error_and_failed_task() {
 				duration_ms: 0,
 				exit: None,
 			},
-			Event::Summary {
-				cached: None,
-				failed: None,
-				outcome: TaskOutcome::Failed,
-				passed: 0,
-				skipped: None,
-				total: 1,
-				duration_ms: 0,
-			},
+			failed_summary(),
 		]
 	);
 }

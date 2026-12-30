@@ -207,6 +207,7 @@ fn task_event() -> impl Strategy<Value = Event> {
 			}
 		),
 		Just(Event::Tick),
+		prose().prop_map(|fact| Event::TaskFact { fact }),
 	]
 }
 
@@ -222,17 +223,25 @@ fn run_event() -> impl Strategy<Value = Event> {
 		prop::collection::vec(fragment(), 0..4).prop_map(Event::Info),
 		notice().prop_map(Event::Warn),
 		notice().prop_map(Event::Error),
-		(any::<u64>(), outcome(), any::<u64>(), any::<u64>()).prop_map(
-			|(duration_ms, outcome, passed, total)| Event::Summary {
-				cached: None,
-				failed: None,
-				duration_ms,
-				outcome,
-				passed,
-				skipped: None,
-				total,
-			}
-		),
+		(
+			any::<u64>(),
+			outcome(),
+			any::<u64>(),
+			any::<u64>(),
+			any::<u64>()
+		)
+			.prop_map(
+				|(duration_ms, outcome, passed, total, waiting)| Event::Summary {
+					cached: None,
+					failed: None,
+					duration_ms,
+					outcome,
+					passed,
+					skipped: None,
+					total,
+					waiting,
+				}
+			),
 	]
 }
 

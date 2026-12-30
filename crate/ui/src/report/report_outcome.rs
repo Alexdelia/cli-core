@@ -7,6 +7,7 @@ pub enum ReportOutcome {
 	Failed,
 	Passed,
 	Skipped,
+	Waiting,
 }
 
 impl ReportOutcome {
@@ -27,6 +28,7 @@ impl ReportOutcome {
 			Self::Failed => "failed",
 			Self::Passed => "passed",
 			Self::Skipped => "skipped",
+			Self::Waiting => "waiting",
 		}
 	}
 }

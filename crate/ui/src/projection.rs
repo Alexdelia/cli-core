@@ -69,6 +69,8 @@ mod tty;
 
 pub use append::Append;
 pub use contract::Projection;
+#[cfg(feature = "report")]
+pub(crate) use finished_task::finished_line;
 pub(crate) use followed_end::FollowedEnd;
 pub use frame::Frame;
 pub(crate) use mode_projection::mode_projection;

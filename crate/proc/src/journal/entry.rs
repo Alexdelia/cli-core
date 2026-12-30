@@ -1,7 +1,7 @@
 use std::io;
 
 use jiff::Timestamp;
-use ui::{EventLog, Fragment, Label, Level, Notice, TaskEnd, TaskId, TaskStart};
+use ui::{EventLog, Fragment, Label, Level, Notice, Prose, TaskEnd, TaskId, TaskStart};
 
 use super::backlog::Backlog;
 use super::latch::Latch;
@@ -25,6 +25,11 @@ pub(super) enum Entry {
 		at: Timestamp,
 		notice: Notice,
 		task: Option<TaskId>,
+	},
+	Fact {
+		at: Timestamp,
+		fact: Prose,
+		id: TaskId,
 	},
 	FinishTask {
 		at: Timestamp,
@@ -99,6 +104,7 @@ impl Entry {
 				latch.observe(log.tick(at, None));
 				backlog.hold_until_flushed(permit);
 			}
+			Self::Fact { at, fact, id } => latch.observe(log.fact(at, id, fact)),
 			Self::FinishTask { at, id, end } => latch.observe(log.finish_task(at, id, end)),
 			Self::Info {
 				at,

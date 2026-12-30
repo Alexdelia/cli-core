@@ -15,10 +15,15 @@ const RUN: RunCount = RunCount {
 };
 
 fn line(cached: u64, skipped: u64, shape: LineShape) -> StyledLine {
+	waiting_line(cached, skipped, 0, shape)
+}
+
+fn waiting_line(cached: u64, skipped: u64, waiting: u64, shape: LineShape) -> StyledLine {
 	let count = ReportCount {
 		cached,
 		run: RUN,
 		skipped,
+		waiting,
 	};
 	report_summary(TaskOutcome::Passed, count, 2_010, shape)
 }
@@ -41,6 +46,7 @@ fn failed_label_has_the_look_of_its_row() {
 		cached: 0,
 		run: RUN,
 		skipped: 0,
+		waiting: 0,
 	};
 	let failed = WindowedList {
 		hidden: 4,
@@ -62,6 +68,20 @@ fn failed_label_has_the_look_of_its_row() {
 	let label_look = row_look.split_once(' ').unwrap().1;
 	assert!(label_look.contains("clippy"), "{label_look:?}");
 	assert!(ansi_line(GlyphMode::Ascii, &line).contains(label_look));
+}
+
+#[test]
+fn waiting_stands_behind_skipped_in_its_dim_look() {
+	assert_eq!(
+		plain_line(&waiting_line(3, 11, 2, LineShape::Log)),
+		"OK 3|0/3 CACHE 3 SKIP 11 WAIT 2 2s 010ms"
+	);
+	assert_eq!(
+		plain_line(&waiting_line(0, 0, 2, LineShape::Terminal)),
+		"OK   3|0/3 WAIT 2\t2s 010ms"
+	);
+	let colored = ansi_line(GlyphMode::Ascii, &waiting_line(0, 0, 2, LineShape::Log));
+	assert!(colored.contains("\x1b[2mWAIT\x1b[0m"), "{colored:?}");
 }
 
 #[test]

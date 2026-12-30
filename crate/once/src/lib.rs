@@ -27,6 +27,6 @@ pub use content_hash::ContentHash;
 pub use flight::{Flight, FlightHolder, FlightLead, FlightRun, LocalFuture};
 pub use key::Key;
 pub use key_encoder::KeyEncoder;
-pub use ledger::{LEDGER_LIMIT, Ledger};
+pub use ledger::{LEDGER_LIMIT, Ledger, LedgerState};
 pub use store::Store;
 pub use sweep::{StoreSize, SweepReport};

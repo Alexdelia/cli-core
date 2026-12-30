@@ -28,8 +28,8 @@ fn stopped_once_printing(token: &str, script: &str) -> RealRun<BoundedRun> {
 				line: &line,
 				..RunHook::default()
 			},
-			limit: None,
 			stopped: Some(Box::pin(ready.notified())),
+			..RunBound::default()
 		};
 		let program = bash(script).env(TOKEN_NAME, token);
 		session
@@ -130,8 +130,8 @@ fn assert_nothing_left_behind_the_launcher(script: &str) {
 				spawned: &notify,
 				..RunHook::default()
 			},
-			limit: None,
 			stopped,
+			..RunBound::default()
 		};
 		let program = bash(script).env(TOKEN_NAME, &token);
 		let stopped = session

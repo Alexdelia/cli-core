@@ -82,6 +82,11 @@ fn child_is_not_limited_to_its_group_by_default() {
 #[test]
 fn child_without_a_known_session_signals_nothing_for_it() {
 	let mut child = StubChild::default();
+	let leftover = poll_once(pin!(child.leftover(&[7])));
+	assert_eq!(leftover, Some(Vec::new()));
+	child.tell_session(&[7]);
+	assert!(!child.terminate_leftover());
+	assert!(!child.leftover_alive());
 	child.note_session(Signal::Kill);
 	child.kill_session();
 	assert_eq!(child.signal_list, []);

@@ -70,7 +70,7 @@ fn signal_sent_writes_a_debug_record() {
 	});
 	let pid = shell_pid(run.value.stdout);
 	let sent = (
-		"proc::real::process_child".to_owned(),
+		"proc::real::group_signal".to_owned(),
 		format!("signal sent signal=Terminate pgid={pid}"),
 	);
 	assert!(debug_list(&run.record_list).contains(&sent));

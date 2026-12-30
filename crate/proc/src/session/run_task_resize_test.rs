@@ -76,7 +76,7 @@ fn failed_resize_is_a_debug_record() {
 	assert_eq!(
 		debug_list(&run.run.record_list),
 		[(
-			"proc::session::drive".to_owned(),
+			"proc::session::terminal_follow".to_owned(),
 			"cannot resize the terminal: Inappropriate ioctl for device (os error 25)".to_owned()
 		)]
 	);

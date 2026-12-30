@@ -1,5 +1,6 @@
 use std::fs;
 use std::io::ErrorKind;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -31,7 +32,12 @@ fn size_of(path_list: &[PathBuf]) -> StoreSize {
 	StoreSize {
 		byte_count: path_list
 			.iter()
-			.map(|path| fs::symlink_metadata(path).unwrap().len())
+			.map(|path| {
+				fs::symlink_metadata(path)
+					.unwrap()
+					.blocks()
+					.saturating_mul(512)
+			})
 			.sum(),
 		file_count: u64::try_from(path_list.len()).unwrap(),
 	}

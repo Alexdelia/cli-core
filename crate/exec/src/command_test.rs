@@ -116,6 +116,7 @@ fn passing_child_ends_passed() {
 				passed: _passed,
 				skipped: None,
 				total: _total,
+				waiting: _waiting,
 			} = event
 			{
 				Some(summary)

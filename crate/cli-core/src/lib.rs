@@ -11,7 +11,7 @@ mod main_entry;
 mod mount;
 #[cfg(test)]
 mod mount_test;
-#[cfg(feature = "replay")]
+#[cfg(feature = "run-view")]
 mod run_view_arg;
 #[cfg(test)]
 mod test_support;
@@ -46,7 +46,7 @@ pub use once;
 #[cfg(feature = "pipeline")]
 pub use pipeline;
 pub use proc;
-#[cfg(feature = "replay")]
+#[cfg(feature = "run-view")]
 pub use replay;
 #[cfg(feature = "signal")]
 pub use signal;

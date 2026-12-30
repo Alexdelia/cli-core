@@ -10,6 +10,7 @@ pub(crate) fn summary_outcome(record_list: &[Record]) -> Option<TaskOutcome> {
 			passed: _passed,
 			skipped: _skipped,
 			total: _total,
+			waiting: _waiting,
 		} = record.event.clone()
 		{
 			Some(outcome)

@@ -26,15 +26,15 @@ pub use detach::{Launched, detach};
 pub use diagnostic::{PreSessionBuffer, default_log_filter};
 pub use error::ProcError;
 pub use guard::Guard;
-pub use launcher::{Launch, LaunchEnd, OwnLauncher};
+pub use launcher::{Launch, LaunchEnd, LaunchStep, NoLaunchStep, OwnLauncher};
 pub use live_start_time::live_start_time;
 pub use program::{EnvSetting, Program, UninheritedEnv};
 pub use real::Real;
 pub use redaction::Redaction;
 pub use replay::{Replay, ReplayError};
 pub use runner::{
-	Child, ChildChunk, ChildEvent, LocalFuture, Runner, Signal, SpawnError, SpawnErrorKind,
-	spawn_refusal_help, spawn_refusal_prose,
+	Child, ChildChunk, ChildEvent, Leftover, LocalFuture, Runner, Signal, SpawnError,
+	SpawnErrorKind, spawn_refusal_help, spawn_refusal_prose,
 };
 pub use session::{
 	BoundedRun, End, Finished, RunBound, RunHook, RunStop, Session, SessionEnd, SessionError,

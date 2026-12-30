@@ -19,6 +19,7 @@ pub(super) struct RunTally {
 	running_list: Vec<(TaskId, Timestamp)>,
 	skipped: Option<u64>,
 	total: u64,
+	waiting: u64,
 }
 
 impl RunTally {
@@ -48,11 +49,12 @@ impl RunTally {
 			}
 			ReportOutcome::Cached => increase(&mut self.cached),
 			ReportOutcome::Skipped => increase(&mut self.skipped),
+			ReportOutcome::Waiting => self.waiting = self.waiting.saturating_add(1),
 		}
 	}
 
 	pub(super) const fn outcome(&self, forced_failure: bool) -> TaskOutcome {
-		if forced_failure || self.failed {
+		if forced_failure || self.failed || self.waiting > 0 {
 			TaskOutcome::Failed
 		} else {
 			TaskOutcome::Passed
@@ -70,6 +72,7 @@ impl RunTally {
 			running_list: Vec::new(),
 			skipped: Some(0),
 			total: 0,
+			waiting: 0,
 		}
 	}
 
@@ -128,6 +131,7 @@ impl RunTally {
 			passed: self.passed,
 			skipped: self.skipped,
 			total: self.total,
+			waiting: self.waiting,
 		}
 	}
 

@@ -76,3 +76,14 @@ fn reused_pid_is_neither_stopped_nor_killed() {
 		assert_eq!(LiveTable.signal(later, signal), Err(Errno::SRCH));
 	}
 }
+
+#[test]
+fn name_belongs_to_the_process_that_was_asked_for() {
+	let own = LiveProcess::read(process::id()).unwrap();
+	assert!(
+		LiveTable
+			.name(own.identity)
+			.is_some_and(|name| !name.is_empty())
+	);
+	assert_eq!(LiveTable.name(started_later(&own)), None);
+}

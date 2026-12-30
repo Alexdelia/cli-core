@@ -20,7 +20,7 @@ use crate::test_support::run_input::START;
 use crate::test_support::screen::history_in;
 
 const SCREEN: TerminalSize = TerminalSize { cols: 80, rows: 8 };
-const SUMMARY: &str = "KO 1|3/4 CACHE 1 SKIP 1 9ms clippy test +1";
+const SUMMARY: &str = "KO 1|3/4 CACHE 1 SKIP 1 WAIT 1 9ms clippy test +1";
 
 fn config() -> ReportConfig {
 	ReportConfig {
@@ -41,6 +41,7 @@ fn reported(root: &Path, mode: Mode) -> (PathBuf, String) {
 		("test", ReportOutcome::Failed),
 		("audit", ReportOutcome::Skipped),
 		("coverage", ReportOutcome::Failed),
+		("docs", ReportOutcome::Waiting),
 	]
 	.into_iter()
 	.enumerate()

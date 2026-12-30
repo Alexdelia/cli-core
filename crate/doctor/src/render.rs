@@ -42,6 +42,10 @@ fn check<'session>(
 
 pub fn conclude(task: TaskHandle<'_>, status: Status, session: &Session<'_>) -> Exit {
 	match status {
+		Status::Known(fact) => {
+			let _id = task.finish_known(fact);
+			Exit::Ok
+		}
 		Status::Missing { help, prose } => {
 			session.error_with_help(Some(task.finish(TaskOutcome::Failed)), prose, help);
 			Exit::Unavailable
