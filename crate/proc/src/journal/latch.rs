@@ -16,15 +16,10 @@ pub(super) struct Latch {
 
 impl Latch {
 	pub(super) fn apply(&mut self, log: &mut EventLog<'_>, entry: Entry, backlog: &mut Backlog) {
-		if !self.broken.is_cancelled() {
-			entry.apply(log, self, backlog);
-		}
+		entry.apply(log, self, backlog);
 	}
 
 	pub(super) fn ask(&mut self, log: &mut EventLog<'_>, request: AskRequest) {
-		if self.broken.is_cancelled() {
-			return;
-		}
 		let interrupted = || self.cancel.is_cancelled();
 		let asked = match request {
 			AskRequest::Confirm {
@@ -57,44 +52,18 @@ impl Latch {
 			self.apply(&mut log, dropped, backlog);
 		}
 		self.closed = true;
-		match self.failure.take() {
-			Some(error @ LogError::Append(_)) => Err(error),
-			kept => {
-				let outcome = finish(log, request, verdict.failed())?;
-				kept.map_or(Ok(outcome), Err)
-			}
-		}
-	}
-
-	fn fail(&mut self, error: LogError) {
-		if !self.broken.is_cancelled() {
-			self.keep(error);
-		}
-		self.cancel.cancel();
+		let outcome = finish(log, request, verdict.failed())?;
+		self.failure.take().map_or(Ok(outcome), Err)
 	}
 
 	pub(super) fn flush(&mut self, log: &mut EventLog<'_>) {
-		if !self.broken.is_cancelled() {
-			self.observe(log.flush());
-		}
+		self.observe(log.flush());
 	}
 
 	pub(super) fn hand_over(&mut self, log: &mut EventLog<'_>, request: HandOverRequest) {
-		if self.broken.is_cancelled() {
-			return;
-		}
 		let handed = log.hand_over(request.at());
 		self.observe(handed);
 		request.wait_released();
-	}
-
-	fn keep(&mut self, error: LogError) {
-		if matches!(error, LogError::Append(_)) {
-			self.broken.cancel();
-			self.failure = Some(error);
-		} else {
-			let _: &mut LogError = self.failure.get_or_insert(error);
-		}
 	}
 
 	pub(super) const fn new(cancel: CancellationToken, broken: CancellationToken) -> Self {
@@ -108,7 +77,8 @@ impl Latch {
 
 	pub(super) fn observe(&mut self, result: Result<(), LogError>) {
 		if let Err(error) = result {
-			self.fail(error);
+			let _: &mut LogError = self.failure.get_or_insert(error);
+			self.cancel.cancel();
 		}
 	}
 }

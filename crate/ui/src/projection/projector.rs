@@ -2,7 +2,7 @@ use std::fmt::{self, Debug, Formatter};
 use std::path::PathBuf;
 
 use super::{Projection, RunState, Sink};
-use crate::event::{Record, TerminalSize};
+use crate::event::{Record, TaskId, TerminalSize};
 
 pub struct Projector {
 	projection_list: Vec<Box<dyn Projection>>,
@@ -44,6 +44,10 @@ impl Projector {
 			.iter_mut()
 			.flat_map(|projection| projection.hold_live().0)
 			.collect()
+	}
+
+	pub(crate) fn lose_log(&mut self, id: TaskId) {
+		self.state.lose_log(id);
 	}
 
 	#[must_use]

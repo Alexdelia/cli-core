@@ -1,6 +1,5 @@
 use super::{Journal, QueuePermit, log_thread};
 use crate::test_support::block_on::block_on;
-use crate::test_support::cancelled::wait_cancelled;
 use crate::test_support::child_chunk::child_chunk;
 use crate::test_support::closed::closed;
 use crate::test_support::gate::Gate;
@@ -110,7 +109,7 @@ fn abandoned_close_releases_permits() {
 }
 
 #[test]
-fn broken_log_releases_permits() {
+fn lost_log_releases_permits() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut stdio = stdio(Box::new(io::sink()));
@@ -123,11 +122,10 @@ fn broken_log_releases_permits() {
 		&recording_event_opener(1, SharedBuffer::default()),
 	)
 	.unwrap();
-	let cancel = CancellationToken::new();
 	thread::scope(|scope| {
-		let (journal, log_thread) = log_thread(scope, log, cancel.clone(), BUDGET_LIMIT);
+		let (journal, log_thread) = log_thread(scope, log, CancellationToken::new(), BUDGET_LIMIT);
 		let _: TaskId = journal.start(at(1), task_start(label!("build"))).unwrap();
-		wait_cancelled(&cancel);
+		block_on(journal.flushed());
 		journal.output(
 			at(2),
 			TaskId(0),
@@ -135,7 +133,8 @@ fn broken_log_releases_permits() {
 			reserved(&journal, BUDGET_LIMIT),
 		);
 		drop(block_on(journal.reserve(BUDGET_LIMIT)));
-		drop(closed(log_thread.close(at(3), Duration::from_millis(3), false, false)).unwrap_err());
+		let _: TaskOutcome =
+			closed(log_thread.close(at(3), Duration::from_millis(3), false, false)).unwrap();
 	});
 }
 

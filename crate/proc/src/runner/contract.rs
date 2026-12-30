@@ -29,6 +29,10 @@ pub trait Child {
 		false
 	}
 
+	fn is_group_only(&self) -> bool {
+		false
+	}
+
 	fn kill_session(&mut self) {}
 
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>>;

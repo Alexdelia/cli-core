@@ -12,9 +12,14 @@ use crate::real_session::{program_on_path, real_session};
 
 const INNER_ENV: &str = "REPLACED_LAUNCHER_INNER";
 const MARKER_ENV: &str = "REPLACED_LAUNCHER_MARKER";
+pub(crate) const SECRET_NAME: &str = "REPLACED_LAUNCHER_SECRET";
+const FOREIGN_SCRIPT: &str =
+	"printf '%s\\n' \"${REPLACED_LAUNCHER_SECRET-withheld}\" >>\"$HOME/asked\"
+printf 'Usage: setsid [-c] PROG ARGS\\n' >&2\nexit 1\n";
 const ONE_PASSED: &str = "test result: ok. 1 passed;";
 
 pub(crate) enum LauncherStyle {
+	Foreign,
 	Forking,
 	Missing,
 	Slow,
@@ -26,16 +31,15 @@ impl LauncherStyle {
 		fs::create_dir_all(&bin).unwrap();
 		let setsid = program_on_path("setsid").display().to_string();
 		match *self {
+			Self::Foreign => behind(&bin, FOREIGN_SCRIPT),
 			Self::Forking => behind(&bin, &format!("'{setsid}' \"$@\"\nexit $?\n")),
 			Self::Missing => without_launcher(&bin),
 			Self::Slow => {
 				let hold = sandbox.join("hold");
 				mknodat(CWD, &hold, FileType::Fifo, Mode::RUSR | Mode::WUSR, 0).unwrap();
 				let hold_path = hold.display();
-				behind(
-					&bin,
-					&format!("read -r -t 5 <>'{hold_path}'\nexec '{setsid}' \"$@\"\n"),
-				)
+				let wait = format!("[[ ${{!#}} == --version ]] || read -r -t 5 <>'{hold_path}'");
+				behind(&bin, &format!("{wait}\nexec '{setsid}' \"$@\"\n"))
 			}
 		}
 	}
@@ -75,6 +79,7 @@ pub(crate) fn passes_behind(style: &LauncherStyle, inner_test: &str) {
 		.env("HOME", tmp.path())
 		.env("TMPDIR", tmp.path())
 		.env(INNER_ENV, "1")
+		.env(SECRET_NAME, "told")
 		.env(MARKER_ENV, tmp.path().join("ran"))
 		.capture_stdout();
 	let program = match env::var_os("LLVM_PROFILE_FILE") {

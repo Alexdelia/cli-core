@@ -1,7 +1,7 @@
 use std::fs::File;
-use std::io;
 
 use super::FlightRun;
+use crate::place::read_bounded;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FlightHolder {
@@ -10,10 +10,11 @@ pub enum FlightHolder {
 }
 
 impl FlightHolder {
-	pub(super) fn read(file: File) -> Self {
-		io::read_to_string(file)
+	pub(super) fn read(file: &File) -> Self {
+		read_bounded(file)
 			.ok()
-			.and_then(|text| serde_json::from_str(&text).ok())
+			.flatten()
+			.and_then(|byte_list| serde_json::from_slice(&byte_list).ok())
 			.map_or(Self::Unnamed, Self::Named)
 	}
 }

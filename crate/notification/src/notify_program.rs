@@ -4,8 +4,8 @@ use ui::{Fragment, Piece, Plain, Serializer as _, StyledLine, Theme, Tone};
 
 use crate::Notification;
 
-const NOTIFY_SEND: &str = "notify-send";
 const CRITICAL: &str = "--urgency=critical";
+pub(crate) const NOTIFY_SEND: &str = "notify-send";
 const OPTION_END: &str = "--";
 const ROOT: &str = "/";
 

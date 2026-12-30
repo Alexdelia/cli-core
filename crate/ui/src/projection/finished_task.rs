@@ -48,12 +48,12 @@ fn failure_block(
 			.into_iter()
 			.map(|line| FinalLine::whole(layout::child_line(task.label(), line, shape))),
 	);
-	line_list.push(FinalLine::whole(layout::log_pointer(
-		task.label(),
-		task.log_path(),
-		shown,
-		total,
-		shape,
-	)));
+	let cut = (shown < total).then(|| layout::cut_count(task.label(), shown, total, shape));
+	line_list.extend(
+		task.kept_log_path()
+			.map(|path| layout::log_pointer(task.label(), path, shown, total, shape))
+			.or(cut)
+			.map(FinalLine::whole),
+	);
 	line_list
 }

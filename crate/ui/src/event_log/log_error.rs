@@ -17,10 +17,6 @@ pub enum LogError {
 }
 
 impl LogError {
-	pub(crate) fn append(source: io::Error) -> Self {
-		Self::Append(Arc::new(source))
-	}
-
 	#[must_use]
 	pub fn is_broken_pipe(&self) -> bool {
 		matches!(self.clone(), Self::Sink(source) if source.kind() == io::ErrorKind::BrokenPipe)

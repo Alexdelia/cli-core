@@ -204,7 +204,7 @@ fn interrupted_prompt_leaves_only_the_cancelled_row() {
 }
 
 #[test]
-fn failed_answer_record_is_a_log_error() {
+fn answer_that_cannot_be_recorded_is_still_the_answer() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut live = answering(None, vec![ScriptedAnswer::Confirm(true)]);
@@ -219,13 +219,11 @@ fn failed_answer_record_is_a_log_error() {
 	)
 	.unwrap();
 	let oversized = Label::parse(&"x".repeat(OVERSIZED_LABEL_LEN)).unwrap();
-	let error = log
+	let answer = log
 		.confirm(clock.now(), &[resource::label(oversized)], &|| false)
-		.unwrap_err();
-	assert_eq!(
-		error.to_string(),
-		"cannot append to the event log: no storage space"
-	);
+		.unwrap();
+	assert!(answer.unwrap());
+	assert!(log.is_broken());
 }
 
 #[test]

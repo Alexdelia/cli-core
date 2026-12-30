@@ -36,7 +36,7 @@ proptest! {
 		let kept_byte = cut.index(usize::try_from(byte_count).unwrap().saturating_add(1));
 		file.set_len(u64::try_from(kept_byte).unwrap()).unwrap();
 
-		let kept = &first[..kept_byte.div_euclid(Key::BYTE_COUNT)];
+		let kept = &first[..kept_byte.div_euclid(Key::BYTE_COUNT).min(first.len())];
 		let mut ledger = scratch.store.ledger(&work).unwrap();
 		prop_assert_eq!(ledger.len(), kept.len());
 		prop_assert!(kept.iter().all(|key| ledger.contains(key)));

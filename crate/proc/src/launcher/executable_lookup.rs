@@ -9,18 +9,17 @@ use crate::program::{Program, executable};
 use crate::runner::{SpawnError, SpawnErrorKind};
 
 const ANY_EXECUTE_BIT: u32 = 0o111;
-const LAUNCHER: &str = "setsid";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Access {
+pub(super) enum Access {
 	Allowed = 2,
 	Denied = 1,
 	Missing = 0,
 }
 
-struct Resolution {
-	access: Access,
-	path: PathBuf,
+pub(super) struct Resolution {
+	pub access: Access,
+	pub path: PathBuf,
 }
 
 pub(crate) fn require_target(program: &Program) -> Result<(), SpawnError> {
@@ -42,22 +41,6 @@ pub(crate) fn require_target(program: &Program) -> Result<(), SpawnError> {
 	}
 }
 
-pub(crate) fn launcher() -> Result<PathBuf, SpawnError> {
-	launcher_on(&env::var_os("PATH").unwrap_or_default())
-}
-
-pub(super) fn launcher_on(search_path: &OsStr) -> Result<PathBuf, SpawnError> {
-	let resolution = resolve(Path::new(LAUNCHER), Path::new(""), search_path);
-	if resolution.access == Access::Allowed {
-		Ok(resolution.path)
-	} else {
-		Err(failure(
-			SpawnErrorKind::LauncherMissing,
-			io::ErrorKind::NotFound,
-		))
-	}
-}
-
 fn failure(kind: SpawnErrorKind, source: io::ErrorKind) -> SpawnError {
 	SpawnError {
 		kind,
@@ -65,7 +48,7 @@ fn failure(kind: SpawnErrorKind, source: io::ErrorKind) -> SpawnError {
 	}
 }
 
-fn resolve(name: &Path, cwd: &Path, search_path: &OsStr) -> Resolution {
+pub(super) fn resolve(name: &Path, cwd: &Path, search_path: &OsStr) -> Resolution {
 	let candidate_list = if name.components().count() > 1 {
 		vec![cwd.join(name)]
 	} else {

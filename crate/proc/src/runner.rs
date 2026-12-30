@@ -18,4 +18,4 @@ pub use child_event::{ChildChunk, ChildEvent};
 pub use contract::{Child, LocalFuture, Runner};
 pub use signal::Signal;
 pub use spawn_error::{SpawnError, SpawnErrorKind};
-pub use spawn_refusal::spawn_refusal_prose;
+pub use spawn_refusal::{spawn_refusal_help, spawn_refusal_prose};

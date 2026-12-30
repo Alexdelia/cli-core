@@ -1,7 +1,9 @@
 use proptest::prelude::*;
 
-use super::entry_codec::{decoded, encoded};
+use super::entry_codec::{decoded, encoded, fitting_count};
 use crate::test_support::fixed_seed;
+
+const LARGEST_FILE: usize = 0x1000_0000;
 
 proptest! {
 	#![proptest_config(fixed_seed())]
@@ -26,4 +28,12 @@ fn malformed_content_is_refused() {
 	] {
 		assert_eq!(decoded(content), None);
 	}
+}
+
+#[test]
+fn newest_entries_fit_up_to_the_largest_file() {
+	let entry_list = |byte_count: usize| [(); 3].map(|()| vec![0_u8; byte_count]);
+	assert_eq!(fitting_count(&entry_list(0)), 3);
+	assert_eq!(fitting_count(&entry_list(LARGEST_FILE.div_euclid(3))), 2);
+	assert_eq!(fitting_count(&entry_list(LARGEST_FILE)), 0);
 }

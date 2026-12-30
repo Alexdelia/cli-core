@@ -1,5 +1,8 @@
 use proc::test_support::debug_record::debug_list;
-use ui::{ChildExit, ChildLine, EnvOverride, Event, Record, Stream, TaskOutcome};
+use ui::{
+	ChildExit, ChildLine, EnvOverride, Event, Piece, Plain, Record, Serializer as _, Stream,
+	StyledLine, THEME, TaskOutcome, Tone,
+};
 
 pub(crate) fn output_list(record_list: &[Record]) -> Vec<(Stream, ChildLine)> {
 	record_list
@@ -83,5 +86,21 @@ pub(crate) fn run_task_debug_list(record_list: &[Record]) -> Vec<String> {
 		.into_iter()
 		.filter(|entry| entry.0 == "proc::session::drive")
 		.map(|(_, message)| message)
+		.collect()
+}
+
+pub(crate) fn warning_list(record_list: &[Record]) -> Vec<String> {
+	record_list
+		.iter()
+		.filter_map(|record| {
+			if let Event::Warn(notice) = record.event.clone() {
+				Some(Plain::new(&THEME).line(&StyledLine {
+					piece_list: vec![Piece::Prose(notice.prose)],
+					tone: Tone::Normal,
+				}))
+			} else {
+				None
+			}
+		})
 		.collect()
 }

@@ -1,11 +1,12 @@
-use std::path::{Path, PathBuf};
+use std::io;
+use std::path::Path;
 use std::time::Duration;
 
 use jiff::Timestamp;
 
-use super::event_writer::EventWriter;
 use super::live_output::LiveOutput;
 use super::log_error::LogError;
+use super::log_folder::LogFolder;
 use super::resize_listener::ResizeListener;
 use super::size_watch::SizeWatch;
 use crate::console::{Mode, Stdio};
@@ -16,22 +17,20 @@ use crate::report::ReportConfig;
 use crate::{prose, resource};
 
 pub(super) struct Recorder<'stdio> {
-	event_writer: EventWriter,
+	folder: LogFolder,
 	last_at: Timestamp,
 	output: LiveOutput<'stdio>,
-	run_dir: PathBuf,
 	size_watch: SizeWatch,
 }
 
 impl<'stdio> Recorder<'stdio> {
-	pub(super) fn abandon_if_broken(&mut self) {
-		if self.event_writer.is_broken() {
-			let _abandoned = self.output.abandon();
-		}
-	}
-
 	pub(super) fn advance(&mut self, at: Timestamp) {
 		self.last_at = self.last_at.max(at);
+	}
+
+	fn apply(&mut self, task: Option<TaskId>, event: Event) -> Result<(), LogError> {
+		let record = self.folder.event_writer.append(task, self.last_at, event);
+		self.output.apply(&record).map_err(LogError::sink)
 	}
 
 	pub(super) fn can_ask(&self) -> bool {
@@ -57,8 +56,9 @@ impl<'stdio> Recorder<'stdio> {
 			.due(self.last_at)
 			.then(|| self.output.size())
 			.flatten();
-		self.resize_to(polled)?;
-		self.record(task, event)
+		let resized = self.resize_to(polled);
+		let recorded = self.record(task, event);
+		resized.and(recorded)
 	}
 
 	pub(super) fn emit_at(
@@ -72,17 +72,24 @@ impl<'stdio> Recorder<'stdio> {
 	}
 
 	pub(super) fn flush(&mut self) -> Result<(), LogError> {
-		let event_flush = self.event_writer.flush();
-		let sink = self.output.flush().map_err(LogError::sink);
-		event_flush.and(sink)
+		self.folder.event_writer.flush();
+		let flushed = self.flush_output();
+		let told = self.untold_loss().map_or(Ok(()), |warning| {
+			let applied = self.apply(None, warning);
+			let shown = self.flush_output();
+			applied.and(shown)
+		});
+		flushed.and(told)
+	}
+
+	fn flush_output(&mut self) -> Result<(), LogError> {
+		self.output.flush().map_err(LogError::sink)
 	}
 
 	pub(super) fn hand_over(&mut self) -> Result<(), LogError> {
-		self.output
-			.erase_live()
-			.map_err(LogError::sink)
-			.and_then(|()| self.flush())?;
-		Ok(())
+		let erased = self.output.erase_live().map_err(LogError::sink);
+		let flushed = self.flush();
+		erased.and(flushed)
 	}
 
 	pub(super) fn hold_live(&mut self) -> Result<(), LogError> {
@@ -90,7 +97,7 @@ impl<'stdio> Recorder<'stdio> {
 	}
 
 	pub(super) const fn is_broken(&self) -> bool {
-		self.event_writer.is_broken()
+		self.folder.event_writer.is_lost()
 	}
 
 	pub(super) const fn last_at(&self) -> Timestamp {
@@ -101,10 +108,14 @@ impl<'stdio> Recorder<'stdio> {
 		self.size_watch.listen(listener);
 	}
 
+	pub(super) fn lose_log(&mut self, error: &io::Error) -> Result<(), LogError> {
+		self.folder.loss.keep(&self.folder.run_dir, error);
+		self.tell_loss()
+	}
+
 	pub(super) fn new(
 		stdio: &'stdio mut Stdio,
-		run_dir: PathBuf,
-		event_writer: EventWriter,
+		folder: LogFolder,
 		mode: Mode,
 		window: Option<TerminalSize>,
 		at: Timestamp,
@@ -112,23 +123,23 @@ impl<'stdio> Recorder<'stdio> {
 	) -> Self {
 		#[cfg(feature = "report")]
 		let output = match report_config {
-			Some(config) => LiveOutput::new_report(stdio, &run_dir, mode, config),
-			None => LiveOutput::new(stdio, &run_dir, mode),
+			Some(config) => LiveOutput::new_report(stdio, &folder.run_dir, mode, config),
+			None => LiveOutput::new(stdio, &folder.run_dir, mode),
 		};
 		#[cfg(not(feature = "report"))]
-		let output = LiveOutput::new(stdio, &run_dir, mode);
+		let output = LiveOutput::new(stdio, &folder.run_dir, mode);
 		Self {
-			event_writer,
+			folder,
 			last_at: at,
 			output,
-			run_dir,
 			size_watch: SizeWatch::new(window, at),
 		}
 	}
 
 	pub(super) fn record(&mut self, task: Option<TaskId>, event: Event) -> Result<(), LogError> {
-		let record = self.event_writer.append(task, self.last_at, event)?;
-		self.output.apply(&record).map_err(LogError::sink)
+		let recorded = self.apply(task, event);
+		let told = self.tell_loss();
+		recorded.and(told)
 	}
 
 	pub(super) fn release_live(&mut self) -> Result<(), LogError> {
@@ -144,7 +155,7 @@ impl<'stdio> Recorder<'stdio> {
 	}
 
 	pub(super) fn run_dir(&self) -> &Path {
-		&self.run_dir
+		&self.folder.run_dir
 	}
 
 	#[cfg(feature = "report")]
@@ -166,6 +177,26 @@ impl<'stdio> Recorder<'stdio> {
 
 	pub(super) const fn stdio(&mut self) -> &mut Stdio {
 		self.output.stdio()
+	}
+
+	fn tell_loss(&mut self) -> Result<(), LogError> {
+		self.untold_loss()
+			.map_or(Ok(()), |warning| self.apply(None, warning))
+	}
+
+	fn untold_loss(&mut self) -> Option<Event> {
+		let failure = self
+			.folder
+			.event_writer
+			.take_failure()
+			.or_else(|| self.output.take_file_failure());
+		if let Some(error) = failure {
+			self.folder.loss.keep(&self.folder.run_dir, &error);
+		}
+		self.folder
+			.loss
+			.take_untold()
+			.map(|told| Event::Warn(Notice::from(told)))
 	}
 
 	fn warn_dropped(&mut self, dropped_line_count: usize) -> Result<(), LogError> {

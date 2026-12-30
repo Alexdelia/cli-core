@@ -2,15 +2,12 @@ use std::time::Duration;
 
 use clock::Clock as _;
 
-use crate::console::Mode;
 use crate::event::{Event, Stream, TaskId, TaskOutcome};
 use crate::event_log::EventLog;
 use crate::label;
 use crate::run_dir::DEFAULT_RETENTION;
 use crate::test_support::captured::captured;
-use crate::test_support::emit_input::{
-	STORAGE_FULL, clock, header, line, oversized_line, task_end,
-};
+use crate::test_support::emit_input::{clock, header, line, oversized_line, task_end};
 use crate::test_support::failing_writer::failing_event_opener;
 use crate::test_support::preset_mode::{PLAIN, TTY};
 use crate::test_support::private_root::private_root;
@@ -211,7 +208,7 @@ fn dropped_log_restores_autowrap() {
 }
 
 #[test]
-fn dropped_after_append_failure_restores_autowrap() {
+fn dropped_without_a_log_restores_autowrap() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut captured = captured(Some((10, 80)));
@@ -230,63 +227,38 @@ fn dropped_after_append_failure_restores_autowrap() {
 		.unwrap();
 	log.output(clock.now(), build, Stream::Stdout, line("compiling"))
 		.unwrap();
-	assert_eq!(log.flush().unwrap_err().to_string(), STORAGE_FULL);
+	log.flush().unwrap();
+	assert!(log.is_broken());
 	assert!(captured.out.text().unwrap().contains("\x1b[?7l"));
 	drop(log);
 	assert_autowrap_restored(&captured.out.text().unwrap());
 }
 
-fn broken_after_first_task(mode: Mode) -> (String, String) {
+fn dropped_after_first_task(accepted_write_count: usize) -> String {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
-	let mut captured = captured(Some((10, 80)));
+	let mut captured = captured(None);
 	let clock = clock();
 	let mut log = EventLog::open_with(
 		&mut captured.stdio,
 		&root,
 		header(),
-		mode,
+		PLAIN,
 		clock.now(),
-		&failing_event_opener(1),
+		&failing_event_opener(accepted_write_count),
 	)
 	.unwrap();
 	log.task(clock.now(), TaskId(1), task_start(label!("build")))
 		.unwrap();
-	assert!(log.flush().is_err());
-	let before = captured.out.text().unwrap();
+	log.output(clock.now(), TaskId(0), Stream::Stdout, oversized_line())
+		.unwrap();
 	drop(log);
-	let after = captured.out.text().unwrap();
-	(before, after)
+	captured.out.text().unwrap()
 }
 
 #[test]
-fn dropped_after_append_failure_moves_below_the_live_region() {
-	let (before, after) = broken_after_first_task(TTY);
-	assert!(before.ends_with("\x1b[?7h"), "{before:?}");
-	assert_eq!(after, format!("{before}\r\n"));
-}
-
-#[test]
-fn dropped_after_append_failure_without_live_region_adds_nothing() {
-	let (before, after) = broken_after_first_task(PLAIN);
-	assert_eq!(after, before);
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut captured = captured(Some((10, 80)));
-	let clock = clock();
-	let mut log = EventLog::open_with(
-		&mut captured.stdio,
-		&root,
-		header(),
-		TTY,
-		clock.now(),
-		&failing_event_opener(1),
-	)
-	.unwrap();
-	assert!(
-		log.output(clock.now(), TaskId(0), Stream::Stdout, oversized_line())
-			.is_err()
-	);
-	drop(log);
-	assert_eq!(captured.out.text().unwrap(), "");
+fn dropped_without_a_log_ends_like_every_other_run() {
+	let without_log = dropped_after_first_task(1);
+	assert!(without_log.ends_with("KO 0|1/1 0ms\n"), "{without_log}");
+	assert_eq!(without_log, dropped_after_first_task(usize::MAX));
 }

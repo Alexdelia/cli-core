@@ -39,6 +39,7 @@ pub struct Session<'setup> {
 	clock: &'setup dyn Clock,
 	earlier: Cell<Duration>,
 	failure_forced: Cell<bool>,
+	group_only_told: Cell<bool>,
 	guard_list: GuardList,
 	interrupt_accepted: Cell<bool>,
 	journal: Journal,
@@ -114,6 +115,11 @@ impl<'setup> Session<'setup> {
 		&self.guard_list
 	}
 
+	#[must_use]
+	pub fn has_log(&self) -> bool {
+		self.run_dir().is_dir()
+	}
+
 	pub fn info(&self, task: Option<TaskId>, fragment_list: Vec<Fragment>) {
 		self.journal.info(self.clock.now(), task, fragment_list);
 	}
@@ -154,6 +160,7 @@ impl<'setup> Session<'setup> {
 			clock,
 			earlier: Cell::default(),
 			failure_forced: Cell::default(),
+			group_only_told: Cell::default(),
 			guard_list: GuardList::default(),
 			interrupt_accepted: Cell::default(),
 			journal,

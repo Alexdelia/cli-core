@@ -134,15 +134,15 @@ impl<'session> TaskEcho<'session> {
 			command,
 			invocation,
 		};
-		if let Ok(id) = session.journal().start(session.clock().now(), start) {
+		let started = session.journal().start(session.clock().now(), start);
+		self.echoed_by_leader.extend(started.map(|id| {
 			let task = EchoedTask {
 				id,
 				started: session.clock().elapsed(),
 				running: Some(session.running().enter()),
 			};
-			let _replaced: Option<EchoedTask<'session>> =
-				self.echoed_by_leader.insert(leader, task);
-		}
+			(leader, task)
+		}));
 	}
 
 	fn with_task<F>(&mut self, leader: u32, act: F)

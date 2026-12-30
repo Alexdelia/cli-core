@@ -26,11 +26,15 @@ mod follow_run_test;
 mod follow_task;
 #[cfg(test)]
 mod follow_task_test;
+mod fused_writer;
 mod header_input;
 mod live_follow;
 mod live_output;
 mod lock_wait;
 mod log_error;
+mod log_file_map;
+mod log_folder;
+mod log_loss;
 mod log_pointer;
 mod newer_schema_wait;
 mod ready_slot;

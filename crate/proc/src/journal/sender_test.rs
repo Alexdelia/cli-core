@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::pin::pin;
+use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
@@ -9,12 +10,16 @@ use ui::test_support::captured::captured;
 use ui::test_support::preset_mode::TTY;
 use ui::test_support::private_root::private_root;
 use ui::test_support::recorded::{event_list, recorded};
-use ui::test_support::run_input::at;
+use ui::test_support::run_input::{at, task_start};
 use ui::test_support::scripted_prompter::{ScriptedAnswer, ScriptedPrompter};
 use ui::test_support::shared_buffer::SharedBuffer;
-use ui::{AskError, Event, EventLog, Mode, Stdio, TaskOutcome, TerminalSize, label, resource};
+use ui::{
+	AskError, Event, EventLog, Mode, Stdio, TaskId, TaskOutcome, TerminalSize, label, resource,
+};
 
+use super::queue_budget::QueueBudget;
 use super::{Journal, QUEUE_BYTE_LIMIT, log_thread};
+use crate::error::ProcError;
 use crate::test_support::block_on::block_on;
 use crate::test_support::closed::closed;
 use crate::test_support::poll_once::poll_once;
@@ -179,4 +184,22 @@ fn cancelling_the_session_interrupts_a_waiting_prompt() {
 		block_on(asking)
 	});
 	assert!(matches!(answer, Err(AskError::Interrupted)), "{answer:?}");
+}
+
+#[test]
+fn journal_without_its_log_thread_never_waits_for_it() {
+	let (sender, _) = mpsc::channel();
+	let broken = CancellationToken::new();
+	broken.cancel();
+	let budget = QueueBudget::new(QUEUE_BYTE_LIMIT);
+	let journal = Journal::new(sender, broken, budget, PathBuf::from("/run"));
+	assert_eq!(
+		journal.start(at(1), task_start(label!("late"))),
+		Err(ProcError::LogBroken)
+	);
+	let answer = block_on(journal.confirm(at(1), vec![resource::label(label!("clean"))]));
+	assert!(matches!(answer, Err(AskError::Io(_))), "{answer:?}");
+	block_on(journal.flushed());
+	assert_eq!(block_on(journal.log_path(TaskId(0))), None);
+	drop(block_on(journal.hand_over(at(2))));
 }

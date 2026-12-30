@@ -84,16 +84,21 @@ impl RunState {
 
 	#[must_use]
 	pub fn log_path(&self, id: TaskId) -> Option<&Path> {
-		self.task(id).map(TaskState::log_path)
+		self.task(id).and_then(TaskState::kept_log_path)
 	}
 
 	#[must_use]
 	pub fn logged_path(&self, label: &Label) -> Option<&Path> {
-		self.task_map
+		let (_, first) = self
+			.task_map
 			.iter()
 			.filter(|&(_, task)| task.label() == label && task.line_count() > 0)
-			.min_by_key(|&(id, _)| id.0)
-			.map(|(_, task)| task.log_path())
+			.min_by_key(|&(id, _)| id.0)?;
+		first.kept_log_path()
+	}
+
+	pub(super) fn lose_log(&mut self, id: TaskId) {
+		let () = self.task_map.get_mut(&id).map_or((), TaskState::lose_log);
 	}
 
 	#[must_use]
@@ -223,6 +228,6 @@ impl RunState {
 	pub fn written_log_path(&self, id: TaskId) -> Option<&Path> {
 		self.task(id)
 			.filter(|task| task.line_count() > 0)
-			.map(TaskState::log_path)
+			.and_then(TaskState::kept_log_path)
 	}
 }

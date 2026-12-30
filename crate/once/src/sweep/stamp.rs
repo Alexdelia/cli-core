@@ -5,7 +5,7 @@ use std::path::Path;
 use jiff::{SignedDuration, Timestamp};
 
 use super::tree::is_plain_dir;
-use crate::place::{open_regular, replace, retry_missing};
+use crate::place::{open_regular, read_bounded, replace, retry_missing};
 
 const SWEEP_PERIOD: SignedDuration = SignedDuration::from_hours(24);
 
@@ -36,8 +36,8 @@ fn last_sweep(version_dir: &Path) -> Option<Timestamp> {
 		return None;
 	}
 	let file = open_regular(&version_dir.join(STAMP_NAME)).ok().flatten()?;
-	let text = io::read_to_string(file).ok()?;
-	text.parse().ok()
+	let byte_list = read_bounded(&file).ok().flatten()?;
+	str::from_utf8(&byte_list).ok()?.parse().ok()
 }
 
 pub(crate) fn sweep_due(version_dir: &Path, now: Timestamp) -> bool {

@@ -34,6 +34,10 @@ impl RunId {
 		}
 	}
 
+	pub(super) const fn number_pair(&self) -> (u32, u32) {
+		(self.pid, self.suffix)
+	}
+
 	#[must_use]
 	pub const fn process(&self) -> &Label {
 		&self.process

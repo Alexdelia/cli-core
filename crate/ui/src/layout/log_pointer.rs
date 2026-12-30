@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use super::LineShape;
+use super::cut_count::{log_count, terminal_count};
 use super::spacing::space_led;
-use crate::joint::Joint;
 use crate::piece::Piece;
-use crate::resource::{self, Label, path, separator, tally};
+use crate::resource::{self, Label, path, separator};
 use crate::styled_line::StyledLine;
 use crate::tone::Tone;
 
@@ -29,8 +29,7 @@ pub fn log_pointer(
 fn terminal_pointer(log: &Path, shown: u64, total: u64) -> Vec<Piece> {
 	let mut piece_list = vec![Piece::Fragment(path::log(log))];
 	if shown < total {
-		piece_list.push(Piece::Joint(Joint::Tab));
-		piece_list.push(Piece::Fragment(resource::count(shown, total)));
+		piece_list.extend(terminal_count(shown, total));
 	}
 	piece_list
 }
@@ -39,9 +38,7 @@ fn log_pointer_line(label: &Label, log: &Path, shown: u64, total: u64) -> Vec<Pi
 	let mut piece_list = vec![Piece::Fragment(resource::label(label.clone()))];
 	piece_list.extend(space_led([separator::equals(), path::log(log)]));
 	if shown < total {
-		piece_list.extend(space_led([resource::number(shown)]));
-		piece_list.push(Piece::Fragment(separator::slash()));
-		piece_list.push(Piece::Fragment(tally::total(total)));
+		piece_list.extend(log_count(shown, total));
 	}
 	piece_list
 }

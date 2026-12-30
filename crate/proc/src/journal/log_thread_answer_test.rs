@@ -1,6 +1,5 @@
 use super::{QUEUE_BYTE_LIMIT, log_thread};
 use crate::test_support::block_on::block_on;
-use crate::test_support::cancelled::wait_cancelled;
 use crate::test_support::closed::closed;
 use crate::test_support::journal_feed::OVERSIZED_LINE_LEN;
 use crate::test_support::run_input::{PLAIN, header, stdio};
@@ -14,15 +13,16 @@ use ui::test_support::private_root::private_root;
 use ui::test_support::run_input::at;
 use ui::test_support::scripted_prompter::{ScriptedAnswer, ScriptedPrompter};
 use ui::test_support::shared_buffer::SharedBuffer;
-use ui::{AskError, EventLog, TaskOutcome, label, resource};
+use ui::{EventLog, TaskOutcome, label, resource};
 
 #[test]
-fn broken_log_answers_ask_with_io() {
+fn answer_is_given_without_a_log() {
 	let tmp = tempfile::tempdir().unwrap();
 	let root = private_root(&tmp).unwrap();
 	let mut stdio =
 		stdio(Box::new(io::sink())).with_prompter(Box::new(ScriptedPrompter::new(vec![
 			ScriptedAnswer::Confirm(true),
+			ScriptedAnswer::Confirm(false),
 		])));
 	let log = EventLog::open_with(
 		&mut stdio,
@@ -34,56 +34,19 @@ fn broken_log_answers_ask_with_io() {
 	)
 	.unwrap();
 	let cancel = CancellationToken::new();
-	let answer = thread::scope(|scope| {
-		let (journal, log_thread) = log_thread(scope, log, cancel.clone(), QUEUE_BYTE_LIMIT);
-		journal.info(at(1), None, vec![resource::label(label!("held"))]);
-		wait_cancelled(&cancel);
-		let question = vec![resource::label(label!("clean"))];
-		let answer = block_on(journal.confirm(at(2), question));
-		let _closed = closed(log_thread.close(at(3), Duration::from_millis(3), false, false));
-		answer
-	});
-	assert!(
-		matches!(&answer, Err(AskError::Io(error)) if error.kind() == io::ErrorKind::BrokenPipe),
-		"{answer:?}"
-	);
-}
-
-#[test]
-fn failed_answer_record_is_kept_by_the_latch() {
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut stdio =
-		stdio(Box::new(io::sink())).with_prompter(Box::new(ScriptedPrompter::new(vec![
-			ScriptedAnswer::Confirm(true),
-		])));
-	let log = EventLog::open_with(
-		&mut stdio,
-		&root,
-		header(),
-		PLAIN,
-		at(0),
-		&recording_event_opener(1, SharedBuffer::default()),
-	)
-	.unwrap();
-	let cancel = CancellationToken::new();
-	let (answer, closed) = thread::scope(|scope| {
+	let (first, second) = thread::scope(|scope| {
 		let (journal, log_thread) = log_thread(scope, log, cancel.clone(), QUEUE_BYTE_LIMIT);
 		let oversized = ui::Label::parse(&"x".repeat(OVERSIZED_LINE_LEN)).unwrap();
-		let question = vec![resource::label(oversized)];
-		let answer = block_on(journal.confirm(at(1), question));
-		let closed = closed(log_thread.close(at(2), Duration::from_millis(2), false, false));
-		(answer, closed)
+		let first = block_on(journal.confirm(at(1), vec![resource::label(oversized)]));
+		let question = vec![resource::label(label!("clean"))];
+		let second = block_on(journal.confirm(at(2), question));
+		let closed = closed(log_thread.close(at(3), Duration::from_millis(3), false, false));
+		assert_eq!(closed.unwrap(), TaskOutcome::Passed);
+		(first, second)
 	});
-	assert!(
-		matches!(&answer, Err(AskError::Io(error)) if error.kind() == io::ErrorKind::BrokenPipe),
-		"{answer:?}"
-	);
-	assert!(cancel.is_cancelled());
-	assert_eq!(
-		closed.unwrap_err().to_string(),
-		"cannot append to the event log: no storage space"
-	);
+	assert!(first.unwrap());
+	assert!(!second.unwrap());
+	assert!(!cancel.is_cancelled());
 }
 
 #[test]
@@ -108,30 +71,4 @@ fn hand_over_resolves_after_earlier_entry_and_renders_later_one() {
 	assert!(!handed_text.contains("after"), "{handed_text}");
 	assert_eq!(released.unwrap(), TaskOutcome::Passed);
 	assert!(out.text().unwrap().contains("after"));
-}
-
-#[test]
-fn broken_log_hands_over_at_once() {
-	let tmp = tempfile::tempdir().unwrap();
-	let root = private_root(&tmp).unwrap();
-	let mut stdio = stdio(Box::new(io::sink()));
-	let log = EventLog::open_with(
-		&mut stdio,
-		&root,
-		header(),
-		PLAIN,
-		at(0),
-		&recording_event_opener(1, SharedBuffer::default()),
-	)
-	.unwrap();
-	let cancel = CancellationToken::new();
-	thread::scope(|scope| {
-		let (journal, log_thread) = log_thread(scope, log, cancel.clone(), QUEUE_BYTE_LIMIT);
-		journal.info(at(1), None, vec![resource::label(label!("held"))]);
-		wait_cancelled(&cancel);
-		let lease = block_on(journal.hand_over(at(2)));
-		journal.info(at(3), None, vec![resource::label(label!("after"))]);
-		let _closed = closed(log_thread.close(at(4), Duration::from_millis(4), false, false));
-		drop(lease);
-	});
 }

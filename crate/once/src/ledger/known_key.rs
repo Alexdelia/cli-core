@@ -2,6 +2,7 @@ use std::io;
 
 use jiff::Timestamp;
 
+use super::capacity::Capacity;
 use super::key_set::KeySet;
 use super::ledger_file::{append, load};
 use crate::Key;
@@ -9,7 +10,9 @@ use crate::place::{Place, retry_missing};
 
 #[derive(Debug)]
 pub struct Ledger {
+	capacity: Capacity,
 	known: KeySet,
+	now: Timestamp,
 	place: Place,
 }
 
@@ -19,7 +22,12 @@ impl Ledger {
 		if fresh_list.is_empty() {
 			return Ok(());
 		}
-		retry_missing(|| append(&self.place, &fresh_list)).map(|()| self.known.extend(fresh_list))
+		retry_missing(|| append(&self.place, &fresh_list, self.capacity, self.now)).map(
+			|capacity| {
+				self.capacity = capacity;
+				self.known.extend(fresh_list);
+			},
+		)
 	}
 
 	#[must_use]
@@ -47,8 +55,13 @@ impl Ledger {
 	}
 
 	pub(crate) fn load(place: Place, now: Timestamp) -> io::Result<Self> {
-		load(&place, now).map(|key_list| Self {
-			known: key_list.into_iter().collect(),
+		load(&place, now).map(|record_list| Self {
+			capacity: Capacity::newest_mark(&record_list).unwrap_or_else(|| Capacity::since(now)),
+			known: record_list
+				.into_iter()
+				.filter(|record| Capacity::marked(*record).is_none())
+				.collect(),
+			now,
 			place,
 		})
 	}

@@ -25,6 +25,12 @@ mod hello;
 #[cfg(test)]
 mod help;
 #[cfg(test)]
+mod launch_refusal;
+#[cfg(test)]
+mod launched_process;
+#[cfg(test)]
+mod own_launcher;
+#[cfg(test)]
 mod pick;
 #[cfg(test)]
 mod report_follow;

@@ -1,6 +1,9 @@
 mod child_line;
 #[cfg(test)]
 mod child_line_test;
+mod cut_count;
+#[cfg(test)]
+mod cut_count_test;
 mod debug_line;
 #[cfg(test)]
 mod debug_line_test;
@@ -55,6 +58,7 @@ mod task_line_test;
 mod verdict;
 
 pub use child_line::child_line;
+pub use cut_count::cut_count;
 pub use debug_line::debug;
 pub use line_shape::LineShape;
 pub use log_pointer::log_pointer;

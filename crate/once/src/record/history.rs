@@ -2,8 +2,8 @@ use std::io;
 
 use jiff::Timestamp;
 
-use super::entry_codec::{decoded, encoded};
-use crate::place::{Place, retry_missing, sealed, touch};
+use super::entry_codec::{decoded, encoded, fitting_count};
+use crate::place::{Place, retry_missing, touch};
 
 pub(crate) fn push_record(
 	place: &Place,
@@ -16,7 +16,7 @@ pub(crate) fn push_record(
 		record_list(place, now).map_or_else(Err, |entry_list| {
 			pushed(entry_list, byte_list, limit).map_or_else(
 				|| refresh(place, now),
-				|changed_list| place.replace(&sealed(&encoded(&changed_list))),
+				|changed_list| place.replace_sealed(&encoded(&changed_list)),
 			)
 		})
 	})
@@ -30,7 +30,8 @@ fn pushed(mut entry_list: Vec<Vec<u8>>, byte_list: &[u8], limit: usize) -> Optio
 	if !is_newest {
 		entry_list.insert(0, byte_list.to_vec());
 	}
-	entry_list.truncate(limit);
+	let kept_count = fitting_count(&entry_list).max(1).min(limit);
+	entry_list.truncate(kept_count);
 	Some(entry_list)
 }
 

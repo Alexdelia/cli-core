@@ -26,9 +26,8 @@ impl EventLog<'_> {
 	) -> Result<EventLog<'stdio>, LogError> {
 		header.report_mode = true;
 		let opening = RunOpening::local(at, retention, &create_event_file);
-		let (recorder, lock, unswept) = opening.open(stdio, root, &header, mode, Some(config))?;
+		let (recorder, unswept) = opening.open(stdio, root, &header, mode, Some(config));
 		let mut log = EventLog {
-			_lock: lock,
 			closed: false,
 			mode,
 			opened_at: recorder.last_at(),

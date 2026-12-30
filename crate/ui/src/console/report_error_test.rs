@@ -1,5 +1,6 @@
 use std::io;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use clap::ColorChoice;
 
@@ -201,7 +202,7 @@ fn append_mode_with_stderr_color_is_colored_in_ascii() {
 
 #[test]
 fn append_and_sink_error_line_carry_the_io_error() {
-	let append = LogError::append(io::Error::from(io::ErrorKind::StorageFull));
+	let append = LogError::Append(Arc::new(io::ErrorKind::StorageFull.into()));
 	let sink = LogError::sink(io::Error::from(io::ErrorKind::BrokenPipe));
 	assert_eq!(
 		reported(MARKUP, &append).1,

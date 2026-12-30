@@ -50,7 +50,7 @@ impl Journal {
 		let sender = self.sender.clone();
 		async move {
 			let (reply, answer) = oneshot::channel();
-			let _unreceived = sender.send(Message::Ask(request(reply)));
+			drop(sender.send(Message::Ask(request(reply))));
 			answer.await.unwrap_or_else(unanswered)
 		}
 	}
@@ -103,7 +103,7 @@ impl Journal {
 		let sender = self.sender.clone();
 		async move {
 			let (done, flushed) = oneshot::channel();
-			let _unreceived = sender.send(Message::Flush(done));
+			drop(sender.send(Message::Flush(done)));
 			let _flushed = flushed.await;
 		}
 	}
@@ -116,8 +116,8 @@ impl Journal {
 		async move {
 			let (lease, release) = oneshot::channel();
 			let (ready, handed) = oneshot::channel();
-			let _unreceived =
-				sender.send(Message::HandOver(HandOverRequest::new(at, ready, release)));
+			let request = HandOverRequest::new(at, ready, release);
+			drop(sender.send(Message::HandOver(request)));
 			let _handed = handed.await;
 			lease
 		}
@@ -135,11 +135,15 @@ impl Journal {
 		});
 	}
 
+	pub(crate) fn log_failed(&self, at: Timestamp, error: io::Error) {
+		self.send(Entry::LogFailed { at, error });
+	}
+
 	pub(crate) fn log_path(&self, task: TaskId) -> impl Future<Output = Option<PathBuf>> + 'static {
 		let sender = self.sender.clone();
 		async move {
 			let (reply, answer) = oneshot::channel();
-			let _unreceived = sender.send(Message::LogPath { reply, task });
+			drop(sender.send(Message::LogPath { reply, task }));
 			answer.await.ok().flatten()
 		}
 	}

@@ -1,18 +1,13 @@
 use std::ffi::{OsStr, OsString};
 use std::os::fd::OwnedFd;
-use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use tokio::process::{Child, Command};
 
 use crate::child_stdin::child_stdin;
-use crate::detach::{launcher, require_target};
+use crate::launcher::{SessionLauncher, require_target, usable_launcher};
 use crate::program::{Program, UninheritedEnv, argument_list, executable, uninherited_name_list};
-use crate::runner::SpawnError;
-
-const TERMINAL_SESSION_ARGUMENT_LIST: [&str; 2] = ["--ctty", "--wait"];
-const SESSION_ARGUMENT_LIST: [&str; 1] = ["--wait"];
-const END_OF_OPTION_LIST: &str = "--";
+use crate::runner::{SpawnError, SpawnErrorKind};
 
 #[derive(Debug)]
 pub(super) struct Spawned {
@@ -33,36 +28,47 @@ pub(super) fn spawn_with(
 	stdout: Stdio,
 	stderr: Stdio,
 ) -> Result<Spawned, SpawnError> {
-	let lookup = launcher();
-	let in_session = lookup.is_ok();
-	recorded_command(program, uninherited, lookup)
-		.and_then(|command| child_stdin(program, Stdio::null()).map(|stdin| (command, stdin)))
-		.map_or_else(Err, |(mut command, stdin)| {
+	launcher_unless_missing(program, || usable_launcher(uninherited))
+		.and_then(|launcher| child_stdin(program, Stdio::null()).map(|stdin| (launcher, stdin)))
+		.map_or_else(Err, |(launcher, stdin)| {
+			let mut command = recorded_command(program, uninherited, launcher.as_ref());
 			let _: &mut Command = command.stdin(stdin).stdout(stdout).stderr(stderr);
-			spawn(program, &mut command)
+			spawn(program, &mut command).map(|process| Spawned {
+				in_session: launcher.is_some(),
+				process,
+			})
 		})
-		.map(|process| Spawned {
-			in_session,
-			process,
-		})
+}
+
+pub(super) fn launcher_unless_missing(
+	program: &Program,
+	lookup: impl FnOnce() -> Result<SessionLauncher, SpawnError>,
+) -> Result<Option<SessionLauncher>, SpawnError> {
+	match require_target(program).and_then(|()| lookup()) {
+		Ok(launcher) => Ok(Some(launcher)),
+		Err(error) if error.kind == SpawnErrorKind::LauncherMissing => {
+			tracing::debug!(
+				reason = %error.source,
+				"no session launcher, spawning in a process group"
+			);
+			Ok(None)
+		}
+		Err(error) => Err(error),
+	}
 }
 
 pub(super) fn recorded_command(
 	program: &Program,
 	uninherited: UninheritedEnv,
-	lookup: Result<PathBuf, SpawnError>,
-) -> Result<Command, SpawnError> {
-	lookup.map_or_else(
-		|_| Ok(grouped(program, uninherited)),
-		|path| {
-			require_target(program)
-				.map(|()| in_session(program, uninherited, &path, &SESSION_ARGUMENT_LIST))
-		},
+	launcher: Option<&SessionLauncher>,
+) -> Command {
+	launcher.map_or_else(
+		|| grouped(program, uninherited),
+		|known| in_session(program, uninherited, known, false),
 	)
 }
 
 fn grouped(program: &Program, uninherited: UninheritedEnv) -> Command {
-	tracing::debug!("no session launcher, spawning in a process group");
 	let mut command = command(program, uninherited);
 	let _unused = command.process_group(0);
 	command
@@ -87,7 +93,7 @@ pub(super) fn spawn_in_session(
 	uninherited: UninheritedEnv,
 	slave: OwnedFd,
 ) -> Result<Spawned, SpawnError> {
-	session_command(program, uninherited, launcher())
+	session_command(program, uninherited, || usable_launcher(uninherited))
 		.map_or_else(Err, |command| spawn_on(program, command, slave))
 		.map(|process| Spawned {
 			in_session: true,
@@ -98,11 +104,11 @@ pub(super) fn spawn_in_session(
 pub(super) fn session_command(
 	program: &Program,
 	uninherited: UninheritedEnv,
-	lookup: Result<PathBuf, SpawnError>,
+	lookup: impl FnOnce() -> Result<SessionLauncher, SpawnError>,
 ) -> Result<Command, SpawnError> {
 	require_target(program)
-		.and(lookup)
-		.map(|path| in_session(program, uninherited, &path, &TERMINAL_SESSION_ARGUMENT_LIST))
+		.and_then(|()| lookup())
+		.map(|launcher| in_session(program, uninherited, &launcher, true))
 }
 
 fn spawn_on(program: &Program, mut command: Command, slave: OwnedFd) -> Result<Child, SpawnError> {
@@ -119,15 +125,15 @@ fn spawn_on(program: &Program, mut command: Command, slave: OwnedFd) -> Result<C
 fn in_session(
 	program: &Program,
 	uninherited: UninheritedEnv,
-	launcher_path: &Path,
-	argument_list_before: &[&str],
+	launcher: &SessionLauncher,
+	on_terminal: bool,
 ) -> Command {
-	let mut command = running(launcher_path.as_os_str(), &[], program, uninherited);
-	let _: &mut Command = command
-		.args(argument_list_before)
-		.arg(END_OF_OPTION_LIST)
-		.args(program.argv());
-	command
+	running(
+		launcher.executable().as_os_str(),
+		&launcher.argument_list(program, on_terminal),
+		program,
+		uninherited,
+	)
 }
 
 pub(super) fn command(program: &Program, uninherited: UninheritedEnv) -> Command {

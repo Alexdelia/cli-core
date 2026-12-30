@@ -14,7 +14,7 @@ fn private_dir(dir: &Path, mode: u32) {
 	fs::set_permissions(dir, fs::Permissions::from_mode(mode)).unwrap();
 }
 
-fn open_error(root: &Path) -> String {
+fn warning_without_a_log(root: &Path) -> String {
 	let mut captured = captured(None);
 	let result = EventLog::open(
 		&mut captured.stdio,
@@ -24,13 +24,16 @@ fn open_error(root: &Path) -> String {
 		at(0),
 		DEFAULT_RETENTION,
 	);
-	result.err().unwrap().to_string()
+	let log = result.unwrap();
+	assert!(log.is_broken());
+	drop(log);
+	captured.err.text().unwrap()
 }
 
 fn refused(dir: &Path) -> String {
 	format!(
-		"cannot create run log in {}: permission denied",
-		dir.display()
+		"warning: cannot create run log in {dir}: permission denied, the run goes on without it\n",
+		dir = dir.display()
 	)
 }
 
@@ -39,7 +42,7 @@ fn open_refuses_an_app_dir_open_to_any_other_user() {
 	let tmp = tempfile::tempdir().unwrap();
 	let app = tmp.path().join("demo-1");
 	private_dir(&app, 0o755);
-	assert_eq!(open_error(&app.join("log")), refused(&app));
+	assert_eq!(warning_without_a_log(&app.join("log")), refused(&app));
 }
 
 #[test]
@@ -49,7 +52,7 @@ fn open_refuses_a_log_dir_open_to_any_other_user() {
 	private_dir(&app, 0o700);
 	let root = app.join("log");
 	private_dir(&root, 0o770);
-	assert_eq!(open_error(&root), refused(&root));
+	assert_eq!(warning_without_a_log(&root), refused(&root));
 }
 
 #[test]
@@ -59,7 +62,7 @@ fn open_refuses_a_symlinked_app_dir() {
 	private_dir(&planted, 0o700);
 	let app = tmp.path().join("demo-1");
 	symlink(&planted, &app).unwrap();
-	assert_eq!(open_error(&app.join("log")), refused(&app));
+	assert_eq!(warning_without_a_log(&app.join("log")), refused(&app));
 }
 
 #[test]
@@ -76,5 +79,5 @@ fn open_accepts_private_dir_it_did_not_create() {
 		at(0),
 		DEFAULT_RETENTION,
 	);
-	let _opened = log.unwrap();
+	assert!(!log.unwrap().is_broken());
 }

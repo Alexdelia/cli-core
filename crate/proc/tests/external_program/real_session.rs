@@ -13,6 +13,7 @@ pub(crate) use program::{PIPE_PROBE, bash, program_on_path};
 pub(crate) use real_run::{InteractiveRun, RealRun, Time};
 pub(crate) use record_query::{
 	finished_any, finished_with, output_list, partial_list, run_task_debug_list, started_env_list,
+	warning_list,
 };
 pub(crate) use session_entry::{
 	REAL, current_thread_runtime, live_size, real_interactive_session, real_interactive_session_in,

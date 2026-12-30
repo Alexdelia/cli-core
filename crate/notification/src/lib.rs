@@ -10,6 +10,9 @@ mod notify_program_test;
 mod notify_record_test;
 #[cfg(test)]
 mod notify_test;
+mod send_refusal;
+#[cfg(test)]
+mod send_refusal_test;
 #[cfg(test)]
 mod test_support;
 
