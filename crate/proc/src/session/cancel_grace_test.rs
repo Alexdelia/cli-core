@@ -77,6 +77,7 @@ fn cancelled_child_exiting_zero_is_failed() {
 				skipped: None,
 				total: 1,
 				duration_ms: 2000,
+				waiting: 0,
 			},
 		]
 	);

@@ -46,6 +46,7 @@ variant = [
 	["--features", "doctor"],
 	["--features", "shell"],
 	["--features", "replay"],
+	["--features", "run-view"],
 	["--features", "lockfile"],
 	["--features", "notification"],
 	["--features", "once"],

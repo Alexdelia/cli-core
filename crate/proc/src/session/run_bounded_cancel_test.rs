@@ -114,8 +114,8 @@ fn accepted_interrupt_in_the_grace_of_a_stop_passes() {
 					accepted: &accepted,
 					..RunHook::default()
 				},
-				limit: None,
 				stopped: Some(session.clock().sleep(second(1))),
+				..RunBound::default()
 			};
 			session
 				.run_bounded(label!("serve"), None, program("serve"), bound)

@@ -33,6 +33,9 @@ mod leader_follow_echo_test;
 mod leader_follow_end_test;
 mod leader_tail;
 mod lease_cell;
+mod leftover_end;
+#[cfg(test)]
+mod leftover_end_test;
 #[cfg(feature = "report")]
 mod live_settle;
 mod log_drain;
@@ -94,7 +97,9 @@ mod run_bounded_limit_test;
 mod run_bounded_stop_test;
 #[cfg(test)]
 mod run_bounded_wait_test;
+mod run_end;
 mod run_hook;
+mod run_rule;
 mod run_stop;
 mod run_task;
 #[cfg(test)]
@@ -125,6 +130,7 @@ mod session_handle;
 mod session_kill_test;
 mod setup;
 mod silence;
+mod stop_signal;
 mod stop_watch;
 mod task_echo;
 mod task_handle;
@@ -134,6 +140,7 @@ mod task_handle_output_test;
 mod task_handle_paced_test;
 mod task_outcome;
 mod terminal_access;
+mod terminal_follow;
 mod terminal_input;
 #[cfg(test)]
 mod terminal_input_test;

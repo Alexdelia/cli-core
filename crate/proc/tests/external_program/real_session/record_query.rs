@@ -4,6 +4,8 @@ use ui::{
 	StyledLine, THEME, TaskOutcome, Tone,
 };
 
+const RUN_TARGET_LIST: [&str; 2] = ["proc::session::drive", "proc::session::stop_signal"];
+
 pub(crate) fn output_list(record_list: &[Record]) -> Vec<(Stream, ChildLine)> {
 	record_list
 		.iter()
@@ -84,7 +86,7 @@ pub(crate) fn finished_any(record_list: &[Record]) -> bool {
 pub(crate) fn run_task_debug_list(record_list: &[Record]) -> Vec<String> {
 	debug_list(record_list)
 		.into_iter()
-		.filter(|entry| entry.0 == "proc::session::drive")
+		.filter(|entry| RUN_TARGET_LIST.contains(&entry.0.as_str()))
 		.map(|(_, message)| message)
 		.collect()
 }

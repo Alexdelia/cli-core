@@ -21,6 +21,7 @@ fn report_summary(failed: Option<u64>, outcome: TaskOutcome, passed: u64, total:
 		passed,
 		skipped: Some(0),
 		total,
+		waiting: 0,
 	}
 }
 

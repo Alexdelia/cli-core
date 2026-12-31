@@ -34,6 +34,7 @@ pub(super) fn call_off(session: &Session<'_>, id: TaskId) -> BoundedRun {
 			stderr: Vec::new(),
 			stdout: Vec::new(),
 		},
+		leftover_list: Vec::new(),
 		stop: Some(stop),
 	}
 }

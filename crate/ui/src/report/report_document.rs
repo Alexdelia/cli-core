@@ -23,17 +23,20 @@ impl ReportDocument {
 					match entry.outcome {
 						ReportOutcome::Passed => (passed.saturating_add(1), failed),
 						ReportOutcome::Failed => (passed, failed.saturating_add(1)),
-						ReportOutcome::Cached | ReportOutcome::Skipped => (passed, failed),
+						ReportOutcome::Cached | ReportOutcome::Skipped | ReportOutcome::Waiting => {
+							(passed, failed)
+						}
 					}
 				});
 		let cached = count_outcome(&self.entry_list, ReportOutcome::Cached);
 		let skipped = count_outcome(&self.entry_list, ReportOutcome::Skipped);
+		let waiting = count_outcome(&self.entry_list, ReportOutcome::Waiting);
 		let check_list: Vec<Value> = self
 			.entry_list
 			.iter()
 			.map(|entry| entry_json(entry, all))
 			.collect();
-		json!({
+		let mut document = json!({
 			"passed": self.passed,
 			"executed": {
 				"passed": passed_count,
@@ -43,7 +46,13 @@ impl ReportDocument {
 			"cached": cached,
 			"skipped": skipped,
 			"check": check_list,
-		})
+		});
+		if waiting > 0
+			&& let Some(object) = document.as_object_mut()
+		{
+			let _absent = object.insert("waiting".to_owned(), waiting.into());
+		}
+		document
 	}
 }
 

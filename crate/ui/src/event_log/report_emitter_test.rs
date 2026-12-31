@@ -81,6 +81,7 @@ fn report_mode_counts_only_report_rows_and_emits_failed_count() {
 			passed: 1,
 			skipped: Some(1),
 			total: 2,
+			waiting: 0,
 		})
 	);
 }
@@ -115,6 +116,7 @@ fn all_cached_report_is_passed_with_zero_executed() {
 			passed: 0,
 			skipped: Some(0),
 			total: 0,
+			waiting: 0,
 		})
 	);
 }
@@ -149,6 +151,7 @@ fn forced_failure_marks_report_summary_failed_with_failed_count() {
 			passed: 1,
 			skipped: Some(0),
 			total: 1,
+			waiting: 0,
 		})
 	);
 }
@@ -185,6 +188,7 @@ fn close_counts_open_report_rows_as_skipped_only() {
 			passed: 0,
 			skipped: Some(1),
 			total: 0,
+			waiting: 0,
 		})
 	));
 }
@@ -217,6 +221,7 @@ fn non_report_summary_omits_failed_key() {
 			passed: 0,
 			skipped: None,
 			total: 0,
+			waiting: 0,
 		}
 	);
 	let text = fs::read_to_string(run_dir.join(crate::EVENT_FILE_NAME)).unwrap();

@@ -1,6 +1,7 @@
 use std::io;
 use std::os::fd::{AsFd as _, OwnedFd};
 
+use rustix::event::{PollFd, PollFlags, poll};
 use rustix::io::{Errno, read, write};
 
 use super::pty_pair::{OutputProcessing, configure, open_slave, open_terminal};
@@ -26,13 +27,23 @@ fn idle_master_would_block() {
 	assert_eq!(read(&master, &mut buffer), Err(Errno::AGAIN));
 }
 
+fn read_line(master: &OwnedFd) -> Vec<u8> {
+	let mut line = Vec::new();
+	while !line.ends_with(b"\n") {
+		let mut waited = [PollFd::new(master, PollFlags::IN)];
+		let _ready = poll(&mut waited, None).unwrap();
+		let mut buffer = [0; 16];
+		let count = read(master, &mut buffer).unwrap();
+		line.extend_from_slice(&buffer[..count]);
+	}
+	line
+}
+
 #[test]
 fn processed_output_turns_line_feed_into_a_line_end() {
 	let (master, slave) = open_terminal(None, OutputProcessing::On).unwrap();
 	let _written = write(&slave, b"a\n").unwrap();
-	let mut buffer = [0; 16];
-	let count = read(&master, &mut buffer).unwrap();
-	assert_eq!(&buffer[..count], b"a\r\n");
+	assert_eq!(read_line(&master), b"a\r\n");
 }
 
 fn not_a_terminal() -> OwnedFd {

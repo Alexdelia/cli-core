@@ -17,6 +17,7 @@ pub(crate) fn is_summary(event: &Event) -> bool {
 			passed: _passed,
 			skipped: None,
 			total: _total,
+			waiting: _waiting,
 		}
 	)
 }

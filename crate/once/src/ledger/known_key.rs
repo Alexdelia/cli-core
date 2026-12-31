@@ -4,7 +4,8 @@ use jiff::Timestamp;
 
 use super::capacity::Capacity;
 use super::key_set::KeySet;
-use super::ledger_file::{append, load};
+use super::ledger_file::append;
+use super::ledger_reading::{LedgerPosition, LedgerReading, load, read_since};
 use crate::Key;
 use crate::place::{Place, retry_missing};
 
@@ -14,6 +15,7 @@ pub struct Ledger {
 	known: KeySet,
 	now: Timestamp,
 	place: Place,
+	position: Option<LedgerPosition>,
 }
 
 impl Ledger {
@@ -55,14 +57,48 @@ impl Ledger {
 	}
 
 	pub(crate) fn load(place: Place, now: Timestamp) -> io::Result<Self> {
-		load(&place, now).map(|record_list| Self {
-			capacity: Capacity::newest_mark(&record_list).unwrap_or_else(|| Capacity::since(now)),
-			known: record_list
-				.into_iter()
-				.filter(|record| Capacity::marked(*record).is_none())
-				.collect(),
+		load(&place, now).map(|reading| Self {
+			capacity: Capacity::newest_mark(&reading.record_list)
+				.unwrap_or_else(|| Capacity::since(now)),
+			known: known_set(&reading.record_list),
 			now,
 			place,
+			position: reading.position,
 		})
 	}
+
+	pub fn refresh(&mut self) -> io::Result<bool> {
+		read_since(&self.place, self.position)
+			.map(|found| found.is_some_and(|reading| self.take(reading)))
+	}
+
+	fn take(&mut self, reading: LedgerReading) -> bool {
+		let LedgerReading {
+			is_whole,
+			position,
+			record_list,
+		} = reading;
+		self.position = position;
+		if let Some(capacity) = Capacity::newest_mark(&record_list) {
+			self.capacity = capacity;
+		}
+		let read_set = known_set(&record_list);
+		if is_whole {
+			let has_changed = read_set != self.known;
+			self.known = read_set;
+			has_changed
+		} else {
+			let known_count = self.known.len();
+			self.known.extend(read_set);
+			self.known.len() > known_count
+		}
+	}
+}
+
+fn known_set(record_list: &[Key]) -> KeySet {
+	record_list
+		.iter()
+		.filter(|record| Capacity::marked(**record).is_none())
+		.copied()
+		.collect()
 }

@@ -42,6 +42,7 @@ impl Recording {
 			| Event::RunStarted(_)
 			| Event::Tick
 			| Event::Warn(_) => {}
+			Event::TaskFact { fact: _fact } => {}
 			Event::Summary {
 				cached: _cached,
 				duration_ms: _duration_ms,
@@ -50,6 +51,7 @@ impl Recording {
 				passed: _passed,
 				skipped: _skipped,
 				total: _total,
+				waiting: _waiting,
 			} => {}
 			#[cfg(feature = "report")]
 			_ => {}

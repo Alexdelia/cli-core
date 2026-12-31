@@ -348,6 +348,7 @@ name = "cli-core-notification"
 version = "0.1.0"
 dependencies = [
  "cli-core-app",
+ "cli-core-doctor",
  "cli-core-proc",
  "cli-core-ui",
  "jiff",

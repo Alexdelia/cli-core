@@ -58,6 +58,7 @@ fn summary(outcome: TaskOutcome, passed: u64, duration_ms: u64) -> Event {
 		skipped: None,
 		total: 1,
 		duration_ms,
+		waiting: 0,
 	}
 }
 
@@ -189,6 +190,7 @@ fn failed_task_keeps_an_accepted_run_ko() {
 				skipped: None,
 				total: 2,
 				duration_ms: 1000,
+				waiting: 0,
 			},
 		]
 	);

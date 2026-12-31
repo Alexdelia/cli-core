@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 
 use app::{Context, Exit};
-#[cfg(feature = "replay")]
+#[cfg(feature = "run-view")]
 use replay::{View, show_run};
 use ui::OutputOption;
 
@@ -11,7 +11,7 @@ use crate::{Command, Mount};
 	feature = "config",
 	feature = "doctor",
 	feature = "exec",
-	feature = "replay",
+	feature = "run-view",
 	feature = "shell"
 ))]
 #[must_use]
@@ -22,9 +22,9 @@ pub fn dispatch(
 	mount: &Mount<'_>,
 	context: Context<'_>,
 ) -> Exit {
-	#[cfg(any(feature = "exec", feature = "replay", feature = "shell"))]
+	#[cfg(any(feature = "exec", feature = "run-view", feature = "shell"))]
 	let owned = command.clone();
-	#[cfg(not(any(feature = "exec", feature = "replay", feature = "shell")))]
+	#[cfg(not(any(feature = "exec", feature = "run-view", feature = "shell")))]
 	let owned = *command;
 	#[cfg(not(any(feature = "exec", feature = "doctor")))]
 	let _: &[OsString] = argument_list;
@@ -32,7 +32,7 @@ pub fn dispatch(
 		feature = "config",
 		feature = "doctor",
 		feature = "exec",
-		feature = "replay"
+		feature = "run-view"
 	)))]
 	let _: OutputOption = option;
 	#[cfg(not(any(feature = "config", feature = "doctor", feature = "shell")))]
@@ -48,7 +48,7 @@ pub fn dispatch(
 		Command::Exec(target) => exec::exec(&target, argument_list, option, context),
 		#[cfg(feature = "replay")]
 		Command::Replay(selector) => show_run(View::Replay, &selector, option, context),
-		#[cfg(feature = "replay")]
+		#[cfg(feature = "run-view")]
 		Command::Report(selector) => show_run(View::Report, &selector, option, context),
 		#[cfg(feature = "shell")]
 		Command::Shell(shell_command) => {
@@ -61,7 +61,7 @@ pub fn dispatch(
 	feature = "config",
 	feature = "doctor",
 	feature = "exec",
-	feature = "replay",
+	feature = "run-view",
 	feature = "shell"
 )))]
 #[must_use]

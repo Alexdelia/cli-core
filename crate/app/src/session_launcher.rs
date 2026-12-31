@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 
-use proc::{LaunchEnd, OwnLauncher};
-use ui::{OutputOption, Prose, Stdio, Theme, mode};
+use proc::{LaunchEnd, LaunchStep, NoLaunchStep, OwnLauncher};
+use ui::{OutputOption, Stdio, Theme, mode};
 
 use crate::fail::fail;
 use crate::{AppId, Environment, Exit};
@@ -13,7 +13,7 @@ pub fn session_launcher(
 	launcher: OwnLauncher,
 	argument_list: &[OsString],
 ) -> Option<Exit> {
-	session_launcher_after(app, theme, launcher, argument_list, || Ok(()))
+	session_launcher_after(app, theme, launcher, argument_list, NoLaunchStep)
 }
 
 #[must_use]
@@ -25,7 +25,7 @@ pub fn session_launcher_after<S>(
 	step: S,
 ) -> Option<Exit>
 where
-	S: FnOnce() -> Result<(), Prose>,
+	S: LaunchStep,
 {
 	launcher
 		.enter(argument_list)

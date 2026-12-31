@@ -1,26 +1,26 @@
 use std::collections::VecDeque;
-use std::future;
 use std::io;
 use std::os::fd::{BorrowedFd, OwnedFd};
 use std::process::ExitStatus;
 
 use rustix::io::Errno;
-use rustix::process::{Pid, test_kill_process_group};
+use rustix::process::Pid;
 use tokio::process::{Child as Process, ChildStderr, ChildStdout};
 use ui::{ChildExit, Stream, TerminalSize};
 
 use super::exit_status::child_exit;
-use super::group_signal::{SignalTarget, signal_group};
+use super::group_signal::{sent, signal_group};
 use super::leader_child::first_child;
-use super::output_decoder::OutputRead;
+use super::living_group::has_living_member;
 use super::output_reader::OutputReader;
+use super::output_slot::{absorb, pipe_reader, read_open};
 use super::output_source::OutputSource;
 use super::process_pid::process_pid;
 use super::pty_resize::resize_pty;
 use super::session_sweep::SessionSweep;
-use super::signal_delivery::{deliver, raw_signal};
+use super::signal_delivery::{raw_signal, sent_to_leader, sent_to_leader_child, signal_one};
 use super::spawn::Spawned;
-use crate::runner::{Child, ChildEvent, LocalFuture, Signal};
+use crate::runner::{Child, ChildEvent, Leftover, LocalFuture, Signal};
 
 enum ExitState {
 	Known { exit: Option<ChildExit>, held: bool },
@@ -148,8 +148,7 @@ where
 	E: OutputSource,
 {
 	fn group_alive(&self) -> bool {
-		self.group
-			.is_some_and(|group| test_kill_process_group(group).is_ok())
+		self.group.is_some_and(has_living_member)
 	}
 
 	fn has_exited(&mut self) -> bool {
@@ -172,6 +171,24 @@ where
 		}
 	}
 
+	fn leftover<'child>(
+		&'child mut self,
+		session_list: &'child [u32],
+	) -> LocalFuture<'child, Vec<Leftover>> {
+		Box::pin(async move {
+			match self.sweep.as_mut() {
+				Some(sweep) => sweep.leftover(session_list).await,
+				None => Vec::new(),
+			}
+		})
+	}
+
+	fn leftover_alive(&self) -> bool {
+		self.sweep
+			.as_ref()
+			.is_some_and(SessionSweep::is_still_stopping)
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(self.next_event())
 	}
@@ -181,9 +198,14 @@ where
 			return self.kill_session();
 		}
 		let reaped = self.reaped();
-		if let Some(sweep) = self.sweep.as_mut() {
-			sweep.note(reaped);
-		}
+		let sweep = self.sweep.as_mut();
+		let () = sweep.map_or((), |known| known.note_now(reaped));
+	}
+
+	fn noted_alive(&self) -> bool {
+		self.sweep
+			.as_ref()
+			.is_some_and(SessionSweep::is_noted_alive)
 	}
 
 	fn pid(&self) -> Option<u32> {
@@ -195,6 +217,27 @@ where
 		let stderr = self.stderr.as_ref().and_then(OutputReader::terminal);
 		stdout.or(stderr).map_or(Ok(()), |master| {
 			resize_pty(master, self.group, self.reaped(), size)
+		})
+	}
+
+	fn session_ended(&mut self) -> LocalFuture<'_, ()> {
+		Box::pin(async move {
+			let reaped = self.reaped();
+			if let Some(sweep) = self.sweep.as_mut() {
+				sweep.end(reaped).await;
+			}
+		})
+	}
+
+	fn session_noted(&mut self, before: Signal) -> LocalFuture<'_, ()> {
+		if before == Signal::Kill {
+			return self.session_ended();
+		}
+		Box::pin(async move {
+			let reaped = self.reaped();
+			if let Some(sweep) = self.sweep.as_mut() {
+				sweep.note(reaped).await;
+			}
 		})
 	}
 
@@ -226,75 +269,18 @@ where
 			.and_then(OutputReader::terminal)
 			.and_then(clone_input)
 	}
+
+	fn tell_session(&mut self, session_list: &[u32]) {
+		if let Some(sweep) = self.sweep.as_mut() {
+			sweep.tell_session(session_list);
+		}
+	}
+
+	fn terminate_leftover(&mut self) -> bool {
+		self.sweep.as_mut().is_some_and(SessionSweep::terminate)
+	}
 }
 
 fn clone_input(master: BorrowedFd<'_>) -> Option<OwnedFd> {
 	master.try_clone_to_owned().ok()
-}
-
-pub(super) fn absorb<R>(
-	pending: &mut VecDeque<ChildEvent>,
-	slot: &mut Option<OutputReader<R>>,
-	read: OutputRead,
-) {
-	let (event_list, closed) = read.into_parts();
-	pending.extend(event_list);
-	if closed {
-		*slot = None;
-	}
-}
-
-fn pipe_reader<R>(pipe: R, stream: Stream, quiet: bool) -> OutputReader<R>
-where
-	R: OutputSource,
-{
-	if quiet {
-		OutputReader::quiet(pipe, stream)
-	} else {
-		OutputReader::new(pipe, stream)
-	}
-}
-
-async fn read_open<R>(slot: &mut Option<OutputReader<R>>) -> OutputRead
-where
-	R: OutputSource,
-{
-	match slot.as_mut() {
-		Some(reader) => reader.read().await,
-		None => future::pending().await,
-	}
-}
-
-fn sent(signal: Signal, group: Pid, target: SignalTarget) {
-	match target {
-		SignalTarget::Group => tracing::debug!(?signal, pgid = group.as_raw_pid(), "signal sent"),
-		SignalTarget::Launcher => tracing::debug!(
-			?signal,
-			pid = group.as_raw_pid(),
-			"signal sent to the launcher before its session"
-		),
-	}
-}
-
-fn sent_to_leader(signal: Signal, leader: Pid) {
-	tracing::debug!(
-		?signal,
-		pid = leader.as_raw_pid(),
-		"signal sent to the leader"
-	);
-}
-
-fn sent_to_leader_child(signal: Signal, child: Pid) {
-	tracing::debug!(
-		?signal,
-		pid = child.as_raw_pid(),
-		"signal sent to the leader's child"
-	);
-}
-
-fn signal_one(target: Option<Pid>, signal: Signal, sent: fn(Signal, Pid)) -> io::Result<()> {
-	target
-		.ok_or(Errno::SRCH)
-		.and_then(|pid| deliver(pid, signal).map(|()| sent(signal, pid)))
-		.map_err(io::Error::from)
 }

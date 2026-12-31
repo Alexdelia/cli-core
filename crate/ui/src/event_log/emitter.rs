@@ -22,6 +22,7 @@ use crate::console::{Mode, Stdio};
 use crate::event::{ChildLine, Event, Notice, Stream, TaskId, TaskOutcome, TerminalSize};
 use crate::fragment::Fragment;
 use crate::level::Level;
+use crate::prose::Prose;
 #[cfg(any(test, feature = "test-util"))]
 use crate::run_dir::DEFAULT_RETENTION;
 
@@ -91,6 +92,11 @@ impl<'stdio> EventLog<'stdio> {
 		N: Into<Notice>,
 	{
 		self.recorder.emit_at(at, task, Event::Error(notice.into()))
+	}
+
+	pub fn fact(&mut self, at: Timestamp, id: TaskId, fact: Prose) -> Result<(), LogError> {
+		self.recorder
+			.emit_at(at, Some(id), Event::TaskFact { fact })
 	}
 
 	pub fn finish(mut self, at: Timestamp, duration: Duration) -> Result<TaskOutcome, LogError> {

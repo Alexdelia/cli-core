@@ -1,3 +1,4 @@
+use std::future;
 use std::io;
 use std::os::fd::OwnedFd;
 use std::path::Path;
@@ -6,7 +7,7 @@ use std::pin::Pin;
 use clock::Clock;
 use ui::TerminalSize;
 
-use super::{ChildEvent, Signal, SpawnError};
+use super::{ChildEvent, Leftover, Signal, SpawnError};
 use crate::program::Program;
 
 pub type LocalFuture<'future, T> = Pin<Box<dyn Future<Output = T> + 'future>>;
@@ -35,13 +36,38 @@ pub trait Child {
 
 	fn kill_session(&mut self) {}
 
+	fn leftover<'child>(
+		&'child mut self,
+		_session_list: &'child [u32],
+	) -> LocalFuture<'child, Vec<Leftover>> {
+		Box::pin(future::ready(Vec::new()))
+	}
+
+	fn leftover_alive(&self) -> bool {
+		false
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>>;
 
 	fn note_session(&mut self, _before: Signal) {}
 
+	fn noted_alive(&self) -> bool {
+		false
+	}
+
 	fn pid(&self) -> Option<u32>;
 
 	fn resize(&mut self, size: TerminalSize) -> io::Result<()>;
+
+	fn session_ended(&mut self) -> LocalFuture<'_, ()> {
+		self.kill_session();
+		Box::pin(future::ready(()))
+	}
+
+	fn session_noted(&mut self, before: Signal) -> LocalFuture<'_, ()> {
+		self.note_session(before);
+		Box::pin(future::ready(()))
+	}
 
 	fn signal(&mut self, signal: Signal) -> io::Result<()>;
 
@@ -55,5 +81,11 @@ pub trait Child {
 
 	fn take_input(&mut self) -> Option<OwnedFd> {
 		None
+	}
+
+	fn tell_session(&mut self, _session_list: &[u32]) {}
+
+	fn terminate_leftover(&mut self) -> bool {
+		false
 	}
 }

@@ -80,8 +80,8 @@ where
 			.collect()
 	}
 
-	pub(super) fn member_list(&self) -> &[ProcessIdentity] {
-		&self.member_list
+	pub(super) fn seen_list(&self) -> &[LiveProcess] {
+		&self.seen_list
 	}
 
 	fn wait_stopped(&self, identity: ProcessIdentity) -> Option<LiveProcess> {

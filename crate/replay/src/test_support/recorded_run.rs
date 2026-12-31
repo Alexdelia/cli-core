@@ -52,6 +52,7 @@ pub(crate) fn recorded(
 			passed: 1,
 			skipped: None,
 			total: 1,
+			waiting: 0,
 		};
 		text.push_str(&encode(&record(1, summary)));
 		text.push('\n');

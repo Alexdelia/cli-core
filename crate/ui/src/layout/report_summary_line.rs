@@ -50,6 +50,7 @@ pub fn report_summary(
 	let mut piece_list = verdict_count(outcome, count.run, shape);
 	piece_list.extend(unexecuted(outcome::cache(), count.cached));
 	piece_list.extend(unexecuted(outcome::skip(), count.skipped));
+	piece_list.extend(unexecuted(outcome::wait(), count.waiting));
 	ended(piece_list, duration_ms, shape)
 }
 

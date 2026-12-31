@@ -11,6 +11,7 @@ use super::terminal_size::TerminalSize;
 use super::transform_id::TransformId;
 use crate::fragment::Fragment;
 use crate::level::Level;
+use crate::prose::Prose;
 #[cfg(feature = "report")]
 use crate::report::{ReportDetailBlock, ReportOutcome, ReportProgress};
 use crate::resource::{Command, Label};
@@ -64,6 +65,11 @@ pub enum Event {
 		#[serde(default, skip_serializing_if = "Option::is_none")]
 		skipped: Option<u64>,
 		total: u64,
+		#[serde(default, skip_serializing_if = "is_default")]
+		waiting: u64,
+	},
+	TaskFact {
+		fact: Prose,
 	},
 	TaskFinished {
 		duration_ms: u64,
@@ -88,4 +94,11 @@ pub enum Event {
 	},
 	Tick,
 	Warn(Notice),
+}
+
+fn is_default<T>(value: &T) -> bool
+where
+	T: Default + PartialEq,
+{
+	*value == T::default()
 }

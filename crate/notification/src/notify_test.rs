@@ -3,6 +3,7 @@ use app::test_support::sandbox::Sandbox;
 use ui::OutputOption;
 
 use crate::Notification;
+use crate::test_support::installed_notify_send::installed_notify_send;
 use crate::test_support::marked_theme::MARKED_THEME;
 use crate::test_support::notify_call::{
 	LAUNCHED, MISSING_PROGRAM, NotifyInput, notify_call, notify_call_of,
@@ -45,8 +46,17 @@ fn every_other_exit_sends_a_critical_ko() {
 }
 
 #[test]
-fn missing_notify_send_warns_on_stderr() {
+fn missing_notify_send_is_no_warning() {
 	let sandbox = Sandbox::new().unwrap();
+	let call = notify_call(&sandbox, Exit::Ok, None, MISSING_PROGRAM);
+	assert_eq!(call.sent_list, [OK_SENT]);
+	assert_eq!((call.out.as_str(), call.err.as_str()), ("", ""));
+}
+
+#[test]
+fn installed_notify_send_that_cannot_start_warns_on_stderr() {
+	let mut sandbox = Sandbox::new().unwrap();
+	installed_notify_send(&mut sandbox);
 	let call = notify_call(&sandbox, Exit::Ok, None, MISSING_PROGRAM);
 	assert_eq!(call.sent_list, [OK_SENT]);
 	assert_eq!(call.out, "");
@@ -97,7 +107,8 @@ fn title_comes_from_the_context_theme() {
 
 #[test]
 fn warning_follows_the_output_option() {
-	let sandbox = Sandbox::new().unwrap();
+	let mut sandbox = Sandbox::new().unwrap();
+	installed_notify_send(&mut sandbox);
 	let call = notify_call_of(
 		&sandbox,
 		&NotifyInput {

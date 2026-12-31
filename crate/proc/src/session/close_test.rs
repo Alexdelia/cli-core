@@ -89,6 +89,7 @@ fn second_interrupt_during_close_drops_queued_output() {
 				skipped: None,
 				total: 1,
 				duration_ms: 10,
+				waiting: 0,
 			},
 		]
 	);

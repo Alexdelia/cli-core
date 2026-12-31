@@ -39,7 +39,7 @@ impl ReportState {
 		&mut self,
 		outcome: TaskOutcome,
 		run: RunCount,
-		(cached, skipped): (Option<u64>, Option<u64>),
+		(cached, skipped, waiting): (Option<u64>, Option<u64>, u64),
 		duration_ms: u64,
 		shapes: LineShapes,
 	) -> Change {
@@ -54,6 +54,7 @@ impl ReportState {
 			cached: shown(cached),
 			run,
 			skipped: shown(skipped),
+			waiting,
 		};
 		let failed = self.take_failed(run.failed);
 		let line = layout::report_failed_summary(outcome, count, duration_ms, &failed, shapes.main);
@@ -97,6 +98,7 @@ impl ReportState {
 					passed,
 					skipped,
 					total,
+					waiting,
 				},
 				_,
 			) => {
@@ -105,7 +107,13 @@ impl ReportState {
 					passed,
 					total,
 				};
-				self.ended(outcome, run, (cached, skipped), duration_ms, shapes)
+				self.ended(
+					outcome,
+					run,
+					(cached, skipped, waiting),
+					duration_ms,
+					shapes,
+				)
 			}
 			(Event::Tick, _) => Change::Tick,
 			(Event::Warn(notice), _) => attachment::warn(self, record, notice, shapes),

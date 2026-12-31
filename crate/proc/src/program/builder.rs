@@ -20,6 +20,7 @@ pub struct Program {
 	child_env: ChildEnv,
 	cwd: PathBuf,
 	interrupt_scope: InterruptScope,
+	launch_word_list: Vec<OsString>,
 	stdin: Option<StdinContent>,
 	stream_plan: StreamPlan,
 }
@@ -71,7 +72,6 @@ impl Program {
 		self
 	}
 
-	#[must_use]
 	pub(crate) const fn can_pass_through(&self) -> bool {
 		self.stream_plan.can_pass_through()
 	}
@@ -115,7 +115,6 @@ impl Program {
 		self.stream_plan.captures_stdout()
 	}
 
-	#[must_use]
 	pub(crate) const fn child_env(&self) -> &ChildEnv {
 		&self.child_env
 	}
@@ -170,7 +169,6 @@ impl Program {
 		self.stream_plan.hides_stdout()
 	}
 
-	#[must_use]
 	pub(crate) const fn interactive(mut self, interactive: bool) -> Self {
 		self.stream_plan = self.stream_plan.interactive(interactive);
 		self
@@ -188,7 +186,6 @@ impl Program {
 		self
 	}
 
-	#[must_use]
 	pub(crate) const fn interrupt_scope(&self) -> InterruptScope {
 		self.interrupt_scope
 	}
@@ -214,6 +211,11 @@ impl Program {
 	}
 
 	#[must_use]
+	pub fn launch_word_list(&self) -> &[OsString] {
+		&self.launch_word_list
+	}
+
+	#[must_use]
 	pub fn new<P, C>(program: P, cwd: C) -> Self
 	where
 		P: Into<OsString>,
@@ -225,12 +227,12 @@ impl Program {
 			child_env: ChildEnv::inherited(),
 			cwd: cwd.into(),
 			interrupt_scope: InterruptScope::Group,
+			launch_word_list: Vec::new(),
 			stdin: None,
 			stream_plan: StreamPlan::new(),
 		}
 	}
 
-	#[must_use]
 	pub(crate) const fn on_terminal(mut self, on_terminal: bool) -> Self {
 		self.stream_plan = self.stream_plan.on_terminal(on_terminal);
 		self
@@ -256,7 +258,6 @@ impl Program {
 		self
 	}
 
-	#[must_use]
 	pub(crate) const fn quiet_limit(&self) -> Option<u64> {
 		self.stream_plan.quiet_limit()
 	}
@@ -287,6 +288,11 @@ impl Program {
 	}
 
 	#[must_use]
+	pub fn tell_launcher(mut self, word_list: Vec<OsString>) -> Self {
+		self.launch_word_list = word_list;
+		self
+	}
+
 	pub(crate) const fn wiring(&self) -> Wiring {
 		self.stream_plan.wiring()
 	}

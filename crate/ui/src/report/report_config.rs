@@ -7,6 +7,7 @@ pub const DEFAULT_DIAGNOSTIC_LIMIT: usize = 32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReportConfig {
 	pub all: bool,
+	pub clear_screen: bool,
 	pub detail_block_limit: usize,
 	pub detail_line_limit: usize,
 	pub diagnostic_limit: usize,
@@ -62,6 +63,7 @@ impl Default for ReportConfig {
 	fn default() -> Self {
 		Self {
 			all: false,
+			clear_screen: false,
 			detail_block_limit: DEFAULT_DETAIL_BLOCK_LIMIT,
 			detail_line_limit: DEFAULT_DETAIL_LINE_LIMIT,
 			diagnostic_limit: DEFAULT_DIAGNOSTIC_LIMIT,

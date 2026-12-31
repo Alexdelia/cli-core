@@ -1,3 +1,5 @@
+use std::mem;
+
 use jiff::Timestamp;
 
 use super::block::{LineShapes, ReportLine};
@@ -12,10 +14,13 @@ use crate::projection::{Frame, Projection, RunState, Sink};
 use crate::report::ReportConfig;
 use crate::serializer::{Ansi, Serializer as _};
 use crate::styled_line::StyledLine;
-use crate::terminal_escape::{AUTOWRAP_OFF, AUTOWRAP_ON, LINE_END, erase_live_region};
+use crate::terminal_escape::{
+	AUTOWRAP_OFF, AUTOWRAP_ON, EMPTY_SCREEN, LINE_END, erase_live_region,
+};
 use crate::throttle::Throttle;
 
 pub(crate) struct ReportTty {
+	clears_screen: bool,
 	drawn_sequence: u64,
 	held: usize,
 	live_height: usize,
@@ -61,7 +66,7 @@ impl ReportTty {
 		} else {
 			Vec::new()
 		};
-		let mut text = erase_live_region(self.live_height);
+		let mut text = self.emptied(!permanent_list.is_empty());
 		for entry in permanent_list {
 			let serialized = match entry.fit {
 				Fit::Cut => fit_line(&self.serializer, &entry.line, col_count),
@@ -79,6 +84,14 @@ impl ReportTty {
 		self.stale = false;
 		self.drawn_sequence = self.state.next_sequence;
 		text
+	}
+
+	fn emptied(&mut self, is_permanent: bool) -> String {
+		if is_permanent && mem::take(&mut self.clears_screen) {
+			EMPTY_SCREEN.to_owned()
+		} else {
+			erase_live_region(self.live_height)
+		}
 	}
 
 	const fn finishes_shown_row(&self, record: &Record) -> bool {
@@ -106,6 +119,7 @@ impl ReportTty {
 
 	pub(crate) fn new(mode: Mode, show_debug: bool, config: ReportConfig) -> Self {
 		Self {
+			clears_screen: config.clear_screen,
 			drawn_sequence: 0,
 			held: 0,
 			live_height: 0,

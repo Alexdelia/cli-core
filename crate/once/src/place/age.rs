@@ -1,4 +1,4 @@
-use std::fs::File;
+use std::fs::{File, Metadata};
 use std::io;
 use std::time::{Duration, SystemTime};
 
@@ -12,12 +12,14 @@ pub(crate) fn age_cutoff(now: Timestamp, age: Duration) -> SystemTime {
 		.unwrap_or(SystemTime::UNIX_EPOCH)
 }
 
+pub(crate) fn is_old(metadata: &Metadata, now: Timestamp) -> bool {
+	metadata
+		.modified()
+		.is_ok_and(|modified| modified < age_cutoff(now, REFRESH_AGE))
+}
+
 pub(crate) fn refresh_if_old(file: &File, now: Timestamp) {
-	let is_old = file
-		.metadata()
-		.and_then(|metadata| metadata.modified())
-		.is_ok_and(|modified| modified < age_cutoff(now, REFRESH_AGE));
-	if is_old {
+	if file.metadata().is_ok_and(|metadata| is_old(&metadata, now)) {
 		let _: Option<()> = touch(file, now).ok();
 	}
 }

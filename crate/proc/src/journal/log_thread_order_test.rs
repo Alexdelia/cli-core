@@ -55,6 +55,7 @@ fn ordered_event_list() -> Vec<Event> {
 			skipped: None,
 			total: 1,
 			duration_ms: 9,
+			waiting: 0,
 		},
 	]
 }

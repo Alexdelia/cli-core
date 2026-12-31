@@ -60,6 +60,7 @@ fn closed_stdout_stops_the_console_and_completes_the_run_log() {
 			passed: 0,
 			skipped: _skipped,
 			total: 2,
+			waiting: 0,
 		})
 	));
 }

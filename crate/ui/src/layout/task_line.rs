@@ -6,7 +6,9 @@ use super::spacing::{space_joined, space_led};
 use super::verdict::task_verdict;
 use crate::event::TaskOutcome;
 use crate::fragment::Fragment;
+use crate::joint::Joint;
 use crate::piece::Piece;
+use crate::prose::Prose;
 use crate::resource::{self, Command, Label, Outcome, separator};
 use crate::styled_line::StyledLine;
 use crate::tone::Tone;
@@ -43,7 +45,28 @@ pub fn task_finished(
 	duration_ms: u64,
 	shape: LineShape,
 ) -> StyledLine {
-	let mut piece_list = lead_with_command(shape, task_verdict(outcome), label, command);
+	ended(
+		lead_with_command(shape, task_verdict(outcome), label, command),
+		duration_ms,
+		shape,
+	)
+}
+
+#[must_use]
+pub fn task_known(
+	label: &Label,
+	command: Option<&Command>,
+	fact: &Prose,
+	duration_ms: u64,
+	shape: LineShape,
+) -> StyledLine {
+	let mut piece_list = lead_with_command(shape, Outcome::Ok, label, command);
+	piece_list.push(Piece::Joint(Joint::Space));
+	piece_list.push(Piece::Prose(fact.clone()));
+	ended(piece_list, duration_ms, shape)
+}
+
+fn ended(mut piece_list: Vec<Piece>, duration_ms: u64, shape: LineShape) -> StyledLine {
 	piece_list.push(Piece::Joint(shape.column_joint()));
 	piece_list.push(Piece::Fragment(resource::duration(Duration::from_millis(
 		duration_ms,

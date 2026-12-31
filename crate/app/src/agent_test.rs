@@ -7,7 +7,10 @@ fn each_agent_variable_with_a_value_counts() {
 		"AI_AGENT",
 		"CLAUDECODE",
 		"CLAUDE_CODE",
+		"CODEX_CI",
+		"CODEX_THREAD_ID",
 		"CURSOR_AGENT",
+		"GEMINI_CLI",
 		"OPENCODE",
 	] {
 		assert!(runs_under_agent(&variable_lookup(&[(name, "1")])), "{name}");
@@ -17,7 +20,15 @@ fn each_agent_variable_with_a_value_counts() {
 #[test]
 fn only_claudecode_counts_when_empty() {
 	assert!(runs_under_agent(&variable_lookup(&[("CLAUDECODE", "")])));
-	for name in ["AI_AGENT", "CLAUDE_CODE", "CURSOR_AGENT", "OPENCODE"] {
+	for name in [
+		"AI_AGENT",
+		"CLAUDE_CODE",
+		"CODEX_CI",
+		"CODEX_THREAD_ID",
+		"CURSOR_AGENT",
+		"GEMINI_CLI",
+		"OPENCODE",
+	] {
 		assert!(!runs_under_agent(&variable_lookup(&[(name, "")])), "{name}");
 	}
 }

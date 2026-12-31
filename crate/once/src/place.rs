@@ -21,7 +21,7 @@ mod seal;
 mod seal_test;
 
 pub(crate) use absence::absent_as_none;
-pub(crate) use age::{age_cutoff, refresh_if_old, touch};
+pub(crate) use age::{age_cutoff, is_old, refresh_if_old, touch};
 pub(crate) use area::Area;
 pub(crate) use atomic_file::{TEMPORARY_PREFIX, replace};
 pub(crate) use bounded_read::{READ_LIMIT, read_bounded};

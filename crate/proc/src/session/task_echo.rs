@@ -59,6 +59,15 @@ impl<'session> TaskEcho<'session> {
 		self.relay(session, leader.0, record.event.clone())
 	}
 
+	fn finish(&mut self, session: &Session<'_>, leader: u32, end: TaskEnd) {
+		self.with_task(leader, |task| {
+			task.running = None;
+			session
+				.journal()
+				.finish_task(session.clock().now(), task.id, end);
+		});
+	}
+
 	pub(super) fn new(label_prefix: &str, started: Timestamp) -> Self {
 		Self {
 			group: TaskGroup::new(label_prefix, started),
@@ -94,14 +103,14 @@ impl<'session> TaskEcho<'session> {
 			Event::Warn(notice) | Event::Error(notice) => self.with_task(leader, |task| {
 				journal.warn(now, Some(task.id), notice);
 			}),
+			Event::TaskFact { fact } => {
+				self.with_task(leader, |task| journal.fact(now, task.id, fact));
+			}
 			Event::TaskFinished {
 				duration_ms,
 				exit,
 				outcome,
-			} => self.with_task(leader, |task| {
-				task.running = None;
-				journal.finish_task(now, task.id, echoed_end(duration_ms, exit, outcome));
-			}),
+			} => self.finish(session, leader, echoed_end(duration_ms, exit, outcome)),
 			Event::Debug {
 				level: _level,
 				message: _message,
@@ -116,6 +125,7 @@ impl<'session> TaskEcho<'session> {
 				passed: _passed,
 				skipped: _skipped,
 				total: _total,
+				waiting: _waiting,
 			} => {}
 			#[cfg(feature = "report")]
 			_ => {}

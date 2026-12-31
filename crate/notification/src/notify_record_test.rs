@@ -10,10 +10,11 @@ use ui::run_dir::run_outcome;
 use ui::test_support::captured::captured;
 use ui::test_support::preset_mode::PLAIN;
 use ui::test_support::recorded::recorded;
-use ui::{Event, Notice, Record, TaskOutcome, prose, render_run};
+use ui::{Event, Level, Notice, Record, TaskOutcome, prose, render_run};
 
 use crate::Notification;
 use crate::test_support::finished_run::finished_run;
+use crate::test_support::installed_notify_send::installed_notify_send;
 use crate::test_support::notify_call::{
 	LAUNCHED, MISSING_PROGRAM, NO_SUCH_FILE, NotifyInput, ended, notify_call, notify_call_of,
 };
@@ -97,8 +98,26 @@ fn long_notification_keeps_the_recorded_outcome_of_the_run() {
 }
 
 #[test]
-fn missing_notify_send_is_recorded_and_replayed_as_a_warning() {
+fn missing_notify_send_is_recorded_and_replayed_without_a_warning() {
 	let sandbox = Sandbox::new().unwrap();
+	let run_dir = finished_run(&sandbox);
+	let _call = notify_call(&sandbox, Exit::Ok, Some(&run_dir), MISSING_PROGRAM);
+	assert_eq!(
+		recorded(&run_dir).unwrap().pop().unwrap().event,
+		Event::Debug {
+			level: Level::Debug,
+			message: "not notified: notify-send is not on PATH".to_owned(),
+			target: "notification".to_owned(),
+		}
+	);
+	let (_out, err) = replayed(&run_dir);
+	assert!(!err.contains("notif"), "{err}");
+}
+
+#[test]
+fn refused_notify_send_is_recorded_and_replayed_as_a_warning() {
+	let mut sandbox = Sandbox::new().unwrap();
+	installed_notify_send(&mut sandbox);
 	let run_dir = finished_run(&sandbox);
 	let call = notify_call(&sandbox, Exit::Ok, Some(&run_dir), MISSING_PROGRAM);
 	let not_found = io::Error::from_raw_os_error(NO_SUCH_FILE);
@@ -139,7 +158,8 @@ fn read_only_log_warns_after_the_notification_is_sent() {
 
 #[test]
 fn unsent_and_unrecorded_notification_warns_twice() {
-	let sandbox = Sandbox::new().unwrap();
+	let mut sandbox = Sandbox::new().unwrap();
+	installed_notify_send(&mut sandbox);
 	let run_dir = read_only_run(&sandbox);
 	let call = notify_call(&sandbox, Exit::Ok, Some(&run_dir), MISSING_PROGRAM);
 	assert_eq!(

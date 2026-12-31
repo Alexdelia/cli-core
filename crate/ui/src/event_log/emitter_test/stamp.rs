@@ -189,6 +189,7 @@ fn drop_closes_with_last_at() {
 			passed: 0,
 			skipped: None,
 			total: 1,
+			waiting: 0,
 		}
 	);
 }

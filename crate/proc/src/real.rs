@@ -9,6 +9,7 @@ mod group_order_test;
 mod group_signal;
 #[cfg(test)]
 mod group_signal_test;
+mod group_stop;
 mod hang_up;
 mod held_tree;
 #[cfg(test)]
@@ -17,19 +18,29 @@ pub(crate) mod interrupt_rule;
 #[cfg(test)]
 mod interrupt_rule_test;
 mod leader_child;
+#[cfg(test)]
+mod leftover_sweep_test;
 pub(crate) mod line_splitter;
 #[cfg(test)]
 mod line_splitter_test;
 pub(crate) mod live_process;
 #[cfg(test)]
 mod live_process_test;
+mod living_group;
+#[cfg(test)]
+mod living_group_test;
 mod output_decoder;
 #[cfg(test)]
 mod output_decoder_test;
 mod output_reader;
+mod output_slot;
 pub(crate) mod output_source;
 #[cfg(test)]
 mod output_source_test;
+pub(crate) mod own_child;
+#[cfg(test)]
+mod own_child_test;
+mod owned_session;
 mod passthrough_child;
 mod process_child;
 #[cfg(test)]
@@ -54,9 +65,15 @@ mod raw_terminal_test;
 pub(crate) mod runner;
 #[cfg(test)]
 mod runner_test;
+mod session_member;
+#[cfg(test)]
+mod session_orphan_test;
 mod session_sweep;
 #[cfg(test)]
 mod session_sweep_test;
+mod shared_reading;
+#[cfg(test)]
+mod shared_reading_test;
 mod signal_delivery;
 #[cfg(test)]
 mod signal_delivery_test;

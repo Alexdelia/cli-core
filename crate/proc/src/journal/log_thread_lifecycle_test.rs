@@ -157,6 +157,7 @@ fn dropped_log_thread_writes_summary_and_cancels() {
 				skipped: None,
 				total: 1,
 				duration_ms: 1,
+				waiting: 0,
 			},
 		]
 	);

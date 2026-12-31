@@ -85,4 +85,4 @@ pub use run_count::RunCount;
 pub use run_line::run_line;
 pub(crate) use run_line::{run_column_list, run_lead, run_name};
 pub use summary_line::summary;
-pub use task_line::{task_finished, task_head, task_running};
+pub use task_line::{task_finished, task_head, task_known, task_running};

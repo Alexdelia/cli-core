@@ -9,7 +9,7 @@ use super::capacity::Capacity;
 use super::extent::Extent;
 use super::key_set::KeySet;
 use crate::Key;
-use crate::place::{Place, refresh_if_old};
+use crate::place::Place;
 
 pub(super) fn append(
 	place: &Place,
@@ -88,14 +88,6 @@ fn encoded(record_list: &[Key]) -> Vec<u8> {
 		.iter()
 		.flat_map(|record| record.to_byte_array())
 		.collect()
-}
-
-pub(super) fn load(place: &Place, now: Timestamp) -> io::Result<Vec<Key>> {
-	let Some(file) = place.open()? else {
-		return Ok(Vec::new());
-	};
-	refresh_if_old(&file, now);
-	Extent::of(&file).map_or_else(Err, |extent| read(&file, extent))
 }
 
 fn newest(stored_list: &[Key], key_list: &[Key], kept_count: usize) -> Vec<Key> {

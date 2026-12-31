@@ -66,6 +66,7 @@ fn summary_in(line: &str) -> Option<(TaskOutcome, u64)> {
 		passed: _passed,
 		skipped: _skipped,
 		total: _total,
+		waiting: _waiting,
 	} = decode(line).ok()?.event
 	else {
 		return None;

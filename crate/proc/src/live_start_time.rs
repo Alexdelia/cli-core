@@ -10,6 +10,12 @@ pub fn live_start_time(pid: u32) -> Option<u64> {
 	stat_start_time(&stat_field_list(&stat))
 }
 
+pub(crate) fn has_ended(field_list: &[&str]) -> bool {
+	field_list
+		.get(STATE_INDEX)
+		.is_none_or(|state| ENDED_STATE_LIST.contains(state))
+}
+
 pub(crate) fn process_stat(pid: u32) -> Option<String> {
 	fs::read(format!("/proc/{pid}/stat"))
 		.ok()
@@ -22,9 +28,13 @@ pub(crate) fn stat_field_list(stat: &str) -> Vec<&str> {
 }
 
 pub(crate) fn stat_start_time(field_list: &[&str]) -> Option<u64> {
-	let state = field_list.get(STATE_INDEX)?;
-	if ENDED_STATE_LIST.contains(state) {
-		return None;
+	if has_ended(field_list) {
+		None
+	} else {
+		told_start_time(field_list)
 	}
+}
+
+pub(crate) fn told_start_time(field_list: &[&str]) -> Option<u64> {
 	field_list.get(START_TIME_INDEX)?.parse().ok()
 }

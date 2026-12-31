@@ -1,10 +1,12 @@
 use std::fs;
 use std::io::{self, ErrorKind};
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{MetadataExt as _, symlink};
 use std::time::Duration;
 
 use crate::test_support::{NOW, ScratchStore, sample_key, set_mode};
 use crate::{Store, StoreSize, SweepReport};
+
+const LENGTH: u64 = 0x10_0000;
 
 #[test]
 fn linked_directory_is_unlinked_and_never_entered() {
@@ -93,4 +95,20 @@ fn directory_that_cannot_be_listed_is_an_error() {
 		);
 	}
 	assert!(scratch.store.value(&key, NOW).unwrap().is_some());
+}
+
+#[test]
+fn size_counts_the_blocks_of_a_file_and_not_its_length() {
+	let scratch = ScratchStore::new().unwrap();
+	let key = sample_key("sparse");
+	let path = scratch.foreign("value", &key);
+	fs::File::create(&path).unwrap().set_len(LENGTH).unwrap();
+	let size = scratch.store.size().unwrap();
+	assert_eq!(size.file_count, 1);
+	assert!(size.byte_count < LENGTH, "{size:?}");
+	fs::write(&path, b"1").unwrap();
+	assert_eq!(
+		scratch.store.size().unwrap().byte_count,
+		fs::metadata(&path).unwrap().blocks().saturating_mul(512)
+	);
 }

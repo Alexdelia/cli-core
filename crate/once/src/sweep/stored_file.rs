@@ -1,5 +1,6 @@
 use std::fs::{self, Metadata};
 use std::io::{self, ErrorKind};
+use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
@@ -9,6 +10,7 @@ use rustix::fs::FlockOperation;
 use crate::place::{Area, TEMPORARY_PREFIX, absent_as_none};
 
 const AREA_DEPTH: usize = 2;
+const BLOCK_BYTE_COUNT: u64 = 512;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Fate {
@@ -50,7 +52,7 @@ impl StoredFile {
 
 	pub(super) fn listed(path: PathBuf, metadata: &Metadata) -> Self {
 		Self {
-			byte_count: metadata.len(),
+			byte_count: metadata.blocks().saturating_mul(BLOCK_BYTE_COUNT),
 			is_regular: metadata.is_file(),
 			is_temporary: path.file_name().is_some_and(|name| {
 				name.as_encoded_bytes()

@@ -2,6 +2,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use super::launch::{CONTROLLING_TERMINAL, END_OF_OPTION_LIST};
+use super::launch_word::told_word_list;
 use super::own_launcher::OwnLauncher;
 use crate::program::Program;
 
@@ -17,14 +18,26 @@ pub(crate) struct SessionLauncher {
 impl SessionLauncher {
 	pub(crate) fn argument_list(&self, program: &Program, on_terminal: bool) -> Vec<OsString> {
 		let terminal = on_terminal.then_some(CONTROLLING_TERMINAL);
-		let told_list: Vec<&str> = self.own_word_list.map_or_else(
-			|| terminal.into_iter().chain([WAIT]).collect(),
-			|word_list| word_list.iter().copied().chain(terminal).collect(),
+		let told_list: Vec<OsString> = self.own_word_list.map_or_else(
+			|| {
+				terminal
+					.into_iter()
+					.chain([WAIT])
+					.map(OsString::from)
+					.collect()
+			},
+			|own_list| {
+				own_list
+					.iter()
+					.map(OsString::from)
+					.chain(told_word_list(program.launch_word_list()))
+					.chain(terminal.map(OsString::from))
+					.collect()
+			},
 		);
 		told_list
 			.into_iter()
-			.chain([END_OF_OPTION_LIST])
-			.map(OsString::from)
+			.chain([OsString::from(END_OF_OPTION_LIST)])
 			.chain(program.argv().iter().cloned())
 			.collect()
 	}

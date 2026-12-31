@@ -85,5 +85,6 @@ const fn outcome_of(outcome: ReportOutcome) -> Outcome {
 		ReportOutcome::Failed => Outcome::Ko,
 		ReportOutcome::Passed => Outcome::Ok,
 		ReportOutcome::Skipped => Outcome::Skip,
+		ReportOutcome::Waiting => Outcome::Wait,
 	}
 }

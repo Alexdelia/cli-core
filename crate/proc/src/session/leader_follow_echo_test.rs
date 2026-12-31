@@ -46,6 +46,13 @@ fn third_task_list() -> Vec<Record> {
 		on_task(3, 3610, Event::Info(vec![resource::label(label!("cache"))])),
 		on_task(3, 3620, Event::Tick),
 		on_task(3, 3630, Event::Warn(prose!("slow").into())),
+		on_task(
+			3,
+			3635,
+			Event::TaskFact {
+				fact: prose!("known"),
+			},
+		),
 		on_task(3, 3640, Event::Error(prose!("flaky").into())),
 		on_task(
 			3,
@@ -68,6 +75,7 @@ fn third_task_list() -> Vec<Record> {
 				skipped: None,
 				total: 1,
 				duration_ms: 54,
+				waiting: 0,
 			},
 		),
 	]
@@ -113,6 +121,12 @@ fn echoed_list() -> Vec<(u32, Event)> {
 		(1, Event::Info(vec![resource::label(label!("cache"))])),
 		(1, Event::Tick),
 		(1, Event::Warn(prose!("slow").into())),
+		(
+			1,
+			Event::TaskFact {
+				fact: prose!("known"),
+			},
+		),
 		(1, Event::Warn(prose!("flaky").into())),
 		(2, task_started("seed-sql")),
 		(

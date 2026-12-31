@@ -197,3 +197,18 @@ fn output_failure_at_each_stage_is_error() {
 		);
 	}
 }
+
+#[test]
+fn known_fact_stands_behind_the_name() {
+	let probe_list = [ScriptedProbe::new(
+		label!("git"),
+		Status::Known(prose!("{}", resource::label(label!("2.47.3")))),
+	)
+	.with_cost(Duration::from_millis(3))];
+	let (exit, text) = doctored(&dyn_list(&probe_list));
+	assert_eq!(exit, Exit::Ok);
+	assert_eq!(
+		text.lines().next(),
+		Some("{outcome}OK{/} {label}git{/} {label}2.47.3{/} {duration}3ms{/}")
+	);
+}

@@ -126,6 +126,7 @@ fn report_summary_counts_roundtrip_as_optional() {
 			passed: 0,
 			skipped: Some(1),
 			total: 0,
+			waiting: 0,
 		},
 		seq: 4,
 		task: None,
@@ -149,6 +150,7 @@ fn report_summary_counts_roundtrip_as_optional() {
 			passed: 0,
 			skipped: None,
 			total: 0,
+			waiting: 0,
 		}
 	);
 }
@@ -226,4 +228,20 @@ fn old_report_records_still_decode_without_progress_or_detail() {
 			label: label!("typos")
 		}
 	);
+}
+
+#[cfg(feature = "report")]
+#[test]
+fn waiting_count_is_written_only_when_something_waits() {
+	for (waiting, field) in [(0, ""), (2, r#","waiting":2"#)] {
+		let line = format!(
+			r#"{{"at":"1970-01-01T00:00:00Z","event":{{"summary":{{"duration_ms":1,"outcome":"failed","passed":0,"total":0{field}}}}},"seq":4,"task":null}}"#
+		);
+		let record = decode(&line).unwrap();
+		assert!(
+			matches!(record.event, Event::Summary { waiting: told, .. } if told == waiting),
+			"{line}"
+		);
+		assert_eq!(encode(&record), line);
+	}
 }

@@ -129,6 +129,7 @@ pub(crate) fn report_summary(
 			passed,
 			skipped: None,
 			total,
+			waiting: 0,
 		},
 	)
 }
@@ -149,6 +150,7 @@ pub(crate) fn passed_summary(
 			passed,
 			skipped,
 			total: passed,
+			waiting: 0,
 		},
 	)
 }

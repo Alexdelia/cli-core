@@ -101,6 +101,12 @@ impl ScriptedChild {
 	}
 
 	#[must_use]
+	pub const fn leaving_until(mut self, until: Duration) -> Self {
+		self.behavior = self.behavior.leaving_until(until);
+		self
+	}
+
+	#[must_use]
 	pub fn partial(mut self, offset: Duration, stream: Stream, text: &str) -> Self {
 		let chunk = ChildEvent::Chunk(partial_chunk(stream, text));
 		self.event_list.push((offset, chunk));

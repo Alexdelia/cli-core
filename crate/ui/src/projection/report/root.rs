@@ -47,6 +47,8 @@ mod summary_label_test;
 mod trace;
 mod tty;
 #[cfg(test)]
+mod tty_clear_test;
+#[cfg(test)]
 mod tty_progress_test;
 #[cfg(test)]
 mod tty_refresh_test;

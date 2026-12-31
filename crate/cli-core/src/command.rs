@@ -6,11 +6,13 @@ use config::ConfigCommand;
 #[cfg(feature = "exec")]
 use exec::ExecTarget;
 #[cfg(feature = "replay")]
-use replay::{REPLAY_ABOUT, REPORT_ABOUT, RunSelector};
+use replay::REPLAY_ABOUT;
+#[cfg(feature = "run-view")]
+use replay::{REPORT_ABOUT, RunSelector};
 
 #[derive(Clone, Debug, Subcommand)]
 #[cfg_attr(
-	not(any(feature = "exec", feature = "replay", feature = "shell")),
+	not(any(feature = "exec", feature = "run-view", feature = "shell")),
 	derive(Copy)
 )]
 pub enum Command {
@@ -26,7 +28,7 @@ pub enum Command {
 	#[cfg(feature = "replay")]
 	#[command(about = REPLAY_ABOUT)]
 	Replay(RunSelector),
-	#[cfg(feature = "replay")]
+	#[cfg(feature = "run-view")]
 	#[command(about = REPORT_ABOUT)]
 	Report(RunSelector),
 	#[cfg(feature = "shell")]

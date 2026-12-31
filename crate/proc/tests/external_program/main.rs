@@ -29,9 +29,15 @@ mod killed_tree;
 #[cfg(test)]
 mod launch_step;
 #[cfg(test)]
+mod left_daemon;
+#[cfg(test)]
+mod leftover_stop;
+#[cfg(test)]
 mod live_terminal;
 #[cfg(test)]
 mod log_path;
+#[cfg(test)]
+mod orphan;
 #[cfg(test)]
 mod passthrough;
 #[cfg(test)]

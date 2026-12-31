@@ -1,8 +1,7 @@
 use super::block::{LineShapes, ReportLine};
 use super::state::{Change, ReportState};
 use crate::event::{TaskId, TaskOutcome};
-use crate::layout;
-use crate::projection::RunState;
+use crate::projection::{RunState, finished_line};
 
 pub(crate) fn finished(
 	state: &mut ReportState,
@@ -14,10 +13,9 @@ pub(crate) fn finished(
 ) -> Change {
 	let _sequence = state.trace_map.remove(&id);
 	run_state.task(id).map_or(Change::Refresh, |task| {
-		Change::Permanent(vec![ReportLine::cut(layout::task_finished(
+		Change::Permanent(vec![ReportLine::cut(finished_line(
+			task,
 			outcome,
-			task.label(),
-			task.command(),
 			duration_ms,
 			shapes.main,
 		))])

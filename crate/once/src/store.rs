@@ -8,7 +8,9 @@ use clock::{Clock, SystemClock};
 use jiff::Timestamp;
 
 use crate::place::{Area, Place};
-use crate::{Flight, Key, Ledger, StoreSize, SweepReport, record, sweep, value};
+use crate::{
+	Flight, Key, Ledger, LedgerState, StoreSize, SweepReport, ledger, record, sweep, value,
+};
 
 const VERSION_DIR: &str = "v1";
 
@@ -19,6 +21,15 @@ pub struct Store {
 }
 
 impl Store {
+	pub fn change_record(
+		&self,
+		work: &Key,
+		change: &dyn Fn(Option<&[u8]>) -> Vec<u8>,
+		now: Timestamp,
+	) -> io::Result<()> {
+		record::change_record(&self.place(Area::Record, work), change, now)
+	}
+
 	pub fn clear(&self) -> io::Result<StoreSize> {
 		sweep::clear(&self.version_dir())
 	}
@@ -30,6 +41,10 @@ impl Store {
 
 	pub fn ledger(&self, key: &Key) -> io::Result<Ledger> {
 		Ledger::load(self.place(Area::Ledger, key), self.clock.now())
+	}
+
+	pub fn ledger_state(&self, key: &Key, now: Timestamp) -> io::Result<Option<LedgerState>> {
+		ledger::young_state(&self.place(Area::Ledger, key), now)
 	}
 
 	#[must_use]
