@@ -54,6 +54,10 @@ impl Stage {
 		}
 	}
 
+	pub(super) const fn enter(&mut self, phase: Phase) {
+		self.phase = phase;
+	}
+
 	pub(super) const fn phase(&self) -> Phase {
 		self.phase
 	}

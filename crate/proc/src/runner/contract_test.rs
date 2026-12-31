@@ -87,6 +87,7 @@ fn child_without_a_known_session_signals_nothing_for_it() {
 	child.tell_session(&[7]);
 	assert!(!child.terminate_leftover());
 	assert!(!child.leftover_alive());
+	assert!(!child.noted_alive());
 	child.note_session(Signal::Kill);
 	child.kill_session();
 	assert_eq!(child.signal_list, []);

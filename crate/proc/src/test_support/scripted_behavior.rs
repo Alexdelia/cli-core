@@ -10,6 +10,7 @@ pub(crate) struct ScriptedBehavior {
 	group: ScriptedGroup,
 	holds_output_open: bool,
 	ignored_signal: Option<Signal>,
+	leaves_until: Option<Duration>,
 	pid: Option<u32>,
 }
 
@@ -56,6 +57,15 @@ impl ScriptedBehavior {
 
 	pub(crate) const fn in_group(mut self, group: ScriptedGroup) -> Self {
 		self.group = group;
+		self
+	}
+
+	pub(crate) const fn leaves_until(&self) -> Option<Duration> {
+		self.leaves_until
+	}
+
+	pub(crate) const fn leaving_until(mut self, until: Duration) -> Self {
+		self.leaves_until = Some(until);
 		self
 	}
 

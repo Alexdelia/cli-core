@@ -51,6 +51,10 @@ pub trait Child {
 
 	fn note_session(&mut self, _before: Signal) {}
 
+	fn noted_alive(&self) -> bool {
+		false
+	}
+
 	fn pid(&self) -> Option<u32>;
 
 	fn resize(&mut self, size: TerminalSize) -> io::Result<()>;

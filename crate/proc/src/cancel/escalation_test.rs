@@ -87,3 +87,16 @@ async fn gone_group_stops_reading_on_kill() {
 	assert_eq!(clock.elapsed(), Duration::ZERO);
 	assert!(!escalation.cancelled());
 }
+
+#[tokio::test(start_paused = true)]
+async fn group_that_is_gone_beside_something_that_still_stops_is_killed_after_the_grace() {
+	let clock = SystemClock::at(Timestamp::UNIX_EPOCH);
+	let tree = TokenTree::new();
+	let mut escalation = Escalation::new(&tree);
+	escalation.still_stopping();
+	assert!(escalation.running());
+	escalation.sent(Signal::Terminate, true, &clock);
+	escalation.still_stopping();
+	assert!(escalation.graced());
+	assert_eq!(escalation.due().await, Step::Signal(Signal::Kill));
+}

@@ -93,6 +93,12 @@ impl<'tree> Escalation<'tree> {
 		};
 	}
 
+	pub(crate) fn still_stopping(&mut self) {
+		if self.stage.phase() == Phase::GroupGone {
+			self.stage.enter(Phase::Graced);
+		}
+	}
+
 	pub(crate) const fn stopping_softly(mut self, soft_stop: SoftStop) -> Self {
 		self.soft_stop = soft_stop;
 		self

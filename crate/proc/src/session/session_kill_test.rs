@@ -69,7 +69,7 @@ fn timed_out_run_kills_its_session_once_the_leader_exited() {
 		Some(second(2)),
 		Vec::new(),
 	);
-	assert_eq!(kill_list, [second(2), second(2)]);
+	assert_eq!(kill_list, [second(2)]);
 }
 
 #[test]
@@ -100,7 +100,7 @@ fn interrupted_run_kills_its_session_at_the_kill_step_only() {
 fn interrupted_quiet_run_kills_its_session_once_the_leader_exited() {
 	let quiet = program("tool").capture_quiet(100);
 	let kill_list = session_kill_list(&long_running(), quiet, None, interrupted_at_1());
-	assert_eq!(kill_list, [second(1), second(1)]);
+	assert_eq!(kill_list, [second(1)]);
 }
 
 #[test]
@@ -111,5 +111,5 @@ fn interrupted_run_that_ends_its_leftover_kills_its_session_once_the_leader_exit
 	};
 	let kill_list =
 		session_kill_list_of(&long_running(), program("tool"), bound, interrupted_at_1());
-	assert_eq!(kill_list, [second(1), second(1)]);
+	assert_eq!(kill_list, [second(1)]);
 }

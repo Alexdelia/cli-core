@@ -9,6 +9,7 @@ mod group_order_test;
 mod group_signal;
 #[cfg(test)]
 mod group_signal_test;
+mod group_stop;
 mod hang_up;
 mod held_tree;
 #[cfg(test)]
@@ -39,6 +40,7 @@ mod output_source_test;
 pub(crate) mod own_child;
 #[cfg(test)]
 mod own_child_test;
+mod owned_session;
 mod passthrough_child;
 mod process_child;
 #[cfg(test)]

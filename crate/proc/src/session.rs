@@ -33,7 +33,9 @@ mod leader_follow_echo_test;
 mod leader_follow_end_test;
 mod leader_tail;
 mod lease_cell;
-mod leftover_rule;
+mod leftover_end;
+#[cfg(test)]
+mod leftover_end_test;
 #[cfg(feature = "report")]
 mod live_settle;
 mod log_drain;
@@ -95,6 +97,7 @@ mod run_bounded_limit_test;
 mod run_bounded_stop_test;
 #[cfg(test)]
 mod run_bounded_wait_test;
+mod run_end;
 mod run_hook;
 mod run_rule;
 mod run_stop;

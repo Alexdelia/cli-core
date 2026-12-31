@@ -86,4 +86,24 @@ fn name_belongs_to_the_process_that_was_asked_for() {
 			.is_some_and(|name| !name.is_empty())
 	);
 	assert_eq!(LiveTable.name(started_later(&own)), None);
+	let gone = ProcessIdentity {
+		pid: ABOVE_PID_MAX,
+		..own.identity
+	};
+	assert_eq!(LiveTable.name(gone), None);
+}
+
+#[test]
+fn group_of_a_reused_pid_is_not_asked_to_stop() {
+	let own = LiveProcess::read(process::id()).unwrap();
+	let later = LiveProcess {
+		identity: started_later(&own),
+		..own
+	};
+	assert_eq!(LiveTable.terminate_group_of(&later), Err(Errno::SRCH));
+	let moved = LiveProcess {
+		group: ABOVE_PID_MAX,
+		..own
+	};
+	assert_eq!(LiveTable.terminate_group_of(&moved), Err(Errno::SRCH));
 }

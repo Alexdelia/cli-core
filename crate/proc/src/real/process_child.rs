@@ -202,6 +202,12 @@ where
 		let () = sweep.map_or((), |known| known.note_now(reaped));
 	}
 
+	fn noted_alive(&self) -> bool {
+		self.sweep
+			.as_ref()
+			.is_some_and(SessionSweep::is_noted_alive)
+	}
+
 	fn pid(&self) -> Option<u32> {
 		self.process.id()
 	}

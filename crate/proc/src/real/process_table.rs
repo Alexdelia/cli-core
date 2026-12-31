@@ -45,6 +45,8 @@ pub(crate) trait ProcessTable {
 
 	fn signal(&self, identity: ProcessIdentity, signal: Signal) -> Result<()>;
 
+	fn terminate_group_of(&self, process: &LiveProcess) -> Result<()>;
+
 	fn wait_ended(&self, identity_list: &[ProcessIdentity]);
 }
 
@@ -108,6 +110,15 @@ impl ProcessTable for LiveTable {
 
 	fn signal(&self, identity: ProcessIdentity, signal: Signal) -> Result<()> {
 		signal_process(identity, signal)
+	}
+
+	fn terminate_group_of(&self, process: &LiveProcess) -> Result<()> {
+		self.sight(process.identity)
+			.filter(|sighting| sighting.process.group == process.group)
+			.and_then(|_| group_leader(process.group))
+			.map_or(Err(Errno::SRCH), |group| {
+				kill_process_group(group, Signal::TERM)
+			})
 	}
 
 	fn wait_ended(&self, identity_list: &[ProcessIdentity]) {

@@ -18,7 +18,7 @@ pub(crate) enum TableCall {
 	List,
 	Reap(u32),
 	Stop(u32),
-	Terminate(u32),
+	TerminateGroup(u32),
 }
 
 #[derive(Default)]
@@ -78,7 +78,7 @@ impl FakeProcessTable {
 				| TableCall::List
 				| TableCall::Reap(_)
 				| TableCall::Stop(_)
-				| TableCall::Terminate(_) => None,
+				| TableCall::TerminateGroup(_) => None,
 			})
 			.collect()
 	}
@@ -100,7 +100,7 @@ impl FakeProcessTable {
 				| TableCall::KillGroup(_)
 				| TableCall::List
 				| TableCall::Stop(_)
-				| TableCall::Terminate(_) => None,
+				| TableCall::TerminateGroup(_) => None,
 			})
 			.collect()
 	}
@@ -194,14 +194,15 @@ impl ProcessTable for FakeProcessTable {
 		if signal == Signal::STOP {
 			return self.called(TableCall::Stop(identity.pid));
 		}
-		if signal == Signal::TERM {
-			return self.called(TableCall::Terminate(identity.pid));
-		}
 		self.called(TableCall::Kill(identity.pid))?;
 		self.process_list
 			.borrow_mut()
 			.retain(|process| process.identity != identity);
 		Ok(())
+	}
+
+	fn terminate_group_of(&self, process: &LiveProcess) -> Result<()> {
+		self.called(TableCall::TerminateGroup(process.group))
 	}
 
 	fn wait_ended(&self, identity_list: &[ProcessIdentity]) {

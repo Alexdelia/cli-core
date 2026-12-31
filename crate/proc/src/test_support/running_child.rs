@@ -15,7 +15,9 @@ use super::child_chunk::child_chunk;
 use super::child_record::ChildRecord;
 use super::scripted_behavior::ScriptedBehavior;
 use super::scripted_group::ScriptedGroup;
-use crate::runner::{Child, ChildEvent, LocalFuture, Signal};
+use crate::runner::{Child, ChildEvent, Leftover, LocalFuture, Signal};
+
+pub(crate) const LEFT_PID: u32 = 4711;
 
 pub(crate) struct RunningChild<'clock> {
 	behavior: ScriptedBehavior,
@@ -41,6 +43,12 @@ impl<'clock> RunningChild<'clock> {
 			.iter()
 			.any(|entry| matches!(entry.1, ChildEvent::Exited(_)));
 		exit_ahead || (!self.exited && self.floods())
+	}
+
+	fn leaves(&self) -> bool {
+		self.behavior
+			.leaves_until()
+			.is_some_and(|until| self.clock.elapsed() < self.origin.saturating_add(until))
 	}
 
 	pub(crate) fn new(
@@ -87,6 +95,18 @@ impl Child for RunningChild<'_> {
 		self.record.session_killed(self.clock.elapsed());
 	}
 
+	fn leftover<'child>(
+		&'child mut self,
+		_session_list: &'child [u32],
+	) -> LocalFuture<'child, Vec<Leftover>> {
+		let left = Leftover {
+			name: "left".into(),
+			pid: LEFT_PID,
+		};
+		let left_list = self.leaves().then_some(left).into_iter().collect();
+		Box::pin(future::ready(left_list))
+	}
+
 	fn next(&mut self) -> LocalFuture<'_, Option<ChildEvent>> {
 		Box::pin(async move {
 			self.record.polled();
@@ -107,6 +127,10 @@ impl Child for RunningChild<'_> {
 				None => None,
 			}
 		})
+	}
+
+	fn noted_alive(&self) -> bool {
+		self.leaves()
 	}
 
 	fn pid(&self) -> Option<u32> {

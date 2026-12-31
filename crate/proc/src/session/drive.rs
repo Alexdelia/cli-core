@@ -11,27 +11,27 @@ use super::open_task::OpenTask;
 use super::output_capture::OutputCapture;
 use super::passthrough_terminal::PassthroughTerminal;
 use super::pending_chunk::PendingChunk;
+use super::run_end::RunEnd;
+use super::run_hook::RunHook;
 use super::run_rule::RunRule;
 use super::run_stop::RunStop;
 use super::session_handle::Session;
 use super::silence::Silence;
-use super::stop_signal::{is_group_gone_at, is_still_stopping, terminate_leftover};
-use super::task_outcome::{settled, stopped as stopped_reading};
+use super::stop_watch::StopWatch;
+use super::task_outcome::settled;
 use super::terminal_follow::{pressed, resize};
-use crate::cancel::{Escalation, SoftStop, Step};
+use crate::cancel::{Escalation, SoftStop};
 use crate::program::{Program, Wiring};
-use crate::runner::{Child, ChildEvent, Leftover, LocalFuture, Signal};
+use crate::runner::{Child, ChildEvent, LocalFuture};
 
 struct TaskPump<'session> {
-	escalation: Escalation<'session>,
-	leftover_list: Vec<Leftover>,
+	end: RunEnd<'session>,
+	hook: RunHook<'session>,
 	output: OutputCapture,
 	pending: PendingChunk,
-	probe: GroupProbe,
-	rule: RunRule<'session>,
 	session: &'session Session<'session>,
 	silence: Silence,
-	stop: Option<RunStop>,
+	stop_watch: StopWatch<'session>,
 	terminal: PassthroughTerminal<'session>,
 }
 
@@ -48,7 +48,7 @@ impl<'session> TaskPump<'session> {
 			}
 			Some(ChildEvent::Chunk(chunk)) => {
 				self.output.keep(&chunk);
-				self.rule.hook.chunk_read(&chunk);
+				self.hook.chunk_read(&chunk);
 				if self.output.journals(&chunk) {
 					self.pending.hold(journal, clock.now(), chunk);
 				}
@@ -62,11 +62,8 @@ impl<'session> TaskPump<'session> {
 			}
 			Some(ChildEvent::Exited(exit)) => {
 				task.child_exited(exit);
-				self.escalation.child_exited();
+				self.end.escalation.child_exited();
 				self.terminal.stop();
-			}
-			None if self.escalation.graced() && is_still_stopping(task.child()) => {
-				self.probe.restart(clock);
 			}
 			None => return ControlFlow::Break(()),
 		}
@@ -82,44 +79,25 @@ impl<'session> TaskPump<'session> {
 		'session: 'pump,
 	{
 		Box::pin(async move {
-			if self.owns_leftover() {
+			if self.end.owns_leftover() {
 				task.child().session_ended().await;
 			}
 			if let Some(quiet) = self.output.quiet() {
-				quiet.end(&self.rule.hook);
+				quiet.end(&self.hook);
 			}
 			drop(self.terminal);
 			let exit = task.exit();
-			let cancelled = self.escalation.cancelled();
-			let stop = self.stop.filter(|_| !cancelled);
+			let cancelled = self.end.escalation.cancelled();
+			let stop = self.end.stop.filter(|_| !cancelled);
 			let outcome = stop.map_or_else(
-				|| settled(self.session, &self.rule.hook, exit, cancelled, program),
+				|| settled(self.session, &self.hook, exit, cancelled, program),
 				RunStop::outcome,
 			);
 			task.settle(outcome);
 			BoundedRun {
 				finished: self.output.finished(task.id(), outcome, End::Exited(exit)),
-				leftover_list: self.leftover_list,
+				leftover_list: self.end.leftover.into_told_list(),
 				stop,
-			}
-		})
-	}
-
-	fn forced(&self) -> bool {
-		self.stop.is_some() || self.escalation.cancelled()
-	}
-
-	fn leader_ended<'pump>(&'pump mut self, child: &'pump mut dyn Child) -> LocalFuture<'pump, ()> {
-		Box::pin(async move {
-			self.leftover_list = self.rule.leftover.look(child, self.forced()).await;
-			if self.leftover_list.is_empty() {
-				if self.owns_leftover() && !child.group_alive() {
-					child.session_ended().await;
-				}
-			} else {
-				let is_reached = terminate_leftover(child);
-				self.escalation
-					.sent(Signal::Terminate, !is_reached, self.session.clock());
 			}
 		})
 	}
@@ -133,37 +111,36 @@ impl<'session> TaskPump<'session> {
 	) -> Self {
 		let passing = program.wiring() == Wiring::Passthrough;
 		let soft_stop = SoftStop::of(passing, program.interrupt_scope());
+		let output = OutputCapture::of(program);
 		Self {
-			escalation: Escalation::new(session.token_tree())
-				.stopping_softly(soft_stop)
-				.waiting(rule.grace),
-			leftover_list: Vec::new(),
-			output: OutputCapture::of(program),
+			end: RunEnd {
+				clock: session.clock(),
+				escalation: Escalation::new(session.token_tree())
+					.stopping_softly(soft_stop)
+					.waiting(rule.grace),
+				is_quiet: output.is_quiet(),
+				leftover: rule.leftover,
+				probe: GroupProbe::default(),
+				stop: None,
+			},
+			hook: rule.hook,
+			output,
 			pending: PendingChunk::default(),
-			probe: GroupProbe::default(),
-			rule,
 			session,
 			silence: Silence::default(),
-			stop: None,
+			stop_watch: rule.stop_watch,
 			terminal: held_terminal.map_or_else(PassthroughTerminal::idle, |held| {
 				PassthroughTerminal::start(held.input(), child.take_input())
 			}),
 		}
 	}
 
-	fn owns_leftover(&self) -> bool {
-		let owns_cancelled = self.output.is_quiet() || self.rule.leftover.is_ended();
-		self.stop.is_some()
-			|| !self.leftover_list.is_empty()
-			|| (owns_cancelled && self.escalation.cancelled())
-	}
-
 	fn read_quietly(&mut self, stream: Stream, byte_list: &[u8], child: &mut dyn Child) {
 		if let Some(quiet) = self.output.quiet()
-			&& !quiet.keep(stream, byte_list, &self.rule.hook)
-			&& self.stop.is_none()
+			&& !quiet.keep(stream, byte_list, &self.hook)
+			&& self.end.stop.is_none()
 		{
-			self.stop_for(RunStop::OutputLimit, child.has_exited());
+			self.end.stop_for(RunStop::OutputLimit, child.has_exited());
 		}
 	}
 
@@ -178,21 +155,25 @@ impl<'session> TaskPump<'session> {
 			loop {
 				tokio::select! {
 					biased;
-					step = self.escalation.due() => {
-						if self.step(step, task).await.is_break() {
+					step = self.end.escalation.due(), if !self.end.leftover.in_its_moment() => {
+						if self.end.step(step, task).await.is_break() {
 							break;
 						}
 					}
-					stop = self.rule.stop_watch.due(), if self.escalation.running() => self.stop(stop, task.child()),
+					stop = self.stop_watch.due(), if self.end.escalation.running() => self.end.stop(stop, task.child()),
 					() = self.silence.ended() => {
 						session.journal().tick(clock.now(), task.id());
 						self.silence.clear();
 					}
-					() = self.probe.due() => {
-						if !is_still_stopping(task.child()) {
+					() = self.end.probe.due() => {
+						if !self.end.goes_on(task.child()).await {
 							break;
 						}
-						self.probe.restart(clock);
+					}
+					() = self.end.leftover.due() => {
+						if self.end.leftover_due(task.child()).await.is_break() {
+							break;
+						}
 					}
 					(at, output, permit) = self.pending.admitted() => {
 						output.send(session.journal(), at, task.id(), permit);
@@ -202,68 +183,19 @@ impl<'session> TaskPump<'session> {
 					() = session.token_tree().run().cancelled(), if self.terminal.active() => {
 						self.terminal.stop();
 					}
-					event = task.child().next(), if !self.probe.waiting() && !self.pending.waiting() => {
+					event = task.child().next(), if !self.end.probe.waiting() && !self.pending.waiting() => {
 						let has_exited = matches!(event, Some(ChildEvent::Exited(_)));
-						if self.event(event, task).is_break() {
+						let has_closed = self.event(event, task).is_break();
+						if has_closed && !(self.end.has_begun() && self.end.goes_on(task.child()).await) {
 							break;
 						}
 						if has_exited {
-							self.leader_ended(task.child()).await;
+							self.end.leader_ended(task.child()).await;
 						}
 					}
 				}
 			}
 		})
-	}
-
-	fn step<'pump>(
-		&'pump mut self,
-		step: Step,
-		task: &'pump mut OpenTask<'session>,
-	) -> LocalFuture<'pump, ControlFlow<()>> {
-		Box::pin(async move {
-			let clock = self.session.clock();
-			match step {
-				Step::LeaderSignal(signal, leader_side) => {
-					if let Err(error) = leader_side.send(task.child(), signal) {
-						tracing::debug!("cannot send {signal:?} to the leader: {error}");
-					}
-					self.escalation.sent(signal, false, clock);
-				}
-				Step::Signal(signal) => {
-					let forced = self.forced();
-					if forced {
-						task.child().session_noted(signal).await;
-					}
-					let is_group_gone = is_group_gone_at(task.child(), signal);
-					if (forced || self.owns_leftover()) && signal == Signal::Kill {
-						task.child().session_ended().await;
-					}
-					self.escalation.sent(signal, is_group_gone, clock);
-				}
-				Step::StopReading => {
-					let reading_end = stopped_reading(task.has_ended());
-					tracing::debug!("{reading_end}");
-					return ControlFlow::Break(());
-				}
-			}
-			ControlFlow::Continue(())
-		})
-	}
-
-	fn stop(&mut self, stop: RunStop, child: &mut dyn Child) {
-		if !child.has_exited() {
-			self.stop_for(stop, false);
-		}
-	}
-
-	fn stop_for(&mut self, stop: RunStop, exited: bool) {
-		let reason = stop.reason();
-		tracing::debug!("{reason}");
-		self.stop = Some(stop);
-		if !exited && self.escalation.running() {
-			self.escalation.terminate();
-		}
 	}
 }
 
