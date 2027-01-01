@@ -22,7 +22,8 @@ sleep 9 | bash -c 'echo up; while read -r; do :; done; echo x >\"$SIBLING_DEATH_
 const JOB_ROUND_COUNT: usize = 2;
 const JOB_WITHOUT_ITS_PARENT: &str = "trap '' HUP; set -m; for _ in 1 2 3 4 5 6 7 8; do
 (sleep 9 | bash -c 'echo up; while read -r; do :; done; echo x >\"$SIBLING_DEATH_FILE\"' & sleep 9) & done; wait";
-const SESSION_FORKER: &str = "echo up; while :; do setsid sleep 8 & sleep 0.002; done";
+const SESSION_FORKER: &str =
+	"echo up; while ((SECONDS < 30)); do setsid sleep 8 & sleep 0.002; done";
 const WATCHER: &str =
 	"sleep 9 & worker=$!; for _ in 1 2 3 4 5 6 7 8; do sleep 9 & done; bash -c 'echo up
 while read -r _ _ state _ <\"/proc/$1/stat\" && [ \"$state\" != Z ]; do :; done 2>/dev/null

@@ -16,7 +16,7 @@ const SHORT_GRACE: Duration = Duration::from_millis(200);
 const TELLS_LATE: &str = r#"(sleep 0.1; echo late >>\"$MARK_FILE\") & exit"#;
 const TELLS_THE_STOP: &str = r#"sleep 0.1; echo term >>\"$MARK_FILE\"; exit"#;
 const WAITS_FOR_THE_DAEMON: &str =
-	"trap '' TERM; echo up; until [ -s \"$MARK_FILE\" ]; do sleep 0.01; done";
+	"trap '' TERM; echo up; until [ -s \"$MARK_FILE\" ] || ((SECONDS >= 30)); do sleep 0.01; done";
 
 fn bound_by(grace: Duration) -> RunBound<'static> {
 	RunBound {
@@ -27,8 +27,8 @@ fn bound_by(grace: Duration) -> RunBound<'static> {
 
 fn daemon(place: &str, on_stop: &str, output: &str) -> String {
 	format!(
-		r#"({place} bash -c 'trap "{on_stop}" TERM; echo $$ >"$DAEMON_FILE"; while :; do sleep 0.01; done' {output} &)
-until [ -s "$DAEMON_FILE" ]; do sleep 0.01; done"#
+		r#"({place} bash -c 'trap "{on_stop}" TERM; echo $$ >"$DAEMON_FILE"; while ((SECONDS < 30)); do sleep 0.01; done' {output} &)
+until [ -s "$DAEMON_FILE" ] || ((SECONDS >= 30)); do sleep 0.01; done"#
 	)
 }
 

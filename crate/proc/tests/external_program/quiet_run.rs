@@ -81,7 +81,7 @@ fn line_of_a_stream_closed_early_is_reported_before_the_run_ends() {
 			fs::write(&closed, "").unwrap();
 		};
 		let program = bash(&format!(
-			"printf tail; exec >&-; until [ -e '{path}' ]; do sleep 0.01; done; echo after >&2",
+			"printf tail; exec >&-; until [ -e '{path}' ] || ((SECONDS >= 30)); do sleep 0.01; done; [ -e '{path}' ] && echo after >&2",
 			path = closed.display()
 		))
 		.capture_quiet(ROOMY);

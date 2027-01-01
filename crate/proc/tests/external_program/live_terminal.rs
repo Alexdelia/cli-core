@@ -69,8 +69,9 @@ async fn program_ending_before_raw_mode_is_reported() {
 
 #[tokio::test]
 async fn resize_reaches_the_program() {
-	let program =
-		bash("trap 'stty size <&1; exit 0' WINCH; echo ready; while :; do sleep 0.05; done");
+	let program = bash(
+		"trap 'stty size <&1; exit 0' WINCH; echo ready; while ((SECONDS < 30)); do sleep 0.05; done",
+	);
 	let mut terminal = LiveTerminal::start(&program, SIZE).unwrap();
 	terminal
 		.read_until(|screen| shown(screen, "ready"))

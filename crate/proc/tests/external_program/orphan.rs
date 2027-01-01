@@ -18,8 +18,7 @@ const DAEMON_ENV: &str = "DAEMON_FILE";
 const DAEMON_HOLDING_THE_OUTPUT: &str = "sleep 100";
 const DAEMON_IN_ITS_OWN_SESSION: &str = "setsid sleep 100 >/dev/null 2>&1";
 
-const UNTIL_IT_SLEEPS: &str =
-	"until read -r name <\"/proc/$!/comm\" && [ \"$name\" = sleep ]; do :; done";
+const UNTIL_IT_SLEEPS: &str = "until read -r name <\"/proc/$!/comm\" && [ \"$name\" = sleep ] || ((SECONDS >= 30)); do :; done";
 
 struct Ended {
 	daemon: u32,

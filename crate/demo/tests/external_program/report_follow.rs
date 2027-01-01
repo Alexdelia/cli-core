@@ -30,7 +30,7 @@ catches_sigint() {
 	caught=$(awk '/^SigCgt:/ { print $2 }' "/proc/$1/status" 2>/dev/null)
 	[ -n "$caught" ] && (( 0x$caught & 2 ))
 }
-"$demo" exec -- bash -c "echo first; while [ ! -e '$gate' ]; do sleep 0.01; done; echo second" >/dev/null 2>&1 &
+"$demo" exec -- bash -c "echo first; while [ ! -e '$gate' ] && ((SECONDS < 30)); do sleep 0.01; done; echo second" >/dev/null 2>&1 &
 writer_pid=$!
 wait_for grep -qs '"line":"first"' "$events" || exit 90
 "$demo" report exec >"$scratch/followed.out" 2>"$scratch/followed.err" &

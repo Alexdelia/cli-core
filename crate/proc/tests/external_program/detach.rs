@@ -169,7 +169,7 @@ fn detached_child_is_running_until_it_exits() {
 	let stop = tmp.path().join("stop");
 	let launched = detach(
 		&sh(&format!(
-			"while [ ! -e {} ]; do sleep 0.01; done",
+			"round=0; while [ ! -e {} ] && [ $round -lt 3000 ]; do round=$((round + 1)); sleep 0.01; done",
 			stop.display()
 		)),
 		UninheritedEnv::NONE,
