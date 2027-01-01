@@ -83,7 +83,7 @@ fn passthrough_restores_the_terminal_after_child_crash() {
 fn passthrough_single_interrupt_reaches_child() {
 	let run = typed(
 		Time::Real,
-		"trap 'echo int; exit 0' INT; echo ready; while :; do sleep 0.1; done",
+		"trap 'echo int; exit 0' INT; echo ready; while ((SECONDS < 30)); do sleep 0.1; done",
 		shown_once_ready(INTERRUPT),
 	);
 	assert_eq!(finished(&run).end, End::Exited(Some(ChildExit::Code(0))));
@@ -96,7 +96,7 @@ fn ignoring_interrupt(key: &[u8]) -> (Typed, Pid) {
 	let tmp = tempfile::tempdir().unwrap();
 	let pid_file = tmp.path().join("pid");
 	let script = format!(
-		"echo $$ >'{}'; trap '' INT; echo ready; while :; do sleep 0.1; done",
+		"echo $$ >'{}'; trap '' INT; echo ready; while ((SECONDS < 30)); do sleep 0.1; done",
 		pid_file.display()
 	);
 	let run = typed(Time::Paused, &script, shown_once_ready(key));
